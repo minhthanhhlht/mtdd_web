@@ -1,0 +1,16 @@
+# Dependencies & builds
+node_modules/
+**/dist/
+
+# Secrets & local environment
+**/.env
+!.env.example
+
+# Local SQLite database
+**/*.db
+**/*.db-shm
+**/*.db-wal
+
+# OS & editor junk
+.DS_Store
+Thumbs.db

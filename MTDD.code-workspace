@@ -1,0 +1,25 @@
+{
+	"folders": [
+		{
+			"name": "UI_UX",
+			"path": "UI_UX"
+		},
+		{
+			"name": "Web",
+			"path": "Web"
+		},
+		{
+			"name": "AI",
+			"path": "AI"
+		},
+		{
+			"path": "."
+		}
+	],
+	"settings": {
+		"explorer.compactFolders": false,
+		"search.exclude": {
+			"**/node_modules": true
+		}
+	}
+}

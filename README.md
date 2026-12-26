@@ -1,0 +1,425 @@
+# MTDD Project
+
+Không gian làm việc chính của dự án **MTDD**, gồm giao diện Web (`Web/`), module AI (`AI/`), tài nguyên thiết kế (`UI_UX/`, `FONT/`) và bộ quy tắc tự động nạp cho AI Agent (`GEMINI.md`).
+
+## Cấu trúc thư mục
+
+- `Web/` — Ứng dụng web React 19 + TypeScript + Vite + Astryx Design System + Tailwind CSS v4.
+- `AI/` — Thư mục dành cho các module AI (đang chờ triển khai).
+- `UI_UX/` — Tài nguyên thiết kế UI/UX và font.
+- `FONT/Be_Vietnam_Pro/` — Bộ font chữ `Be Vietnam Pro` đầy đủ 18 weight/style.
+- `GEMINI.md` — File Rule tự động nạp cho Antigravity khi làm việc trong `D:\AI\MTDD`.
+- `README.md` — Tài liệu tổng quan và nhật ký chi tiết các phiên chỉnh sửa.
+
+## Chạy dự án Web (`D:\AI\MTDD\Web`)
+
+```powershell
+cd D:\AI\MTDD\Web
+npm install
+npm run dev      # Chạy môi trường phát triển
+npm run build    # Kiểm tra TypeScript (tsc) và đóng gói production (vite build)
+npm run preview  # Xem trước bản production đã build
+```
+
+---
+
+## Lịch sử các phiên chỉnh sửa
+
+### Phiên 1 — 2026-12-26 (00:11 – 00:43)
+**Mục tiêu:** Khảo sát workspace, khởi tạo khung web với bộ logo MTDD, chuyển đổi sang giao diện Astryx chuẩn theo `D:\AI\web_task_mtdd`, và thiết lập Rule + README lưu lịch sử.
+
+1. **Khảo sát dự án & tài nguyên:**
+   - Đọc cấu trúc `D:\AI\MTDD` (`AI`, `Web`, `UI_UX`, `FONT`, `MTDD.code-workspace`, `UI_UX.code-workspace`).
+   - Kiểm tra bộ logo `D:\logo\mtdd-logo-set` (wordmark SVG/PNG, icon M/T, favicon, bảng màu `#05070A`, `#00E5FF`, `#00B8D4`, `#2563EB`) và font `Be Vietnam Pro`.
+2. **Khởi tạo Web ban đầu (Ant Design):**
+   - Khởi tạo Vite + React 19 + TypeScript trong `D:\AI\MTDD\Web`.
+   - Copy favicon vào `Web/public/`, copy logo SVG vào `Web/src/assets/logo/`, copy font `Be Vietnam Pro` vào `Web/src/assets/fonts/Be_Vietnam_Pro/`.
+   - Dựng khung sidebar ban đầu bằng `antd` và kiểm tra `npm run build` pass.
+3. **Thử nghiệm Astryx source-build & xử lý hiệu năng:**
+   - Cài đặt `@astryxdesign/core`, `@astryxdesign/theme-neutral`, `@stylexjs/stylex`, `lucide-react`.
+   - Phát hiện `astryxStylex()` ở chế độ `vite dev` biên dịch 3.491 module gây chậm/timeout lần tải đầu; chuyển sang `vite preview --port 5173 --host` để phục vụ bản `dist` tức thì (`HTTP 200`).
+4. **Đồng bộ đúng giao diện UI từ `D:\AI\web_task_mtdd` (chỉ lấy UI, không lấy backend/API):**
+   - Cài đặt `tailwindcss` và `@tailwindcss/vite`, cập nhật `Web/vite.config.ts` dùng `[react(), tailwindcss()]` (bỏ `astryxStylex()`).
+   - Tạo/cập nhật:
+     - `Web/src/astryx-themes.ts`: nạp `@astryxdesign/theme-neutral/built`, `theme.css`, `fonts.css`.
+     - `Web/src/index.css`: khai báo `@layer` chuẩn Astryx + Tailwind v4, bo góc menu sidebar (`height: 40px`, `border-radius: 12px`), accent xanh dương (`#0064e0` / `#2694fe`), font `Be Vietnam Pro`.
+     - `Web/src/components/ThemeModeContext.tsx`: quản lý chế độ Sáng/Tối/Hệ thống với `localStorage`.
+     - `Web/src/components/Logo.tsx`: hiển thị `mtdd-wordmark-blue-light.svg` / `mtdd-wordmark-blue-dark.svg` theo theme.
+     - `Web/src/components/UserChip.tsx`: chip người dùng với `Avatar`.
+     - `Web/src/App.tsx`: khung `AppShell` + `SideNav` (11 mục menu, footer có `Xuất CSV`, `UserChip`, `Badge`, nút đổi Sáng/Tối, `Đăng xuất`) và card nội dung thuần UI.
+     - `Web/src/main.tsx`: bọc `ThemeModeProvider` và `InternationalizationProvider` (`vi-VN`).
+   - Dọn bỏ các file khung cũ (`src/layouts/MainLayout.tsx`, `src/components/BrandLogo.tsx`, `src/styles/global.css`).
+   - **Kiểm tra:** `npm run build` (`tsc && vite build`) pass trong `1.82s`; `http://localhost:5173/` trả về `HTTP 200`.
+5. **Thiết lập Rule tự động nạp & tài liệu:**
+   - Tạo `D:\AI\MTDD\GEMINI.md` chứa bộ quy tắc lập trình React 19 + TypeScript + Vite + Tailwind v4 + Astryx + quy chuẩn logo MTDD + quy định bắt buộc cập nhật `README.md` sau mỗi phiên.
+   - Tạo `D:\AI\MTDD\README.md` để lưu tổng quan và lịch sử các phiên chỉnh sửa.
+
+### Phiên 2 — 2026-12-26 (00:45)
+**Mục tiêu:** Bỏ toàn bộ nhãn và menu thuộc nghiệp vụ "Quản lý task", giữ khung giao diện MTDD trung lập.
+
+1. **Chỉnh sửa `Web/src/App.tsx`:**
+   - Gỡ bỏ chữ `Quản lý task` cạnh logo ở header của `SideNav` (chỉ giữ logo MTDD).
+   - Thay thế các mục menu quản lý task (`Đang xử lý`, `Thêm task`, `Cập nhật tiến độ`, `Checklist`, `Quản lý trạng thái`, `Quản lý data`, `Đã hoàn thành`, `Chấm công`, `Task đã xóa`) bằng các mục khung chung: `Tổng quan`, `Dự án`, `Trợ lý AI`, `Cài đặt`, `Tài khoản`.
+2. **Kiểm tra:**
+   - Chạy `npm run build` (`tsc && vite build`): pass trong `2.00s` (exit code `0`).
+   - Preview server tại `http://localhost:5173/` tự động phục vụ bản build mới.
+
+### Phiên 3 — 2026-12-26 (00:49)
+**Mục tiêu:** Tạo Backend API chuẩn theo kiến trúc `D:\AI\web_task_mtdd` tại `D:\AI\MTDD\Backend`, chỉ tập trung vào phần tài khoản (Account & Auth).
+
+1. **Khởi tạo & cấu hình `D:\AI\MTDD\Backend`:**
+   - `Backend/package.json`: Node.js ESM (`"type": "module"`), cài đặt `express@^5.1.0` và `better-sqlite3@^13.0.0`.
+   - `Backend/.env.example`: mẫu biến môi trường (`ADMIN_USERNAME`, `ADMIN_PASSWORD`, `PORT`, `DB_PATH`, `TRUST_PROXY`).
+   - `Backend/schema.sql` & `Backend/db.js`: SQLite (`mtdd.db`, chế độ WAL, `foreign_keys = ON`) với 2 bảng `users` và `sessions`.
+   - `Backend/auth.js`:
+     - Băm mật khẩu bằng `crypto.scryptSync` + `timingSafeEqual`, chống timing attack bằng `DUMMY_HASH`.
+     - Phiên đăng nhập qua cookie `HttpOnly; SameSite=Lax` (`phien_dang_nhap`), lưu token băm SHA-256 trong SQLite.
+     - Giới hạn đăng nhập sai (rate limit theo IP + username và theo IP).
+     - Endpoint xác thực (`/api/auth`): `GET /me`, `POST /setup`, `POST /login`, `POST /logout`, `POST /password`.
+     - Endpoint quản lý tài khoản chỉ dành cho admin (`/api/users`): `GET /`, `POST /`, `PUT /:id`, `DELETE /:id`.
+   - `Backend/server.js`: Express 5 chạy cổng `6021`, khởi tạo tài khoản admin mặc định (`admin` / `admin@123`, ép đổi mật khẩu lần đầu) và endpoint `GET /api/health`.
+2. **Kiểm tra:**
+   - Cài đặt dependencies thành công (0 vulnerabilities).
+   - Khởi chạy server tại `http://127.0.0.1:6021` và kiểm tra thực tế:
+     - `GET /api/health` → `{"ok":true}`
+     - `GET /api/auth/me` → `{"user":null,"needs_setup":false,"can_setup":false}`
+     - `POST /api/auth/login` (tài khoản mặc định) → `200 OK` trả về thông tin user `admin` (`bat_buoc_doi_mat_khau: true`).
+
+### Phiên 4 — 2026-12-26 (00:52)
+**Mục tiêu:** Chạy gộp cả Backend API và Frontend (`Web/dist`) trên cùng một cổng `608` (`0608`) giống kiến trúc `D:\AI\web_task_mtdd`.
+
+1. **Chỉnh sửa & Tạo mới:**
+   - `Backend/server.js`: đổi cổng mặc định sang `608`, thêm fallback `404` cho `/api/*`, và cấu hình `express.static` + SPA fallback để phục vụ trực tiếp `Web/dist`.
+   - `Backend/.env.example`: cập nhật `PORT=608`.
+   - `Web/vite.config.ts`: thêm cấu hình `server.proxy` cho `/api` trỏ về `http://127.0.0.1:608` khi chạy dev.
+   - `D:\AI\MTDD\start.bat`: script khởi động nhanh trên Windows (dừng tiến trình cũ cổng `608`, cài dependencies nếu thiếu, build `Web`, mở trình duyệt và chạy `node server.js`).
+2. **Kiểm tra:**
+   - Dừng 2 server rời cũ (cổng `5173` và `6021`).
+   - Chạy `npm run build` trong `Web/`: pass trong `2.90s` (exit code `0`).
+   - Khởi chạy server gộp tại `http://127.0.0.1:608` và kiểm tra thực tế:
+     - `GET /` → `HTTP 200` (trả về giao diện `Web/dist/index.html`)
+     - `GET /api/health` → `{"ok":true}`
+     - `GET /api/auth/me` → `{"user":null,"needs_setup":false,"can_setup":false}`
+
+### Phiên 5 — 2026-12-26 (00:54)
+**Mục tiêu:** Đưa toàn bộ giao diện và luồng xử lý **Tài khoản & Xác thực** từ `D:\AI\web_task_mtdd` sang `D:\AI\MTDD\Web` (viết bằng TypeScript) và kết nối với Backend API trên cổng `608`.
+
+1. **Tạo mới trong `D:\AI\MTDD\Web\src`:**
+   - `api.ts`: tầng gọi `/api/auth/*` và `/api/users/*` (xử lý `401` `auth-expired` và `403` `password-required`).
+   - `components/AuthContext.tsx` & `components/AuthGate.tsx`: kiểm tra phiên đăng nhập `/api/auth/me`, điều hướng tự động sang `Login`, `ForceChangePassword` hoặc giao diện chính.
+   - `components/AuthLayout.tsx` & `components/PasswordField.tsx`: bố cục 2 cột cho màn hình đăng nhập/đổi mật khẩu (dùng `mtdd-wordmark-mono-white.svg`) và ô mật khẩu có nút ẩn/hiện.
+   - `components/Toast.tsx` & `components/DialogContext.tsx`: thông báo toast và hộp thoại xác nhận/nhập liệu (`confirm` / `prompt`) của Astryx.
+   - `components/DataTable.tsx`, `components/RowMenu.tsx`, `components/StateMessage.tsx`: bảng dữ liệu, menu thao tác dòng, trạng thái tải/lỗi.
+   - `pages/Login.tsx`: màn hình đăng nhập & khởi tạo tài khoản admin đầu tiên.
+   - `pages/ForceChangePassword.tsx`: màn hình ép đổi mật khẩu khi dùng mật khẩu mặc định hoặc vừa được reset.
+   - `pages/Accounts.tsx`: trang **Tài khoản** gồm đổi mật khẩu cá nhân và bảng **Quản lý tài khoản** (chỉ `admin`: thêm tài khoản, đổi vai trò `user`/`admin`, đặt lại mật khẩu, xóa tài khoản).
+2. **Cập nhật:**
+   - `Web/src/main.tsx`: bọc ứng dụng bằng `ToastProvider`, `DialogProvider`, `AuthGate`.
+   - `Web/src/App.tsx`: gắn `useAuth()` cho thông tin user, badge `admin`, nút `Đăng xuất`, và hiển thị `<Accounts />` ở mục **Tài khoản**.
+3. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass trong `2.26s` (exit code `0`).
+   - `GET http://127.0.0.1:608/` trả về `HTTP 200` với bundle mới `index-MSUvTuNu.js`.
+
+### Phiên 6 — 2026-12-26 (00:56)
+**Mục tiêu:** Tổ chức lại thư mục `D:\AI\MTDD\Web` theo đúng cấu trúc `backend/` + `frontend/` giống dự án `D:\AI\web_task_mtdd`.
+
+1. **Di chuyển & Sắp xếp lại thư mục:**
+   - Đưa toàn bộ mã nguồn frontend vào `D:\AI\MTDD\Web\frontend\`.
+   - Di chuyển `D:\AI\MTDD\Backend` vào `D:\AI\MTDD\Web\backend\`.
+2. **Cập nhật đường dẫn:**
+   - `Web/backend/server.js`: cập nhật `DIST_DIR` trỏ tới `../frontend/dist`.
+   - `D:\AI\MTDD\start.bat`: cập nhật đường dẫn `Web\backend` và `..\frontend`.
+   - `D:\AI\MTDD\GEMINI.md`: cập nhật tài liệu kiến trúc theo cấu trúc `Web/frontend/` và `Web/backend/`.
+3. **Kiểm tra:**
+   - `npm run build` trong `Web/frontend/`: pass trong `2.56s` (exit code `0`).
+   - Khởi chạy lại server tại `http://127.0.0.1:608`: `GET /` trả về `HTTP 200`, `GET /api/health` trả về `{"ok":true}`.
+
+### Phiên 7 — 2026-12-26 (01:00)
+**Mục tiêu:** Bổ sung quy định đổi mật khẩu yêu cầu ít nhất **1 ký tự viết hoa** và **1 ký tự đặc biệt** ở cả Backend và Frontend.
+
+1. **Chỉnh sửa & Tạo mới:**
+   - `Web/backend/auth.js`: cập nhật `validatePassword` (với `minLength >= 8`) kiểm tra `/[A-Z]/` và `/[^A-Za-z0-9]/`; cập nhật mật khẩu mặc định fallback trong `ensureDefaultAdmin` thành `Admin@123`.
+   - `Web/backend/.env.example`: cập nhật `ADMIN_PASSWORD=Admin@123`.
+   - `Web/frontend/src/utils/password-policy.ts`: tách helper dùng chung `getPasswordRules()` và `validateNewPassword()`.
+   - `Web/frontend/src/pages/ForceChangePassword.tsx` & `Web/frontend/src/pages/Accounts.tsx`: tích hợp helper kiểm tra và hiển thị danh sách 5 điều kiện mật khẩu trực quan theo thời gian thực.
+2. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass trong `2.10s` (exit code `0`).
+   - Kiểm tra trực tiếp hàm `validatePassword` trong `Web/backend/auth.js`:
+     - `abcdefgh` → `Mật khẩu phải có ít nhất 1 ký tự viết hoa`
+     - `Abcdefgh` → `Mật khẩu phải có ít nhất 1 ký tự đặc biệt`
+     - `Abcdefg@` → hợp lệ (`OK`)
+
+### Phiên 8 — 2026-12-26 (01:02)
+**Mục tiêu:** Thêm thanh header phía trên (`TopNav`) vào `AppShell`.
+
+1. **Chỉnh sửa `Web/frontend/src/App.tsx`:**
+   - Bổ sung `@astryxdesign/core/TopNav` truyền vào `topNav` của `AppShell`.
+   - `startContent` hiển thị tên mục đang chọn; `endContent` hiển thị `UserChip`, badge `admin`, nút đổi giao diện Sáng/Tối và nút `Đăng xuất`.
+2. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass trong `1.9s`–`3s` (exit code `0`).
+   - Server tại `http://127.0.0.1:608` phục vụ ngay bản build mới.
+
+### Phiên 9 — 2026-12-26 (01:05)
+**Mục tiêu:** Căn giữa logo ở sidebar và sửa lỗi trùng/lệch vị trí trên thanh `TopNav`.
+
+1. **Chỉnh sửa `Web/frontend/src/App.tsx`:**
+   - Thêm `justify-center` cho nút chứa `<Logo />` trong `SideNav` `header` để logo MTDD nằm chính giữa thanh sidebar.
+   - Bỏ tiêu đề trang bị trùng ở `TopNav` `startContent` (vốn nằm lệch phía trên sidebar thay vì vùng nội dung) và dời cụm `UserChip`, badge `admin`, nút Sáng/Tối, nút `Đăng xuất` lên `TopNav` `endContent` (bỏ phần bị lặp ở `SideNav` `footer`).
+2. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass (exit code `0`).
+
+### Phiên 10 — 2026-12-26 (01:07)
+**Mục tiêu:** Tách hẳn Sidebar (full chiều cao bên trái) và Header (chỉ nằm phía trên vùng nội dung bên phải), đồng thời bổ sung nút ẩn/hiện (thu gọn/mở rộng) sidebar.
+
+1. **Chỉnh sửa `Web/frontend/src/components/Logo.tsx`:**
+   - Thêm prop `collapsed`: khi sidebar thu gọn, tự động chuyển sang icon chữ M (`mtdd-icon-M-blue.svg` / `mtdd-icon-M-dark.svg`).
+2. **Chỉnh sửa `Web/frontend/src/App.tsx`:**
+   - Đổi `AppShell` sang `variant="section"` và không dùng `topNav` trùm toàn màn hình nữa để sidebar đứng độc lập từ trên xuống dưới.
+   - Đặt thanh `<header>` sticky riêng ở cột nội dung bên phải với đường viền phân tách rõ ràng, bên trái có nút thu gọn/mở rộng sidebar (`PanelLeftClose` / `PanelLeftOpen`), bên phải có `UserChip`, badge `admin`, nút đổi Sáng/Tối và nút `Đăng xuất`.
+   - Bật `collapsible` trên `SideNav` liên kết với state `isCollapsed`.
+3. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass (exit code `0`).
+
+### Phiên 11 — 2026-12-26 (23:27)
+**Mục tiêu:** Tạo trang **Lưu trữ** (Google Drive NAS theo Cách 1 — Google Drive API proxy qua Backend).
+
+1. **Backend (`D:\AI\MTDD\Web\backend`):**
+   - Cài đặt `googleapis` và `multer`.
+   - Tạo `Web/backend/drive.js`:
+     - `GET /api/drive/status` — kiểm tra cấu hình `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`.
+     - `GET /api/drive/files` — liệt kê thư mục/tệp (hỗ trợ duyệt theo `folderId` và tìm kiếm `q`).
+     - `POST /api/drive/folder` — tạo thư mục mới.
+     - `POST /api/drive/upload` — nhận tệp qua `multer` và stream lên Google Drive.
+     - `GET /api/drive/download/:id` — stream tệp về trình duyệt (hỗ trợ `?inline=1` để xem trước).
+     - `PATCH /api/drive/files/:id` — đổi tên tệp/thư mục.
+     - `DELETE /api/drive/files/:id` — chuyển tệp/thư mục vào thùng rác (`trashed: true`).
+   - Gắn `driveRouter` vào `/api/drive` trong `Web/backend/server.js` (yêu cầu đăng nhập `requireLogin` và `enforcePasswordChange`).
+   - Cập nhật `Web/backend/.env.example` với các biến môi trường Google Drive.
+2. **Frontend (`D:\AI\MTDD\Web\frontend`):**
+   - `src/api.ts`: bổ sung các hàm gọi `/api/drive/*` và `uploadDriveFile`.
+   - `src/pages/Storage.tsx`: trang **Lưu trữ** gồm bảng tệp/thư mục (`DataTable`), thanh điều hướng breadcrumb, tìm kiếm, tạo thư mục, upload nhiều tệp, tải xuống/xem trước, đổi tên, xóa và màn hình hướng dẫn cấu hình khi chưa điền `.env`.
+   - `src/App.tsx`: thêm mục **Lưu trữ** (`HardDrive`) vào `SideNav`.
+3. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass trong `3.26s` (exit code `0`).
+   - Server chạy tại `http://127.0.0.1:608`.
+
+### Phiên 12 — 2026-12-27 (00:05)
+**Mục tiêu:** Thêm nút chuyển đổi các kiểu hiển thị danh sách trong trang **Lưu trữ** (`Storage.tsx`).
+
+1. **Chỉnh sửa `Web/frontend/src/pages/Storage.tsx`:**
+   - Thêm cụm nút chuyển đổi 3 chế độ hiển thị ngay cạnh ô tìm kiếm:
+     - **Dạng bảng (`table`):** bảng chi tiết đầy đủ cột (`DataTable`).
+     - **Danh sách gọn (`compact`):** hiển thị 1 dòng gọn nhẹ kèm kích thước, nút tải xuống và menu thao tác.
+     - **Dạng lưới (`grid`):** hiển thị dạng thẻ lưới responsive (2–5 cột) giống Google Drive / Finder.
+   - Lưu lựa chọn kiểu hiển thị vào `localStorage` (`storageViewMode`).
+2. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass trong `2.13s` (exit code `0`).
+   - Server cổng `608` tự động phục vụ bản build mới.
+
+### Phiên 13 — 2026-12-27 (00:08)
+**Mục tiêu:** Bổ sung tính năng tự động tính tổng dung lượng của từng thư mục trong trang **Lưu trữ** (`Web/backend/drive.js`).
+
+1. **Chỉnh sửa `Web/backend/drive.js`:**
+   - Thêm hàm `computeFolderSize()` duyệt đệ quy các tệp & thư mục con để cộng tổng dung lượng (`size`) cho từng thư mục trong `GET /api/drive/files`.
+   - Thêm bộ nhớ đệm `folderSizeCache` (TTL 2 phút) và tự động xóa cache (`invalidateFolderSizeCache`) khi tạo thư mục, tải tệp lên hoặc xóa tệp/thư mục.
+2. **Kiểm tra:**
+   - Khởi động lại server trên cổng `608` và kiểm tra `/api/health`.
+
+### Phiên 14 — 2026-12-27 (00:10)
+**Mục tiêu:** Bổ sung tính năng chọn và **tải lên cả thư mục** (giữ nguyên cấu trúc thư mục con) trong trang **Lưu trữ**.
+
+1. **Backend (`Web/backend/drive.js`):**
+   - Thêm hàm `ensureDriveFolder()` tìm hoặc tạo thư mục con theo từng cấp từ `relativePath` khi `POST /api/drive/upload`.
+2. **Frontend (`Web/frontend/src/api.ts`, `Web/frontend/src/pages/Storage.tsx`):**
+   - Thêm tham số `relativePath` trong `uploadDriveFile()`.
+   - Thêm nút **Tải thư mục** (`FolderUp`) gắn với `<input type="file" webkitdirectory directory />` để chọn nguyên thư mục từ máy và giữ nguyên cây thư mục con khi đẩy lên Google Drive.
+3. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass trong `2.87s` (exit code `0`).
+   - Khởi động lại server trên cổng `608`.
+
+### Phiên 15 — 2026-12-27 (00:12)
+**Mục tiêu:** Thêm hiển thị tiến trình tải lên theo thời gian thực khi upload tệp/thư mục trong trang **Lưu trữ**.
+
+1. **Chỉnh sửa `Web/frontend/src/api.ts`:**
+   - Chuyển `uploadDriveFile()` sang `XMLHttpRequest` để lắng nghe sự kiện `xhr.upload.onprogress` và gọi callback `onProgress(loaded, total)`.
+2. **Chỉnh sửa `Web/frontend/src/pages/Storage.tsx`:**
+   - Theo dõi tiến độ tổng thể (`currentIndex / totalCount`, tên tệp đang tải, `loadedBytes / totalBytes`) và hiển thị thanh `ProgressBar` của Astryx theo phần trăm thời gian thực.
+3. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass (exit code `0`).
+
+### Phiên 16 — 2026-12-27 (00:16)
+**Mục tiêu:** Hiển thị dung lượng lưu trữ tổng của Google Drive trong trang **Lưu trữ**.
+
+1. **Backend (`Web/backend/drive.js`):**
+   - Thêm endpoint `GET /api/drive/quota` gọi `drive.about.get({ fields: 'storageQuota, user' })` trả về `limit`, `usage`, `usageInDrive`, `usageInDriveTrash`, `email`.
+2. **Frontend (`Web/frontend/src/api.ts`, `Web/frontend/src/pages/Storage.tsx`):**
+   - Thêm `getDriveQuota()` và type `DriveQuota`.
+   - Hiển thị thẻ **Dung lượng Google Drive** (email tài khoản, `Đã dùng X / Y`, và thanh `ProgressBar` phần trăm) phía trên danh sách tệp; tự cập nhật sau khi tải lên hoặc xóa tệp.
+3. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass trong `2.97s` (exit code `0`).
+   - Khởi động lại server trên cổng `608`.
+
+### Phiên 17 — 2026-12-27 (00:22)
+**Mục tiêu:** Thêm **Kéo-thả (Drag & Drop)** tệp và nguyên thư mục kèm hộp thoại xác nhận `AlertDialog` của Astryx trong trang **Lưu trữ** (tránh hộp thoại bảo mật của Chrome khi tải thư mục).
+
+1. **Tạo mới `Web/frontend/src/utils/drop-files.ts`:**
+   - Đọc đệ quy `webkitGetAsEntry()` (tệp & toàn bộ cây thư mục con) thành danh sách `{ file, relativePath }`.
+2. **Chỉnh sửa `Web/frontend/src/pages/Storage.tsx`:**
+   - Tách hàm `uploadItems()` dùng chung cho cả chọn tệp/thư mục và kéo-thả.
+   - Thêm vùng nhận kéo-thả (`onDragOver`, `onDragLeave`, `onDrop`) kèm lớp phủ trực quan khi kéo vào.
+   - Khi thả tệp/thư mục, hiển thị `AlertDialog` xác nhận số lượng tệp & tổng dung lượng trước khi upload.
+3. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass (exit code `0`).
+
+### Phiên 18 — 2026-12-27 (00:24)
+**Mục tiêu:** Sửa lỗi kéo-thả thư mục không nhận khi thả ở khoảng trống ngoài bảng trong trang **Lưu trữ**.
+
+1. **Chỉnh sửa `Web/frontend/src/pages/Storage.tsx`:**
+   - Gắn các sự kiện `dragenter`, `dragover` (kèm `dropEffect = 'copy'`), `dragleave`, `drop` lên toàn bộ `window` với bộ đếm `dragDepthRef` để nhận kéo-thả ở bất kỳ vị trí nào trên cửa sổ trình duyệt và không bị nhấp nháy overlay.
+2. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass (exit code `0`).
+
+### Phiên 19 — 2026-12-27 (00:27)
+**Mục tiêu:** Thêm nút **Hủy** trong lúc đang tải tệp/thư mục lên Google Drive.
+
+1. **Chỉnh sửa `Web/frontend/src/api.ts`:**
+   - Thêm tham số `signal?: AbortSignal` vào `uploadDriveFile()` để gọi `xhr.abort()` ngay lập tức khi người dùng hủy.
+2. **Chỉnh sửa `Web/frontend/src/pages/Storage.tsx`:**
+   - Dùng `AbortController` (`uploadAbortRef`) quản lý phiên tải lên đang chạy.
+   - Thêm nút **Hủy** ngay cạnh thông tin dung lượng trên thẻ tiến trình, xử lý `AbortError` nhẹ nhàng bằng thông báo toast và cập nhật lại danh sách nếu trước đó đã tải xong một số tệp.
+3. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass (exit code `0`).
+
+### Phiên 20 — 2026-12-27 (00:30)
+**Mục tiêu:** Đưa nút **Cài đặt** xuống dưới **Xuất dữ liệu** ở cuối sidebar và đưa trang **Tài khoản** vào làm một tab trong **Cài đặt**.
+
+1. **Tạo mới `Web/frontend/src/pages/Settings.tsx`:**
+   - Dùng `TabList` và `Tab` của Astryx với 2 tab: **Tài khoản** (`<Accounts embedded />`) và **Giao diện** (chọn chế độ Sáng / Tối / Theo hệ thống).
+2. **Chỉnh sửa `Web/frontend/src/pages/Accounts.tsx`:**
+   - Thêm prop `embedded?: boolean` để ẩn tiêu đề `<h1>Tài khoản</h1>` khi nhúng trong tab của `Settings`.
+3. **Chỉnh sửa `Web/frontend/src/App.tsx`:**
+   - Bỏ `Cài đặt` và `Tài khoản` khỏi danh sách menu chính; đưa `Cài đặt` xuống dưới `Xuất dữ liệu` trong `SideNav` `footer`.
+4. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass (exit code `0`).
+
+### Phiên 21 — 2026-12-27 (00:32)
+**Mục tiêu:** Sửa lỗi khoảng trắng hai bên thanh tiêu đề bảng trong `DataTable.tsx`.
+
+1. **Chỉnh sửa `Web/frontend/src/components/DataTable.tsx`:**
+   - Bỏ `px-4` ở lớp bọc cuộn ngang để tiêu đề bảng (`thead`) tràn khít sát 2 mép viền bo góc của bảng.
+2. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass (exit code `0`).
+
+### Phiên 22 — 2026-12-27 (00:36)
+**Mục tiêu:** Phân quyền trang **Lưu trữ** theo mô hình thư mục riêng cho từng user, riêng `admin` xem và quản lý được toàn bộ.
+
+1. **Backend (`Web/backend/drive.js`):**
+   - Thêm `getEffectiveRootId()`:
+     - `admin`: giữ nguyên gốc `GOOGLE_DRIVE_ROOT_ID` (thấy tất cả thư mục của mọi user và toàn bộ kho chung).
+     - `user` thường: tự động tạo/lấy thư mục riêng theo `ten_dang_nhap` bên trong `GOOGLE_DRIVE_ROOT_ID`.
+   - Thêm `isInsideRoot()` & `assertAccess()` kiểm tra cây thư mục cha trên mọi API (`files`, `folder`, `upload`, `download`, `rename`, `delete`), chặn `user` truy cập hoặc tìm kiếm tệp ngoài thư mục cá nhân (`403 Forbidden`), đồng thời không cho xóa/đổi tên chính thư mục gốc của mình.
+   - `GET /api/drive/quota`: `admin` xem toàn bộ dung lượng Google Drive + email; `user` xem tổng dung lượng đã dùng trong thư mục cá nhân (ẩn email Google chủ kho).
+2. **Frontend (`Web/frontend/src/api.ts`, `Web/frontend/src/pages/Storage.tsx`):**
+   - Cập nhật type `DriveQuota` (`isUserFolder`) và nhãn hiển thị *"Thư mục lưu trữ cá nhân"* cho tài khoản `user`.
+3. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass trong `2.18s` (exit code `0`).
+   - Khởi động lại server trên cổng `608`.
+
+### Phiên 23 — 2026-12-27 (00:39)
+**Mục tiêu:** Thêm tính năng cho `admin` **chia hạn mức dung lượng lưu trữ** cho từng `user`.
+
+1. **Database & Backend (`Web/backend/schema.sql`, `db.js`, `auth.js`, `drive.js`):**
+   - Thêm cột `han_muc_luu_tru INTEGER` (bytes; `NULL` = không giới hạn) vào bảng `users` kèm migration tự động trong `db.js`.
+   - `auth.js`: hỗ trợ `han_muc_luu_tru` trong `GET /api/users`, `POST /api/users`, `PUT /api/users/:id` và `findUserBySession`.
+   - `drive.js`:
+     - `GET /api/drive/quota` trả về `limit: han_muc_luu_tru` cho tài khoản `user`.
+     - `POST /api/drive/upload` kiểm tra `usage + file.size > limit` và chặn upload nếu vượt hạn mức.
+2. **Frontend (`Web/frontend/src/api.ts`, `Accounts.tsx`):**
+   - Thêm ô nhập **Hạn mức (GB)** khi tạo tài khoản mới.
+   - Thêm cột **Hạn mức** trong bảng quản lý tài khoản và thao tác **Đặt hạn mức (GB)** qua `RowMenu` + `dialog.prompt` (để trống = không giới hạn).
+3. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass trong `4.96s` (exit code `0`).
+   - Khởi động lại server trên cổng `608`.
+
+### Phiên 24 — 2026-12-27 (00:43)
+**Mục tiêu:** Sửa thanh cuộn ngang thừa trong bảng **Quản lý tài khoản** (`Accounts.tsx`).
+
+1. **Chỉnh sửa `Web/frontend/src/pages/Accounts.tsx`:**
+   - Tinh gọn độ rộng các cột (`160 + 135 + 120 + 165 + 85 + 55 = 720px`) và giảm `minWidth` từ `900` xuống `720` để bảng vừa khít màn hình desktop mà không bị hiện thanh cuộn ngang ở dưới.
+2. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass (exit code `0`).
+
+### Phiên 25 — 2026-12-27 (00:44)
+**Mục tiêu:** Căn thẳng hàng chữ tiêu đề cột đầu tiên (`Tên đăng nhập` / `Tên`) với nội dung bên dưới trong bảng Astryx.
+
+1. **Chỉnh sửa `Web/frontend/src/index.css`:**
+   - Thêm `padding-inline-start: 16px` cho `:first-child` và `padding-inline-end: 16px` cho `:last-child` của `.astryx-table-header-cell` và `.astryx-table-cell` để tiêu đề cột không bị sát mép trái mà vẫn giữ nền xám tràn khít 2 bên viền.
+2. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass (exit code `0`).
+
+### Phiên 26 — 2026-12-27 (00:46)
+**Mục tiêu:** Sửa triệt để lỗi bảng bị lệch trái và dư thanh cuộn ngang do `containerBleed` (`margin-inline: -16px`) của Astryx `Table`.
+
+1. **Chỉnh sửa `Web/frontend/src/index.css`:**
+   - Thêm `.astryx-table-scroll-wrapper { margin-inline: 0; }` trong `@layer components` để bỏ phần tràn âm `-16px` hai bên của bảng, giúp chữ cột đầu tiên cách lề trái gọn gàng, tiêu đề xám khít 2 mép và hết thanh cuộn ngang thừa.
+2. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass (exit code `0`).
+
+### Phiên 27 — 2026-12-27 (00:51)
+**Mục tiêu:** Chặn và thông báo rõ ràng nếu `admin` cấp hạn mức lưu trữ vượt quá tổng dung lượng của tài khoản Google Drive.
+
+1. **Chỉnh sửa `Web/backend/drive.js`:**
+   - Xuất hàm `getDriveStorageLimit()` lấy tổng `storageQuota.limit` của Google Drive.
+2. **Chỉnh sửa `Web/backend/auth.js`:**
+   - Thêm hàm `assertQuotaWithinDriveLimit()` trong `POST /api/users` và `PUT /api/users/:id`:
+     - Chặn nếu hạn mức của 1 user > tổng dung lượng Google Drive.
+     - Chặn nếu **tổng hạn mức đã cấp cho tất cả user** > tổng dung lượng Google Drive, kèm thông báo rõ số GB vượt.
+3. **Kiểm tra:**
+   - Khởi động lại server trên cổng `608` và kiểm tra `/api/health`.
+
+### Phiên 28 — 2026-12-27 (00:55)
+**Mục tiêu:** Hiển thị thông tin **hạn mức đã cấp** và **hạn mức còn lại có thể cấp** trong phần Quản lý tài khoản.
+
+1. **Backend (`Web/backend/auth.js`):**
+   - Cập nhật `GET /api/users` trả thêm `storageSummary` (`totalLimit`, `allocatedTotal`, `remaining`).
+2. **Frontend (`Web/frontend/src/api.ts`, `Accounts.tsx`):**
+   - Hiển thị dòng tóm tắt `Đã cấp: ... · Còn lại: ... / ...` ngay góc phải tiêu đề **Quản lý tài khoản**.
+   - Hiển thị thêm gợi ý *"Còn lại tối đa cho tài khoản này: ..."* trong hộp thoại **Đặt hạn mức (GB)**.
+3. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass trong `2.52s` (exit code `0`).
+   - Khởi động lại server trên cổng `608`.
+
+### Phiên 29 — 2026-12-27 (00:58)
+**Mục tiêu:** Giữ nguyên trang và tab đang mở khi refresh (`F5`) trình duyệt.
+
+1. **Chỉnh sửa `Web/frontend/src/App.tsx` & `Web/frontend/src/pages/Settings.tsx`:**
+   - Đồng bộ `activeId` (`/overview`, `/projects`, `/storage`, `/ai`, `/settings/*`) và tab trong Cài đặt (`/settings/accounts`, `/settings/general`) với `window.location.pathname` thông qua `window.history.pushState` và sự kiện `popstate`.
+   - Khi nhấn `F5` hoặc nút Back/Forward của trình duyệt, giao diện giữ đúng trang và tab hiện tại.
+2. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass (exit code `0`).
+
+### Phiên 30 — 2026-12-27 (01:01)
+**Mục tiêu:** Bổ sung phần **Thông tin cá nhân (Profile)** bao gồm ảnh đại diện vào trang **Tài khoản**.
+
+1. **Database & Backend (`Web/backend/schema.sql`, `db.js`, `auth.js`, `server.js`):**
+   - Bổ sung 6 cột mới cho bảng `users` (kèm migration tự động trong `db.js`): `ho_ten`, `email`, `so_dien_thoai`, `chuc_vu`, `gioi_thieu`, `anh_dai_dien`.
+   - Thêm endpoint `PUT /api/auth/profile` kiểm tra hợp lệ dữ liệu & định dạng ảnh (`PNG/JPG/WebP/GIF`, tối đa 2MB) và cập nhật `publicUser()`.
+   - Tăng `express.json` limit lên `3mb` trong `server.js`.
+2. **Frontend (`Web/frontend/src/api.ts`, `UserChip.tsx`, `App.tsx`, `Accounts.tsx`):**
+   - Tạo thẻ `ProfileCard` đặt song song 2 cột với `ChangeOwnPassword`:
+     - Chọn/xóa ảnh đại diện (tự động resize gọn tối đa 256×256px trước khi lưu).
+     - Các trường: **Họ và tên**, **Chức vụ / Bộ phận**, **Email**, **Số điện thoại**, **Giới thiệu**.
+   - Cập nhật `UserChip` trên thanh Header để hiển thị ảnh đại diện và họ tên (nếu có) ngay sau khi lưu.
+3. **Kiểm tra:**
+   - `npm run build` (`tsc && vite build`): pass trong `2.70s` (exit code `0`).
+   - Khởi động lại server trên cổng `608`.
+
+### Phiên 31 — 2026-12-27 (01:06)
+**Mục tiêu:** Thiết lập quy tắc tự động đẩy code lên GitHub (`https://github.com/minhthanhhlht/mtdd_web.git`) sau mỗi phiên và đồng bộ toàn bộ mã nguồn lên repo.
+
+1. **Cập nhật `D:\AI\MTDD\GEMINI.md`:**
+   - Thêm Mục 7: bắt buộc `git add` → `git commit` → `git push` lên `https://github.com/minhthanhhlht/mtdd_web.git` sau mỗi phiên, đồng thời bảo vệ `.env`, `*.db`, `node_modules/`, `dist/`.
+2. **Tạo `D:\AI\MTDD\.gitignore`:**
+   - Loại trừ `node_modules/`, `**/dist/`, `**/.env`, `**/*.db*`, `.DS_Store`, `Thumbs.db`.
+3. **Khởi tạo Git & Đẩy code:**
+   - `git init -b main`, thêm remote `origin`, commit toàn bộ mã nguồn và push lên `main`.

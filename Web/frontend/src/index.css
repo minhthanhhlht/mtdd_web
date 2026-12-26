@@ -1,0 +1,82 @@
+/* CSS duy nhất của ứng dụng: nạp Astryx (reset, kiểu component, theme) cùng cầu nối Tailwind v4. */
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/core/tailwind-theme.css";
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./assets/fonts/Be_Vietnam_Pro/be-vietnam-pro.css";
+
+/* Menu bên: mục cao 40px, cách nhau 4px, mục đang chọn tô nhạt màu chính. */
+@layer components {
+  .astryx-side-nav > div:has(.astryx-side-nav-item) { padding: 8px 12px; }
+  .astryx-side-nav div:has(> .astryx-side-nav-item) { margin-block: 2px; }
+  .astryx-side-nav-heading { padding-inline: 12px; }
+  .astryx-side-nav-item { height: 40px; padding-inline: 12px; border-radius: 12px; gap: 12px; font-weight: 500; }
+  .astryx-side-nav-item[data-selected]:not([data-selected="false"]) {
+    background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    color: var(--color-text-accent);
+    font-weight: 600;
+  }
+  .astryx-side-nav-item[data-selected]:not([data-selected="false"]) *:not(.astryx-badge, .astryx-badge *) {
+    color: var(--color-text-accent);
+  }
+}
+
+/* Thông báo (toast) */
+@layer components {
+  .astryx-toast[data-type="info"] { background: var(--color-info); color: var(--color-on-info); }
+  .astryx-toast[data-type="info"]:has([data-toast-kind="success"]) { background: var(--color-success); color: var(--color-on-success); }
+  .astryx-toast[data-type="error"] { background: var(--color-error); color: var(--color-on-error); }
+  .astryx-toast :is(button, svg, span, div, p) { color: inherit; }
+}
+
+/* Bảng: bỏ containerBleed (-16px), tiêu đề nền nhạt chữ phụ, dòng thoáng hơn, hover mượt */
+@layer components {
+  .astryx-table-scroll-wrapper {
+    margin-inline: 0;
+  }
+  .astryx-table-header-cell {
+    background: var(--color-background-muted);
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    padding-block: 10px;
+    white-space: nowrap;
+  }
+  .astryx-table-header-cell:first-child,
+  .astryx-table-cell:first-child {
+    padding-inline-start: 16px;
+  }
+  .astryx-table-header-cell:last-child,
+  .astryx-table-cell:last-child {
+    padding-inline-end: 16px;
+  }
+  .astryx-table-cell { padding-block: 10px; }
+  .astryx-table-row { transition: background-color 0.15s ease; }
+}
+
+/* Màu chính xanh dương + Font Be Vietnam Pro */
+@layer components {
+  [data-astryx-theme="neutral"] {
+    --color-accent: light-dark(#0064e0, #2694fe);
+    --color-accent-muted: light-dark(#0082fb33, #0082fb3f);
+    --color-text-accent: light-dark(#0064e0, #3e9efb);
+    --color-icon-accent: light-dark(#0064e0, #2694fe);
+    --color-on-accent: #ffffff;
+    --font-family-body: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-family-heading: var(--font-family-body);
+  }
+}
+
+@layer components {
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active {
+    transition: background-color 600000s 0s, color 600000s 0s;
+    -webkit-text-fill-color: var(--color-text-primary);
+    caret-color: var(--color-text-primary);
+  }
+}

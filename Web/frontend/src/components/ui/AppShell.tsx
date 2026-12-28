@@ -42,22 +42,19 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-bg text-fg flex">
-      {/* Desktop Fixed Sidebar */}
+      {/* Desktop Sticky Sidebar */}
       <aside
         style={{ width: collapsed ? "72px" : "var(--sidebar-w)" }}
-        className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 flex-col border-r border-border bg-surface transition-[width] duration-200"
+        className="hidden lg:flex lg:sticky lg:top-0 lg:h-screen lg:z-30 shrink-0 flex-col border-r border-border bg-surface overflow-hidden transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width]"
       >
         <div
           style={{ height: "var(--topbar-h)" }}
-          className={cn(
-            "flex items-center border-b border-border shrink-0",
-            collapsed ? "justify-center px-2" : "px-4"
-          )}
+          className="flex items-center px-3 border-b border-border shrink-0 overflow-hidden"
         >
           {brand}
         </div>
 
-        <nav aria-label="Điều hướng chính" className={cn("flex-1 overflow-y-auto space-y-1", collapsed ? "p-2" : "p-3")}>
+        <nav aria-label="Điều hướng chính" className="flex-1 overflow-y-auto overflow-x-hidden p-3 space-y-1">
           {navItems.map((item) => {
             const Comp = item.href ? "a" : "button";
             return (
@@ -69,23 +66,34 @@ export function AppShell({
                 title={collapsed ? item.label : undefined}
                 aria-current={item.active ? "page" : undefined}
                 className={cn(
-                  "flex w-full items-center rounded-lg py-2 text-sm font-medium transition-colors cursor-pointer",
-                  collapsed ? "justify-center px-2" : "justify-between gap-2.5 px-3",
+                  "flex w-full items-center justify-between rounded-lg px-4 py-2 text-sm font-medium transition-colors cursor-pointer overflow-hidden whitespace-nowrap",
                   item.active
                     ? "bg-[var(--info-soft)] text-[var(--info-fg)]"
                     : "text-fg-muted hover:bg-surface-2 hover:text-fg"
                 )}
               >
-                <span className="flex items-center gap-2.5 min-w-0">
+                <span className="flex items-center gap-3 min-w-0">
                   {item.icon && (
                     <span className="size-4 shrink-0 flex items-center justify-center">
                       {item.icon}
                     </span>
                   )}
-                  {!collapsed && <span className="truncate">{item.label}</span>}
+                  <span
+                    className={cn(
+                      "truncate transition-opacity duration-150",
+                      collapsed ? "opacity-0 w-0" : "opacity-100"
+                    )}
+                  >
+                    {item.label}
+                  </span>
                 </span>
-                {!collapsed && item.badge !== undefined && (
-                  <span className="rounded-full bg-surface-3 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-fg-muted">
+                {item.badge !== undefined && (
+                  <span
+                    className={cn(
+                      "rounded-full bg-surface-3 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-fg-muted transition-opacity duration-150",
+                      collapsed ? "opacity-0 w-0 px-0 overflow-hidden" : "opacity-100"
+                    )}
+                  >
                     {item.badge}
                   </span>
                 )}
@@ -95,12 +103,12 @@ export function AppShell({
         </nav>
 
         {sidebarFooter && (
-          <div className={cn("border-t border-border", collapsed ? "p-2 flex flex-col items-center" : "p-3")}>{sidebarFooter}</div>
+          <div className="border-t border-border p-3 overflow-hidden">{sidebarFooter}</div>
         )}
       </aside>
 
       {/* Main Column */}
-      <div className={cn("flex-1 flex flex-col min-w-0 transition-[padding] duration-200", collapsed ? "lg:pl-[72px]" : "lg:pl-[var(--sidebar-w)]")}>
+      <div className="flex-1 flex flex-col min-w-0">
         {/* Sticky Topbar */}
         <header
           style={{ height: "var(--topbar-h)" }}

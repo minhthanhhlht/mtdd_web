@@ -111,28 +111,28 @@ export default function App() {
             type="button"
             onClick={() => {}}
             title={collapsed ? 'Xuất dữ liệu' : undefined}
-            className={`flex w-full items-center rounded-lg py-2 text-sm font-medium text-fg-muted hover:bg-surface-2 hover:text-fg transition-colors cursor-pointer ${
-              collapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
-            }`}
+            className="flex w-full items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium text-fg-muted hover:bg-surface-2 hover:text-fg transition-colors cursor-pointer overflow-hidden whitespace-nowrap"
           >
             <Download className="size-4 shrink-0" />
-            {!collapsed && <span>Xuất dữ liệu</span>}
+            <span className={`truncate transition-opacity duration-150 ${collapsed ? 'opacity-0 w-0' : 'opacity-100'}`}>
+              Xuất dữ liệu
+            </span>
           </button>
           <button
             type="button"
             onClick={() => navigateTo('settings')}
             title={collapsed ? 'Cài đặt' : undefined}
             aria-current={activeId === 'settings' ? 'page' : undefined}
-            className={`flex w-full items-center rounded-lg py-2 text-sm font-medium transition-colors cursor-pointer ${
-              collapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
-            } ${
+            className={`flex w-full items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium transition-colors cursor-pointer overflow-hidden whitespace-nowrap ${
               activeId === 'settings'
                 ? 'bg-[var(--info-soft)] text-[var(--info-fg)]'
                 : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
             }`}
           >
             <Settings className="size-4 shrink-0" />
-            {!collapsed && <span>Cài đặt</span>}
+            <span className={`truncate transition-opacity duration-150 ${collapsed ? 'opacity-0 w-0' : 'opacity-100'}`}>
+              Cài đặt
+            </span>
           </button>
         </div>
       }

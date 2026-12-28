@@ -504,3 +504,14 @@ npm run preview  # Xem trước bản production đã build
 3. **Kiểm tra & Đẩy GitHub:**
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Commit & push lên `origin/main`.
+
+
+### Phiên 40 — 2026-12-28 (13:37)
+**Mục tiêu:** Tối ưu animation thu gọn/mở rộng sidebar hết giật và không bị độ trễ.
+
+1. **Chỉnh sửa `Web/frontend/src/components/ui/AppShell.tsx` & `Web/frontend/src/App.tsx`:**
+   - Chuyển desktop `<aside>` từ `lg:fixed` + `lg:pl-[...]` sang `lg:sticky lg:top-0 lg:h-screen shrink-0` trong flex container để bỏ `transition-[padding]` gây reflow toàn trang và đồng bộ 100% khung hình với vùng nội dung chính.
+   - Dùng `ease-[cubic-bezier(0.22,1,0.36,1)]` (`duration-200`) + `will-change-[width]`, giữ cố định `px-4` để icon đứng yên tâm `72px` không nhảy vị trí và fade mượt chữ bằng `transition-opacity`.
+2. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Commit & push lên `origin/main`.

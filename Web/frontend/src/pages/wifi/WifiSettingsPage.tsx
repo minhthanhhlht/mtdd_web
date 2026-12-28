@@ -32,6 +32,8 @@ export default function WifiSettingsPage() {
   const isAdmin = user?.vai_tro === 'admin';
 
   const [health, setHealth] = useState<any>(null);
+  const [proxmoxStatus, setProxmoxStatus] = useState<any>(null);
+  const [hassStatus, setHassStatus] = useState<any>(null);
   const [backups, setBackups] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -52,12 +54,16 @@ export default function WifiSettingsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [h, s, b] = await Promise.all([
+      const [h, px, ha, s, b] = await Promise.all([
         wifiApi.health().catch(() => null),
+        wifiApi.proxmoxSummary().catch(() => null),
+        wifiApi.hassSummary().catch(() => null),
         wifiApi.getSettings().catch(() => null),
         wifiApi.getRouterBackups().catch(() => []),
       ]);
       setHealth(h);
+      setProxmoxStatus(px);
+      setHassStatus(ha);
       if (s?.voucher) setVoucher((prev) => ({ ...prev, ...s.voucher }));
       setBackups(Array.isArray(b) ? b : []);
     } finally {
@@ -97,20 +103,62 @@ export default function WifiSettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Trạng thái kết nối MikroTik</CardTitle>
+          <CardTitle>Trạng thái kết nối các Server hạ tầng</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Badge tone={health?.connected ? 'success' : 'danger'} dot>
-              {health?.connected ? 'Đã kết nối RouterOS' : 'Mất kết nối RouterOS'}
-            </Badge>
-            {health?.identity && <span className="text-sm font-medium">{health.identity}</span>}
-            {health?.latencyMs !== null && health?.latencyMs !== undefined && (
-              <span className="text-xs text-fg-muted tabular-nums">{health.latencyMs} ms</span>
-            )}
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="rounded-lg border border-border p-3 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold">MikroTik RouterOS</span>
+                <Badge tone={health?.connected ? 'success' : 'danger'} dot>
+                  {health?.connected ? 'Đã kết nối' : 'Mất kết nối'}
+                </Badge>
+              </div>
+              <div className="text-xs text-fg-muted font-mono">
+                {health?.mikrotik?.host || '—'}
+                {health?.latencyMs !== null && health?.latencyMs !== undefined ? ` • ${health.latencyMs} ms` : ''}
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-border p-3 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold">Proxmox VE</span>
+                <Badge tone={proxmoxStatus && !proxmoxStatus.error ? 'success' : 'danger'} dot>
+                  {proxmoxStatus && !proxmoxStatus.error
+                    ? proxmoxStatus.mode === 'mock'
+                      ? 'Demo (Mock)'
+                      : 'Đã kết nối'
+                    : 'Mất kết nối'}
+                </Badge>
+              </div>
+              <div className="text-xs text-fg-muted">
+                {Array.isArray(proxmoxStatus?.guests)
+                  ? `${proxmoxStatus.guests.length} VM/LXC • CPU ${proxmoxStatus?.node?.cpuPercentage ?? 0}%`
+                  : 'Chưa có dữ liệu'}
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-border p-3 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold">Home Assistant OS</span>
+                <Badge tone={hassStatus?.status === 'connected' ? 'success' : 'danger'} dot>
+                  {hassStatus?.status === 'connected'
+                    ? hassStatus.mode === 'mock'
+                      ? 'Demo (Mock)'
+                      : 'Đã kết nối'
+                    : 'Mất kết nối'}
+                </Badge>
+              </div>
+              <div className="text-xs text-fg-muted">
+                {hassStatus?.host?.coreVersion
+                  ? `${hassStatus.host.coreVersion} • ${hassStatus.host.ipAddress || ''}`
+                  : 'Chưa có dữ liệu'}
+              </div>
+            </div>
           </div>
+
           {isAdmin && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-border">
               <Button type="button" size="sm" variant="secondary" onClick={() => setRouterAction('reboot')}>
                 <RotateCw className="size-4" />
                 Khởi động lại Router

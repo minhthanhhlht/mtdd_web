@@ -692,3 +692,18 @@ npm run preview  # Xem trước bản production đã build
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Kiểm tra trực tiếp trên trình duyệt: các biểu đồ SVG real-time hiển thị đầy đủ trên cả 3 trang, `0` lỗi console.
    - Commit & push lên `origin/main`.
+
+
+### Phiên 56 — 2026-12-28 (23:28)
+**Mục tiêu:** Sửa đọc đúng thông số `telemetry` của Home Assistant OS và bổ sung trạng thái kết nối cho cả MikroTik, Proxmox VE và HASS.
+
+1. **Chỉnh sửa `WifiHassPage.tsx`:**
+   - Đọc đúng `telemetry.cpu.usagePercent`, `telemetry.memory.percentage`, `telemetry.disk.percentage`, `telemetry.network.rxMbps`/`txMbps`, `host.coreVersion`, `host.uptimeSeconds` và hiển thị biểu đồ `MetricChartCard` real-time.
+   - Thêm badge trạng thái kết nối HASS trên header.
+2. **Chỉnh sửa `WifiProxmoxPage.tsx`, `WifiSystemPerformancePage.tsx`, `WifiSettingsPage.tsx`:**
+   - Thêm badge trạng thái kết nối trên header của Proxmox & MikroTik.
+   - Nâng cấp card trạng thái kết nối trong `WifiSettingsPage.tsx` hiển thị đồng thời cả **MikroTik RouterOS**, **Proxmox VE** và **Home Assistant OS**.
+3. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Kiểm tra trực tiếp bằng Playwright: `Đã kết nối HASS`, `Đã kết nối Proxmox`, `Đã kết nối MikroTik` đều hiển thị và HASS trả đúng CPU/RAM/Disk/Network (`0` lỗi console).
+   - Commit & push lên `origin/main`.

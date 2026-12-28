@@ -98,6 +98,13 @@ export default function WifiProxmoxPage({ onNavigate }: { onNavigate: (path: str
         description="Giám sát tài nguyên Node vật lý, điều khiển VM/LXC và nhật ký tác vụ."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={data && !data.error ? 'success' : 'danger'} dot>
+              {data && !data.error
+                ? data.mode === 'mock'
+                  ? 'Proxmox Demo (Mock)'
+                  : 'Đã kết nối Proxmox'
+                : 'Mất kết nối Proxmox'}
+            </Badge>
             <div className="w-36">
               <Select
                 value={mode}

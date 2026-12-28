@@ -88,8 +88,8 @@ export default function WifiSystemPerformancePage() {
         description="Theo dõi CPU, RAM, ổ đĩa và lưu lượng từng cổng mạng theo thời gian thực."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={connected && !paused ? 'success' : 'slate'} dot>
-              {paused ? 'Tạm dừng' : connected ? 'SSE Live' : 'Đang kết nối'}
+            <Badge tone={connected && !paused && !data?.error ? 'success' : paused ? 'slate' : 'danger'} dot>
+              {paused ? 'Tạm dừng' : connected && !data?.error ? 'Đã kết nối MikroTik' : 'Mất kết nối MikroTik'}
             </Badge>
             <Button type="button" variant="secondary" onClick={() => setPaused((p) => !p)}>
               {paused ? <Play className="size-4" /> : <Pause className="size-4" />}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Cpu, HardDrive, Home, Play, RefreshCw, RotateCw, Square } from 'lucide-react';
+import { Activity, Cpu, HardDrive, Home, Network, RefreshCw, RotateCw, Play, Square } from 'lucide-react';
 import {
   Alert,
   Badge,
@@ -13,7 +13,6 @@ import {
   Progress,
   SearchInput,
   Select,
-  StatCard,
   Table,
   TableBody,
   TableEmpty,
@@ -24,7 +23,7 @@ import {
   useToast,
 } from '../../components/ui';
 import { wifiApi } from '../../wifi/api';
-import { formatBytes } from '../../wifi/format';
+import { formatBitrate, formatBytes, formatDuration } from '../../wifi/format';
 import MetricChartCard from '../../wifi/MetricChartCard';
 import { useWifiEventSource } from '../../wifi/useEventSource';
 
@@ -33,13 +32,15 @@ const emptySeries = () => Array.from({ length: MAX_POINTS }, () => 0);
 
 export default function WifiHassPage({ onNavigate }: { onNavigate: (path: string) => void }) {
   const toast = useToast();
-  const { data: liveData } = useWifiEventSource<Record<string, any>>('/hass/events?interval=2000');
+  const { data: liveData, connected: sseConnected } = useWifiEventSource<Record<string, any>>('/hass/events?interval=2000');
   const [fallback, setFallback] = useState<Record<string, any> | null>(null);
   const [mode, setMode] = useState('auto');
   const [search, setSearch] = useState('');
   const [coreAction, setCoreAction] = useState<string | null>(null);
   const [cpuHistory, setCpuHistory] = useState<number[]>(emptySeries);
   const [memHistory, setMemHistory] = useState<number[]>(emptySeries);
+  const [rxHistory, setRxHistory] = useState<number[]>(emptySeries);
+  const [txHistory, setTxHistory] = useState<number[]>(emptySeries);
 
   const load = useCallback(async () => {
     try {
@@ -60,13 +61,22 @@ export default function WifiHassPage({ onNavigate }: { onNavigate: (path: string
 
   const data = liveData || fallback;
   const host = data?.host || {};
-  const core = data?.core || {};
+  const telemetry = data?.telemetry || {};
+  const cpuPct = Number(telemetry?.cpu?.usagePercent ?? host.cpuPercent ?? 0);
+  const memPct = Number(telemetry?.memory?.percentage ?? host.memoryPercent ?? 0);
+  const diskPct = Number(telemetry?.disk?.percentage ?? host.diskPercent ?? 0);
+  const rxMbps = Number(telemetry?.network?.rxMbps ?? 0);
+  const txMbps = Number(telemetry?.network?.txMbps ?? 0);
+  const isConnected = data?.status === 'connected' || (sseConnected && !data?.error);
 
   useEffect(() => {
     if (!data) return;
-    setCpuHistory((prev) => [...prev.slice(1), Number(data.host?.cpuPercent ?? data.core?.cpuPercent ?? 0)]);
-    setMemHistory((prev) => [...prev.slice(1), Number(data.host?.memoryPercent ?? data.core?.memoryPercent ?? 0)]);
-  }, [data]);
+    setCpuHistory((prev) => [...prev.slice(1), cpuPct]);
+    setMemHistory((prev) => [...prev.slice(1), memPct]);
+    setRxHistory((prev) => [...prev.slice(1), rxMbps]);
+    setTxHistory((prev) => [...prev.slice(1), txMbps]);
+  }, [data, cpuPct, memPct, rxMbps, txMbps]);
+
   const addons: any[] = Array.isArray(data?.addons) ? data.addons : [];
   const filteredAddons = addons.filter((a) =>
     !search.trim() ? true : `${a.name || ''} ${a.slug || ''}`.toLowerCase().includes(search.toLowerCase()),
@@ -79,6 +89,13 @@ export default function WifiHassPage({ onNavigate }: { onNavigate: (path: string
         description="Giám sát hiệu năng HassOS, Core và các Add-on đang chạy."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={isConnected ? 'success' : 'danger'} dot>
+              {isConnected
+                ? data?.mode === 'mock'
+                  ? 'HASS Demo (Mock)'
+                  : 'Đã kết nối HASS'
+                : 'Mất kết nối HASS'}
+            </Badge>
             <div className="w-36">
               <Select
                 value={mode}
@@ -115,41 +132,79 @@ export default function WifiHassPage({ onNavigate }: { onNavigate: (path: string
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricChartCard
-          label="CPU"
-          value={`${host.cpuPercent ?? core.cpuPercent ?? 0}%`}
+          label="CPU HassOS"
+          value={`${cpuPct}%`}
+          subValue={
+            telemetry?.cpu?.temperatureC !== undefined
+              ? `${telemetry.cpu.cores || host.cpuCores || 1} core • ${telemetry.cpu.temperatureC}°C`
+              : `${telemetry?.cpu?.cores || host.cpuCores || 1} core`
+          }
           icon={<Cpu className="size-4" />}
           data={cpuHistory}
           max={100}
           tone="primary"
         />
         <MetricChartCard
-          label="RAM"
-          value={`${host.memoryPercent ?? core.memoryPercent ?? 0}%`}
+          label="RAM HassOS"
+          value={`${memPct}%`}
+          subValue={
+            telemetry?.memory?.totalBytes
+              ? `${formatBytes(telemetry.memory.usedBytes)} / ${formatBytes(telemetry.memory.totalBytes)}`
+              : undefined
+          }
           icon={<HardDrive className="size-4" />}
           data={memHistory}
           max={100}
           tone="info"
         />
-        <StatCard label="Core Version" value={core.version || '—'} icon={<Home className="size-4" />} />
-        <StatCard
-          label="Add-ons hoạt động"
-          value={`${addons.filter((a) => a.state === 'started').length} / ${addons.length}`}
-          icon={<Home className="size-4" />}
+        <MetricChartCard
+          label="Mạng RX"
+          value={formatBitrate(rxMbps)}
+          subValue={host.coreVersion || undefined}
+          icon={<Activity className="size-4" />}
+          data={rxHistory}
+          tone="success"
+        />
+        <MetricChartCard
+          label="Mạng TX"
+          value={formatBitrate(txMbps)}
+          subValue={host.componentsCount ? `${host.componentsCount} integrations` : undefined}
+          icon={<Network className="size-4" />}
+          data={txHistory}
+          tone="warning"
         />
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Tài nguyên hệ thống HassOS</CardTitle>
+          <CardTitle>Thông tin máy chủ: {host.hostname || 'Home Assistant'}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <Progress value={Number(host.cpuPercent ?? core.cpuPercent ?? 0)} label="CPU" showValue />
-          <Progress value={Number(host.memoryPercent ?? core.memoryPercent ?? 0)} label="RAM" showValue />
+          <Progress value={cpuPct} label="CPU" showValue />
           <Progress
-            value={Number(host.diskPercent ?? 0)}
-            label={`Ổ đĩa (${formatBytes(host.diskUsedBytes)} / ${formatBytes(host.diskTotalBytes)})`}
+            value={memPct}
+            label={
+              telemetry?.memory?.totalBytes
+                ? `RAM (${formatBytes(telemetry.memory.usedBytes)} / ${formatBytes(telemetry.memory.totalBytes)})`
+                : 'RAM'
+            }
             showValue
           />
+          <Progress
+            value={diskPct}
+            label={
+              telemetry?.disk?.totalBytes
+                ? `Ổ đĩa (${formatBytes(telemetry.disk.usedBytes)} / ${formatBytes(telemetry.disk.totalBytes)})`
+                : 'Ổ đĩa'
+            }
+            showValue
+          />
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-border text-xs text-fg-muted">
+            <div>Hệ điều hành: <strong className="text-fg">{host.operatingSystem || '—'}</strong></div>
+            <div>Core: <strong className="text-fg">{host.coreVersion || '—'}</strong></div>
+            <div>IP: <strong className="text-fg font-mono">{host.ipAddress || '—'}</strong></div>
+            <div>Uptime: <strong className="text-fg">{formatDuration(host.uptimeSeconds)}</strong></div>
+          </div>
         </CardContent>
       </Card>
 
@@ -172,7 +227,7 @@ export default function WifiHassPage({ onNavigate }: { onNavigate: (path: string
             </TableHead>
             <TableBody>
               {filteredAddons.length === 0 ? (
-                <TableEmpty colSpan={4} message="Chưa có Add-on nào." />
+                <TableEmpty colSpan={4} message="Không có Add-on hoặc token HASS không dùng Supervisor Add-ons API." />
               ) : (
                 filteredAddons.map((a) => (
                   <TableRow key={a.slug || a.name}>

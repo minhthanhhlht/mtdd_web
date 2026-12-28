@@ -437,3 +437,14 @@ npm run preview  # Xem trước bản production đã build
 4. **Kiểm tra & Đẩy GitHub:**
    - `npm run build` (`tsc && vite build`): pass trong `1.18s` (0 lỗi, 0 cảnh báo).
    - Commit & push lên `origin/main` (`https://github.com/minhthanhhlht/mtdd_web.git`).
+
+### Phiên 33 — 2026-12-28 (13:14)
+**Mục tiêu:** Thêm trang **Component UI** để xem trước và kiểm thử trực tiếp toàn bộ bộ component của Clean SaaS Design System.
+
+1. **Tạo mới `Web/frontend/src/pages/ComponentUI.tsx`:**
+   - Chia 4 tab tương tác: **Cơ bản & Nhãn** (`Button`, `Badge`, `Avatar`, `AvatarGroup`, `Kbd`, `CopyButton`, `Tooltip`, `Alert`), **Form & Nhập liệu** (`Input`, `Textarea`, `SearchInput`, `Select`, `DatePicker`, `Switch`, `Checkbox`, `RadioGroup`, `FilterBar`, `FileUpload`), **Dữ liệu & Phản hồi** (`StatCard`, `Progress`, `Pagination`, `Accordion`, `Skeleton`, `Table`, `EmptyState`), **Overlay & Widget** (`Dialog`, `ConfirmDialog`, `Drawer`, `Toast`, `CommandPalette`, `ChatUI`, `CalendarView`, `KanbanBoard`).
+2. **Chỉnh sửa `Web/frontend/src/App.tsx`:**
+   - Thêm mục **Component UI** (`/components`) vào sidebar và định tuyến trang.
+3. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): kiểm tra TypeScript & bundle.
+   - Commit & push lên `origin/main` (`https://github.com/minhthanhhlht/mtdd_web.git`).

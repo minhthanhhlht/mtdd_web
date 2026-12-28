@@ -1,0 +1,622 @@
+import { useState } from 'react';
+import {
+  Activity,
+  Command,
+  FileText,
+  FolderOpen,
+  HardDrive,
+  Layers,
+  PanelRight,
+  Sparkles,
+  Users,
+} from 'lucide-react';
+import {
+  Accordion,
+  Alert,
+  Avatar,
+  AvatarGroup,
+  Badge,
+  Button,
+  CalendarView,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  ChatComposer,
+  ChatMessage,
+  ChatTypingIndicator,
+  Checkbox,
+  CommandPalette,
+  ConfirmDialog,
+  CopyButton,
+  DatePicker,
+  Dialog,
+  Drawer,
+  EmptyState,
+  Field,
+  FileUpload,
+  FilterBar,
+  Input,
+  KanbanBoard,
+  Kbd,
+  PageHeader,
+  Pagination,
+  Progress,
+  RadioGroup,
+  SearchInput,
+  Select,
+  SkeletonCard,
+  SkeletonText,
+  StatCard,
+  Switch,
+  Table,
+  TableBody,
+  TableHead,
+  TableRow,
+  TableTd,
+  TableTh,
+  Tabs,
+  Textarea,
+  Tooltip,
+  useToast,
+  type CalendarEvent,
+  type KanbanColumn,
+} from '../components/ui';
+
+const INITIAL_KANBAN: KanbanColumn[] = [
+  {
+    id: 'todo',
+    title: 'Cần làm',
+    tone: 'slate',
+    items: [
+      { id: 'k1', title: 'Thiết kế trang Dashboard', subtitle: 'Dùng StatCard & Table', tag: { label: 'UI', tone: 'violet' } },
+      { id: 'k2', title: 'Tích hợp tìm kiếm nhanh', subtitle: 'CommandPalette Ctrl+K', tag: { label: 'Feature', tone: 'sky' } },
+    ],
+  },
+  {
+    id: 'doing',
+    title: 'Đang thực hiện',
+    tone: 'amber',
+    items: [
+      { id: 'k3', title: 'Đồng bộ Google Drive NAS', subtitle: 'Drag & Drop + Quota', tag: { label: 'Storage', tone: 'emerald' } },
+    ],
+  },
+  {
+    id: 'done',
+    title: 'Hoàn thành',
+    tone: 'emerald',
+    items: [
+      { id: 'k4', title: 'Nạp Clean SaaS Design System', subtitle: '47 module UI tự chủ', tag: { label: 'Done', tone: 'success' } },
+    ],
+  },
+];
+
+const DEMO_EVENTS: CalendarEvent[] = [
+  { id: 'e1', date: '2026-12-28', title: 'Ra mắt UI Kit mới', time: '09:00', tone: 'primary' },
+  { id: 'e2', date: '2026-12-29', title: 'Review API Drive', time: '14:30', tone: 'emerald' },
+  { id: 'e3', date: '2026-12-30', title: 'Tối ưu Mobile Sheet', time: '10:00', tone: 'amber' },
+];
+
+export default function ComponentUI() {
+  const toast = useToast();
+  const [tab, setTab] = useState('basic');
+
+  // Form states
+  const [textVal, setTextVal] = useState('');
+  const [searchVal, setSearchVal] = useState('');
+  const [selectVal, setSelectVal] = useState('react');
+  const [dateVal, setDateVal] = useState('2026-12-28');
+  const [switchVal, setSwitchVal] = useState(true);
+  const [checkVal, setCheckVal] = useState(true);
+  const [radioVal, setRadioVal] = useState('pro');
+  const [filterVals, setFilterVals] = useState<string[]>(['ui']);
+  const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
+
+  // Data states
+  const [page, setPage] = useState(1);
+
+  // Overlay & widget states
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [kanbanCols, setKanbanCols] = useState<KanbanColumn[]>(INITIAL_KANBAN);
+  const [calYear, setCalYear] = useState(2026);
+  const [calMonth, setCalMonth] = useState(11);
+  const [chatInput, setChatInput] = useState('');
+  const [messages, setMessages] = useState<Array<{ id: string; role: 'user' | 'assistant'; text: string }>>([
+    { id: 'm1', role: 'assistant', text: 'Xin chào! Đây là widget ChatUI nằm trong bộ Clean SaaS Design System.' },
+    { id: 'm2', role: 'user', text: 'Thử gửi một tin nhắn mẫu nhé!' },
+  ]);
+
+  const handleMoveCard = (cardId: string, fromColId: string, toColId: string) => {
+    if (fromColId === toColId) return;
+    setKanbanCols((prev) => {
+      let moved: KanbanColumn['items'][number] | undefined;
+      const removed = prev.map((col) => {
+        if (col.id !== fromColId) return col;
+        moved = col.items.find((i) => i.id === cardId);
+        return { ...col, items: col.items.filter((i) => i.id !== cardId) };
+      });
+      if (!moved) return prev;
+      return removed.map((col) => (col.id === toColId ? { ...col, items: [...col.items, moved!] } : col));
+    });
+  };
+
+  const sendChat = () => {
+    if (!chatInput.trim()) return;
+    const nextText = chatInput.trim();
+    setMessages((prev) => [
+      ...prev,
+      { id: `${Date.now()}-u`, role: 'user', text: nextText },
+      { id: `${Date.now()}-a`, role: 'assistant', text: `Đã nhận: "${nextText}"` },
+    ]);
+    setChatInput('');
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Component UI"
+        description="Thư viện toàn bộ component trong Clean SaaS Design System (src/components/ui) để xem trước và kiểm thử."
+        actions={
+          <Button variant="secondary" onClick={() => setPaletteOpen(true)}>
+            <Command className="size-4" />
+            <span>Mở bảng lệnh</span>
+            <Kbd>Ctrl+K</Kbd>
+          </Button>
+        }
+      />
+
+      <Tabs
+        variant="underline"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: 'basic', label: 'Cơ bản & Nhãn' },
+          { value: 'forms', label: 'Form & Nhập liệu' },
+          { value: 'data', label: 'Dữ liệu & Phản hồi' },
+          { value: 'widgets', label: 'Overlay & Widget' },
+        ]}
+      />
+
+      {tab === 'basic' && (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Button (5 Variants & 4 Sizes)</CardTitle>
+              <CardDescription>Hỗ trợ loading, icon và focus-ring chuẩn WCAG.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <div className="flex flex-wrap gap-2">
+                <Button variant="primary">Primary</Button>
+                <Button variant="secondary">Secondary</Button>
+                <Button variant="soft">Soft</Button>
+                <Button variant="ghost">Ghost</Button>
+                <Button variant="danger">Danger</Button>
+                <Button variant="primary" loading>
+                  Đang tải
+                </Button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm">Small</Button>
+                <Button size="md">Medium</Button>
+                <Button size="lg">Large</Button>
+                <Tooltip content="Nút icon có Tooltip">
+                  <Button size="icon" variant="secondary" aria-label="Tiện ích">
+                    <Sparkles className="size-4" />
+                  </Button>
+                </Tooltip>
+                <CopyButton value="npm run build" label="Copy lệnh" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Badge, Avatar & Kbd</CardTitle>
+              <CardDescription>7 màu tag danh mục, 5 màu trạng thái và avatar chữ viết tắt.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <div className="flex flex-wrap gap-1.5">
+                <Badge tone="primary" dot>Primary</Badge>
+                <Badge tone="success" dot>Success</Badge>
+                <Badge tone="warning" dot>Warning</Badge>
+                <Badge tone="danger" dot>Danger</Badge>
+                <Badge tone="info" dot>Info</Badge>
+                <Badge tone="violet">Violet</Badge>
+                <Badge tone="amber">Amber</Badge>
+                <Badge tone="emerald">Emerald</Badge>
+                <Badge tone="sky">Sky</Badge>
+                <Badge tone="rose">Rose</Badge>
+                <Badge tone="slate">Slate</Badge>
+              </div>
+              <div className="flex flex-wrap items-center gap-4">
+                <Avatar name="Minh Thành" size="md" status="online" />
+                <Avatar name="Admin MTDD" size="lg" status="busy" />
+                <AvatarGroup
+                  items={[
+                    { name: 'Nguyễn Văn A' },
+                    { name: 'Trần Thị B' },
+                    { name: 'Lê Văn C' },
+                    { name: 'Phạm D' },
+                    { name: 'Hoàng E' },
+                  ]}
+                  max={3}
+                />
+                <div className="flex items-center gap-1">
+                  <Kbd>Ctrl</Kbd>
+                  <span className="text-xs text-fg-muted">+</span>
+                  <Kbd>K</Kbd>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle>Alert (4 Semantic Tones)</CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <Alert tone="info" title="Thông tin">Hệ thống đang dùng Clean SaaS Design System.</Alert>
+              <Alert tone="success" title="Thành công">Đã đồng bộ toàn bộ 47 module UI.</Alert>
+              <Alert tone="warning" title="Cảnh báo">Kiểm tra dung lượng trước khi tải tệp lớn.</Alert>
+              <Alert tone="danger" title="Lỗi">Không kết nối được tới máy chủ từ xa.</Alert>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {tab === 'forms' && (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Input, SearchInput, Select & DatePicker</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <Field label="Ô nhập văn bản" hint="Có hỗ trợ trạng thái lỗi và disabled">
+                <Input
+                  placeholder="Nhập nội dung mẫu..."
+                  value={textVal}
+                  onChange={(e) => setTextVal(e.target.value)}
+                />
+              </Field>
+              <Field label="Tìm kiếm">
+                <SearchInput
+                  value={searchVal}
+                  onChange={setSearchVal}
+                  placeholder="Tìm kiếm nhanh..."
+                  shortcut="/"
+                />
+              </Field>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Field label="Select (Portal + Search)">
+                  <Select
+                    searchable
+                    value={selectVal}
+                    onChange={setSelectVal}
+                    options={[
+                      { value: 'react', label: 'React 19' },
+                      { value: 'ts', label: 'TypeScript' },
+                      { value: 'tailwind', label: 'Tailwind CSS v4' },
+                      { value: 'express', label: 'Express 5' },
+                    ]}
+                  />
+                </Field>
+                <Field label="DatePicker (Tiếng Việt)">
+                  <DatePicker value={dateVal} onChange={setDateVal} />
+                </Field>
+              </div>
+              <Field label="Textarea">
+                <Textarea placeholder="Nhập mô tả chi tiết..." rows={2} />
+              </Field>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Switch, Checkbox, RadioGroup & FileUpload</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <div className="flex flex-wrap gap-6">
+                <Switch
+                  checked={switchVal}
+                  onChange={setSwitchVal}
+                  label="Tự động đồng bộ"
+                  description="Bật/tắt chế độ nền"
+                />
+                <Checkbox
+                  checked={checkVal}
+                  onChange={setCheckVal}
+                  label="Xác nhận điều khoản"
+                />
+              </div>
+
+              <RadioGroup
+                variant="card"
+                orientation="horizontal"
+                value={radioVal}
+                onChange={setRadioVal}
+                options={[
+                  { value: 'free', label: 'Cơ bản', description: 'Miễn phí' },
+                  { value: 'pro', label: 'Chuyên nghiệp', description: 'Đầy đủ tính năng' },
+                ]}
+              />
+
+              <FilterBar
+                options={[
+                  { value: 'ui', label: 'Giao diện', count: 47 },
+                  { value: 'api', label: 'Backend API', count: 12 },
+                  { value: 'drive', label: 'Google Drive', count: 8 },
+                ]}
+                selected={filterVals}
+                onChange={setFilterVals}
+              />
+
+              <FileUpload
+                multiple
+                files={uploadedFiles}
+                onChange={setUploadedFiles}
+                hint="Kéo thả tệp vào đây để thử nghiệm FileUpload UI"
+              />
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {tab === 'data' && (
+        <div className="flex flex-col gap-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <StatCard
+              label="Tổng Module UI"
+              value="47"
+              delta="+100% tự chủ"
+              deltaTone="positive"
+              icon={<Layers className="size-4" />}
+            />
+            <StatCard
+              label="Người dùng hệ thống"
+              value="12"
+              delta="+2 tuần này"
+              deltaTone="positive"
+              icon={<Users className="size-4" />}
+            />
+            <StatCard
+              label="Dung lượng Drive"
+              value="5.0 TB"
+              delta="Sẵn sàng"
+              deltaTone="neutral"
+              icon={<HardDrive className="size-4" />}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Progress & Pagination</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                <Progress label="Tiến độ đồng bộ" value={72} showValue tone="primary" />
+                <Progress label="Hoàn thành tác vụ" value={100} showValue tone="success" size="sm" />
+                <Pagination page={page} totalPages={8} onChange={setPage} />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Skeleton & EmptyState</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                <SkeletonText lines={2} />
+                <SkeletonCard />
+              </CardContent>
+            </Card>
+          </div>
+
+          <Accordion
+            items={[
+              {
+                id: 'a1',
+                title: 'Thiết kế Token tập trung',
+                badge: <Badge tone="primary">CSS Variables</Badge>,
+                content: 'Mọi màu sắc, shadow, border và z-index đều nằm trong src/styles/tokens.css.',
+              },
+              {
+                id: 'a2',
+                title: 'Hỗ trợ Dark Mode tự động',
+                badge: <Badge tone="emerald">Dark/Light</Badge>,
+                content: 'Chuyển đổi tức thì qua class .dark trên thẻ <html> bằng useTheme().',
+              },
+            ]}
+          />
+
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableTh>Component</TableTh>
+                <TableTh>Nhóm</TableTh>
+                <TableTh>Trạng thái</TableTh>
+                <TableTh numeric>Z-Index</TableTh>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              <TableRow>
+                <TableTd className="font-medium">AppShell</TableTd>
+                <TableTd>Layout</TableTd>
+                <TableTd><Badge tone="success">Sẵn sàng</Badge></TableTd>
+                <TableTd numeric className="tabular-nums">30</TableTd>
+              </TableRow>
+              <TableRow>
+                <TableTd className="font-medium">Dialog / ConfirmDialog</TableTd>
+                <TableTd>Overlay</TableTd>
+                <TableTd><Badge tone="success">Sẵn sàng</Badge></TableTd>
+                <TableTd numeric className="tabular-nums">60</TableTd>
+              </TableRow>
+              <TableRow>
+                <TableTd className="font-medium">CommandPalette</TableTd>
+                <TableTd>Navigation</TableTd>
+                <TableTd><Badge tone="primary">Ctrl+K</Badge></TableTd>
+                <TableTd numeric className="tabular-nums">90</TableTd>
+              </TableRow>
+            </TableBody>
+          </Table>
+
+          <EmptyState
+            icon={<FolderOpen className="size-6" />}
+            title="Mẫu EmptyState"
+            description="Hiển thị khi danh sách chưa có dữ liệu hoặc bộ lọc không khớp kết quả nào."
+            action={<Button variant="primary" size="sm">Tạo mới</Button>}
+          />
+        </div>
+      )}
+
+      {tab === 'widgets' && (
+        <div className="flex flex-col gap-5">
+          <Card>
+            <CardHeader>
+              <CardTitle>Overlay: Dialog, ConfirmDialog, Drawer & Toast</CardTitle>
+              <CardDescription>Tự động chuyển thành Bottom Sheet trên màn hình di động.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-2">
+              <Button variant="primary" onClick={() => setDialogOpen(true)}>
+                Mở Dialog
+              </Button>
+              <Button variant="danger" onClick={() => setConfirmOpen(true)}>
+                Mở ConfirmDialog
+              </Button>
+              <Button variant="secondary" onClick={() => setDrawerOpen(true)}>
+                <PanelRight className="size-4" />
+                <span>Mở Drawer</span>
+              </Button>
+              <Button variant="soft" onClick={() => toast.success('Thông báo thành công!')}>
+                Toast Success
+              </Button>
+              <Button variant="ghost" onClick={() => toast.warning('Thông báo cảnh báo!')}>
+                Toast Warning
+              </Button>
+            </CardContent>
+          </Card>
+
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>ChatUI Widget</CardTitle>
+                <CardDescription>Sẵn sàng cho trang Trợ lý AI.</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                <div className="flex max-h-64 flex-col gap-2.5 overflow-y-auto rounded-xl bg-bg p-3">
+                  {messages.map((m) => (
+                    <ChatMessage key={m.id} role={m.role} content={m.text} />
+                  ))}
+                  <ChatTypingIndicator label="AI đang sẵn sàng..." />
+                </div>
+                <ChatComposer value={chatInput} onChange={setChatInput} onSend={sendChat} />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>CalendarView (T2–CN)</CardTitle>
+                <CardDescription>Lịch nội dung tiếng Việt.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <CalendarView
+                  year={calYear}
+                  month={calMonth}
+                  events={DEMO_EVENTS}
+                  onMonthChange={(y, m) => {
+                    setCalYear(y);
+                    setCalMonth(m);
+                  }}
+                  onEventClick={(ev) => toast.info(`${ev.title} (${ev.date})`)}
+                />
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>KanbanBoard (Kéo-thả HTML5)</CardTitle>
+              <CardDescription>Thử kéo thẻ giữa các cột Cần làm / Đang thực hiện / Hoàn thành.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <KanbanBoard columns={kanbanCols} onMoveCard={handleMoveCard} />
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      <Dialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        title="Hộp thoại Dialog"
+        description="Trên desktop hiển thị modal ở giữa, trên mobile tự trượt thành bottom sheet."
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setDialogOpen(false)}>
+              Đóng
+            </Button>
+            <Button variant="primary" size="sm" onClick={() => setDialogOpen(false)}>
+              Xong
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-fg-muted">Nội dung bên trong Dialog sử dụng Portal và khóa cuộn nền.</p>
+      </Dialog>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={() => toast.success('Đã xác nhận hành động!')}
+        title="Xác nhận thao tác"
+        description="Bạn có chắc chắn muốn thực hiện thao tác mẫu này?"
+        tone="danger"
+      />
+
+      <Drawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title="Ngăn kéo Drawer"
+        description="Slide-over panel từ cạnh phải trên desktop."
+      >
+        <div className="flex flex-col gap-3 text-sm text-fg-muted">
+          <p>Phù hợp để hiển thị chi tiết tệp, lịch sử thay đổi hoặc cấu hình nâng cao.</p>
+          <div className="flex items-center gap-2 rounded-lg border border-border p-3">
+            <FileText className="size-4 text-primary" />
+            <span className="text-fg font-medium">DESIGN.md</span>
+          </div>
+        </div>
+      </Drawer>
+
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        items={[
+          {
+            id: 'c1',
+            label: 'Chuyển tab Cơ bản',
+            group: 'Component UI',
+            icon: <Layers className="size-4" />,
+            onSelect: () => setTab('basic'),
+          },
+          {
+            id: 'c2',
+            label: 'Chuyển tab Form & Nhập liệu',
+            group: 'Component UI',
+            icon: <Activity className="size-4" />,
+            onSelect: () => setTab('forms'),
+          },
+          {
+            id: 'c3',
+            label: 'Mở Drawer mẫu',
+            group: 'Hành động',
+            icon: <PanelRight className="size-4" />,
+            onSelect: () => setDrawerOpen(true),
+          },
+        ]}
+      />
+    </div>
+  );
+}

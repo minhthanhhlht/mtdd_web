@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  Blocks,
   Bot,
   Download,
   FolderKanban,
@@ -21,6 +22,7 @@ import {
   ThemeToggle,
   type NavItem,
 } from './components/ui';
+import ComponentUI from './pages/ComponentUI';
 import SettingsPage from './pages/Settings';
 import Storage from './pages/Storage';
 
@@ -29,9 +31,10 @@ const MENU = [
   { id: 'projects', label: 'Dự án', icon: FolderKanban },
   { id: 'storage', label: 'Lưu trữ', icon: HardDrive },
   { id: 'ai', label: 'Trợ lý AI', icon: Bot },
+  { id: 'components', label: 'Component UI', icon: Blocks },
 ] as const;
 
-const VALID_PAGES = ['overview', 'projects', 'storage', 'ai', 'settings'] as const;
+const VALID_PAGES = ['overview', 'projects', 'storage', 'ai', 'components', 'settings'] as const;
 
 function getPageFromPath(pathname: string): string {
   const seg = pathname.split('/').filter(Boolean)[0];
@@ -152,6 +155,8 @@ export default function App() {
         <SettingsPage />
       ) : activeId === 'storage' ? (
         <Storage />
+      ) : activeId === 'components' ? (
+        <ComponentUI />
       ) : (
         <div className="flex flex-col gap-5">
           <PageHeader

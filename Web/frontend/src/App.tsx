@@ -4,6 +4,7 @@ import {
   FolderKanban,
   HardDrive,
   LogOut,
+  Menu,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
@@ -23,6 +24,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  Drawer,
   PageHeader,
   ThemeToggle,
   type NavItem,
@@ -62,10 +64,12 @@ export default function App() {
   const { user, logout } = useAuth();
   const [route, setRoute] = useState(() => resolveRoute(window.location.pathname));
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navigateToPath = (nextPath: string) => {
     const resolved = resolveRoute(nextPath);
     setRoute(resolved);
+    setMobileMenuOpen(false);
     if (window.location.pathname !== nextPath) {
       window.history.pushState(null, '', nextPath);
     }
@@ -113,11 +117,11 @@ export default function App() {
   const mobileTabItems: NavItem[] = [
     ...navItems.slice(0, 4),
     {
-      id: 'settings',
-      label: 'Cài đặt',
-      icon: <Settings className="size-4" />,
-      active: route.path.startsWith('/settings'),
-      onClick: () => navigateToPath('/settings/accounts'),
+      id: 'mobile-more',
+      label: 'Thêm',
+      icon: <Menu className="size-4" />,
+      active: mobileMenuOpen || !navItems.slice(0, 4).some((item) => item.active),
+      onClick: () => setMobileMenuOpen(true),
     },
   ];
 
@@ -398,6 +402,96 @@ export default function App() {
       }
     >
       {renderMainContent()}
+
+      <Drawer
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        title={currentApp.name}
+        description="Chọn nhanh phân hệ hoặc trang làm việc"
+      >
+        <div className="flex flex-col gap-5 pb-4">
+          <div className="space-y-2">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">
+              Phân hệ
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {APPS.map((appItem) => {
+                const AppIcon = appItem.icon;
+                const active = appItem.id === route.appId;
+                return (
+                  <button
+                    key={appItem.id}
+                    type="button"
+                    onClick={() => handleSelectApp(appItem.id)}
+                    className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 text-center text-xs font-medium transition-colors cursor-pointer ${
+                      active
+                        ? 'border-primary/40 bg-primary/[0.08] text-primary'
+                        : 'border-border bg-surface-2/60 text-fg-muted hover:text-fg'
+                    }`}
+                  >
+                    <AppIcon className="size-4 shrink-0" />
+                    <span className="line-clamp-1">{appItem.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">
+              Trang trong {currentApp.name}
+            </div>
+            <div className="flex flex-col gap-1">
+              {navItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={item.onClick}
+                  className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
+                    item.active
+                      ? 'bg-primary/[0.08] text-primary'
+                      : 'text-fg hover:bg-surface-2'
+                  }`}
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <span className="size-4 shrink-0 flex items-center justify-center">{item.icon}</span>
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {item.badge !== undefined && (
+                    <Badge tone="danger">{item.badge}</Badge>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="border-t border-border pt-3 flex flex-col gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                window.location.assign(EXPORT_URL);
+              }}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-fg-muted hover:bg-surface-2 hover:text-fg transition-colors cursor-pointer"
+            >
+              <Download className="size-4 shrink-0" />
+              <span>Xuất dữ liệu</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateToPath('/settings/accounts')}
+              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
+                route.path.startsWith('/settings')
+                  ? 'bg-primary/[0.08] text-primary'
+                  : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
+              }`}
+            >
+              <Settings className="size-4 shrink-0" />
+              <span>Cài đặt</span>
+            </button>
+          </div>
+        </div>
+      </Drawer>
     </AppShell>
   );
 }

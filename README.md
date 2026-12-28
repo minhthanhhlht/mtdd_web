@@ -839,3 +839,12 @@ npm run preview  # Xem trước bản production đã build
 2. **Kiểm tra, GitHub & Coolify:**
    - `node --check wifi/wifiRouter.js` & `npm run build` pass (`0` lỗi).
    - Commit, push lên `origin/main`, deploy lên Coolify và kiểm tra trực tiếp trên `https://mtdd.io.vn/`.
+
+
+### Phiên 68 — 2026-12-29 (00:50)
+**Mục tiêu:** Khắc phục thiếu trang trên giao diện điện thoại bằng nút **Thêm** mở Bottom Sheet (`Drawer`) chứa 100% trang và chuyển đổi phân hệ.
+
+1. **Chỉnh sửa `Web/frontend/src/App.tsx`:**
+   - Thay nút thứ 5 trên thanh điều hướng dưới (mobile) thành **Thêm**, mở `Drawer` (Bottom Sheet trên mobile) hiển thị nút chuyển phân hệ (`MTDD Workspace`, `Quản lý Task`, `Hạ tầng & WiFi`), toàn bộ `navItems` của phân hệ hiện tại, `Xuất dữ liệu` và `Cài đặt`.
+2. **Kiểm tra, GitHub & Coolify:**
+   - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và test trực tiếp trên `https://mtdd.io.vn/` ở viewport mobile (`390x844`).

@@ -147,3 +147,32 @@ CREATE INDEX IF NOT EXISTS idx_checklist_task ON checklist_items(task_id);
 CREATE INDEX IF NOT EXISTS idx_issues_task ON issues(task_id);
 CREATE INDEX IF NOT EXISTS idx_progress_log_ngay ON progress_log(ngay);
 CREATE INDEX IF NOT EXISTS idx_task_history_task ON task_history(task_id, id);
+
+
+CREATE TABLE IF NOT EXISTS ip_partitions (
+  id SERIAL PRIMARY KEY,
+  ten_phan_vung TEXT NOT NULL,
+  dai_octet TEXT NOT NULL DEFAULT '',
+  dai_ip_day_du TEXT NOT NULL DEFAULT '',
+  tong_so_ip INTEGER NOT NULL DEFAULT 0,
+  phuong_thuc TEXT NOT NULL DEFAULT '',
+  mo_ta TEXT NOT NULL DEFAULT '',
+  thu_tu INTEGER NOT NULL DEFAULT 0,
+  cap_nhat_luc TEXT NOT NULL DEFAULT to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS')
+);
+
+CREATE TABLE IF NOT EXISTS ip_records (
+  id SERIAL PRIMARY KEY,
+  phan_vung TEXT NOT NULL DEFAULT '',
+  dia_chi_ip TEXT NOT NULL,
+  ten_thiet_bi TEXT NOT NULL DEFAULT '',
+  dia_chi_mac TEXT NOT NULL DEFAULT '',
+  he_dieu_hanh TEXT NOT NULL DEFAULT '',
+  port_dich_vu TEXT NOT NULL DEFAULT '',
+  vi_tri TEXT NOT NULL DEFAULT '',
+  trang_thai TEXT NOT NULL DEFAULT '',
+  ghi_chu TEXT NOT NULL DEFAULT '',
+  cap_nhat_luc TEXT NOT NULL DEFAULT to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS')
+);
+
+CREATE INDEX IF NOT EXISTS idx_ip_records_ip ON ip_records(dia_chi_ip);

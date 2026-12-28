@@ -30,6 +30,7 @@ import {
 import { APPS, resolveRoute, type AppId } from './config/apps';
 import Accounts from './pages/Accounts';
 import ComponentUI from './pages/ComponentUI';
+import IpManagerPage from './pages/IpManagerPage';
 import SettingsPage from './pages/Settings';
 import Storage from './pages/Storage';
 import AttendancePage from './pages/task/AttendancePage';
@@ -205,6 +206,9 @@ export default function App() {
     }
     if (route.path === '/storage') {
       return <Storage />;
+    }
+    if (route.path === '/ip-manager') {
+      return <IpManagerPage />;
     }
     if (route.path === '/components') {
       return <ComponentUI />;

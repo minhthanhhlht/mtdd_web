@@ -16,6 +16,7 @@ import {
 import { apiKeysRouter, attendanceRouter, externalRouter } from './attendance.js';
 import { initDb, queryOne } from './db.js';
 import { driveRouter } from './drive.js';
+import { ensureIpamDefaults, ipamRouter } from './ipam.js';
 import { seedDevIfEmpty } from './seed.js';
 import { actorStorage, ensureTaskDefaults } from './taskStore.js';
 import { tasksRouter } from './tasksRouter.js';
@@ -24,6 +25,7 @@ import { wifiRouter } from './wifi/wifiRouter.js';
 await initDb();
 await ensureDefaultAdmin();
 await ensureTaskDefaults();
+await ensureIpamDefaults();
 await seedDevIfEmpty();
 
 const PORT = Number(process.env.PORT) || 608;
@@ -58,6 +60,7 @@ app.use('/api/drive', driveRouter);
 app.use('/api/attendance', attendanceRouter);
 app.use('/api/api-keys', apiKeysRouter);
 app.use('/api/wifi', wifiRouter);
+app.use('/api/ipam', ipamRouter);
 app.use('/api', tasksRouter);
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Không tìm thấy API' }));

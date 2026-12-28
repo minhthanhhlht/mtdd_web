@@ -63,6 +63,7 @@ export const APPS: AppModuleConfig[] = [
       { id: 'task-entry', label: 'Quản lý Task', path: '/task', icon: FolderKanban },
       { id: 'wifi-entry', label: 'Hạ tầng & WiFi', path: '/wifi', icon: Wifi },
       { id: 'storage', label: 'Lưu trữ', path: '/storage', icon: HardDrive },
+      { id: 'ip-manager', label: 'Quản lý IP', path: '/ip-manager', icon: Network },
       { id: 'ai', label: 'Trợ lý AI', path: '/ai', icon: Bot },
       { id: 'components', label: 'Component UI', path: '/components', icon: Blocks },
     ],

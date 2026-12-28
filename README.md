@@ -735,3 +735,18 @@ npm run preview  # Xem trước bản production đã build
    - `GET /api/health` trả về `{"ok":true,"db":"postgresql"}`.
    - Kiểm tra trực tiếp bằng Playwright qua đăng nhập `admin`, `/overview`, `/storage`, `/settings/accounts`, `/task`, `/task/attendance`, `/wifi/performance`, `/wifi/proxmox`, `/wifi/hass`: hiển thị đầy đủ, `0` lỗi API 5xx, `0` lỗi trang.
    - Commit & push lên `origin/main`.
+
+
+### Phiên 59 — 2026-12-29 (00:05)
+**Mục tiêu:** Tạo trang **Quản lý IP** ngoài sidebar chính của MTDD Workspace, lưu trữ trên PostgreSQL với đầy đủ dữ liệu từ bảng quy hoạch & sổ quản lý IP chi tiết.
+
+1. **Backend & PostgreSQL:**
+   - Bổ sung 2 bảng `ip_partitions` và `ip_records` vào `Web/backend/schema.pg.sql`.
+   - Tạo `Web/backend/ipam.js` với `ensureIpamDefaults()` (tự động nạp 6 phân vùng và 24 bản ghi IP từ bảng quy hoạch) cùng API CRUD `/api/ipam/partitions` và `/api/ipam/records`, gắn vào `Web/backend/server.js`.
+2. **Frontend (MTDD Design System):**
+   - Tạo `Web/frontend/src/pages/IpManagerPage.tsx` gồm 2 tab: **Sổ Quản Lý IP Chi Tiết** (tìm kiếm, lọc theo phân vùng/trạng thái, thêm/sửa/xóa, xuất CSV) và **Tổng Quan Phân Vùng** (CRUD phân vùng + lưu ý cấu hình Router).
+   - Gắn mục **Quản lý IP** (`/ip-manager`) vào sidebar chính trong `Web/frontend/src/config/apps.tsx` và `Web/frontend/src/App.tsx`.
+3. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Kiểm tra trực tiếp bằng Playwright trên `/ip-manager`: hiển thị đầy đủ 24 bản ghi IP, 6 phân vùng, test CRUD `201/200/200`, `0` lỗi console/API.
+   - Commit & push lên `origin/main`.

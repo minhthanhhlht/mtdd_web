@@ -526,3 +526,13 @@ npm run preview  # Xem trước bản production đã build
 2. **Kiểm tra & Đẩy GitHub:**
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Commit & push lên `origin/main`.
+
+
+### Phiên 42 — 2026-12-28 (14:06)
+**Mục tiêu:** Lập tài liệu kế hoạch chi tiết triển khai kiến trúc **App Switcher + Contextual Sidebar** trên 1 domain duy nhất.
+
+1. **Tạo mới `PLAN_APP_SWITCHER.md`:**
+   - Mô tả chi tiết cấu trúc URL path (`/overview`, `/task/*`, `/storage`, `/ai`, `/settings/*`) không cần tạo subdomain.
+   - Thiết kế `AppSwitcher` + slot `sidebarHeader` trong `AppShell.tsx`, cấu hình phân hệ `src/config/apps.tsx`, lộ trình chuyển giao diện web Task cũ sang MTDD Design System và phương án kết nối backend/phân quyền.
+2. **Đẩy GitHub:**
+   - Commit & push lên `origin/main`.

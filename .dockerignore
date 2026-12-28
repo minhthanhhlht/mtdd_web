@@ -1,0 +1,12 @@
+.git
+.gitignore
+node_modules
+Web/frontend/node_modules
+Web/frontend/dist
+Web/backend/node_modules
+Web/backend/.env
+Web/backend/*.db*
+Web/backend/api-key.secret
+Web/backend/backups
+UI_UX
+*.log

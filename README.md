@@ -765,3 +765,13 @@ npm run preview  # Xem trước bản production đã build
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Kiểm tra trực tiếp bằng Playwright trên `/ip-manager`, `/task/statuses`, `/wifi/proxmox`, `/wifi/performance`, `/storage`, `/settings/accounts`: phân trang chuyển trang chính xác, `0` lỗi console/API.
    - Commit & push lên `origin/main`.
+
+
+### Phiên 61 — 2026-12-29 (00:15)
+**Mục tiêu:** Chuẩn bị `Dockerfile` và cấu hình triển khai lên Coolify (`192.168.20.24:8001`).
+
+1. **Docker & Cleanup:**
+   - Tạo `Dockerfile` (multi-stage `node:22-alpine`: build `Web/frontend` rồi chạy `Web/backend/server.js` cổng `608`) và `.dockerignore`.
+   - Gỡ `better-sqlite3` khỏi `Web/backend/package.json` và cập nhật `package-lock.json` để build Docker gọn nhẹ trên Alpine.
+2. **Đẩy GitHub:**
+   - Commit & push lên `origin/main` để Coolify kéo source trực tiếp từ GitHub.

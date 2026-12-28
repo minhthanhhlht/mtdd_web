@@ -484,3 +484,12 @@ npm run preview  # Xem trước bản production đã build
 2. **Kiểm tra & Đẩy GitHub:**
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Commit & push lên `origin/main`.
+
+### Phiên 38 — 2026-12-28 (13:32)
+**Mục tiêu:** Đổi màu nền mục đang chọn trên sidebar sang xanh dương nhạt (`--info-soft` / `--info-fg`) giống thẻ `Alert tone="info"`.
+
+1. **Chỉnh sửa `Web/frontend/src/components/ui/AppShell.tsx` & `Web/frontend/src/App.tsx`:**
+   - Dùng `bg-[var(--info-soft)] text-[var(--info-fg)]` cho mục active trên sidebar và nút `Cài đặt`.
+2. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Commit & push lên `origin/main`.

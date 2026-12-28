@@ -8,6 +8,8 @@ RUN npm run build
 
 # Stage 2: Production backend + static frontend
 FROM node:22-alpine
+RUN apk add --no-cache tzdata
+ENV TZ=Asia/Ho_Chi_Minh
 WORKDIR /app/Web/backend
 ENV NODE_ENV=production
 COPY Web/backend/package*.json ./

@@ -817,3 +817,14 @@ npm run preview  # Xem trước bản production đã build
 
 1. **Cập nhật `GEMINI.md` (Mục 9):** Ghi rõ thứ tự 3 bước bắt buộc sau mỗi phiên chỉnh sửa.
 2. **Kiểm tra, GitHub & Coolify:** `npm run build` local pass (`0` lỗi), commit & push lên `origin/main`, deploy lên Coolify và xác minh trên `https://mtdd.io.vn/`.
+
+
+### Phiên 66 — 2026-12-29 (00:34)
+**Mục tiêu:** Sửa lỗi lệch múi giờ UTC khi chấm công trong container Docker (`node:22-alpine`).
+
+1. **Chỉnh sửa `Web/backend/attendance.js`:**
+   - Hàm `normalizeTime` luôn quy đổi mốc thời gian có múi giờ về `UTC+7` (`Asia/Ho_Chi_Minh`) bằng `getUTC*` thay vì phụ thuộc `TZ` của hệ điều hành.
+2. **Chỉnh sửa `Dockerfile`:**
+   - Cài `tzdata` và thiết lập `ENV TZ=Asia/Ho_Chi_Minh` cho container production.
+3. **Kiểm tra, GitHub & Coolify:**
+   - `node --check attendance.js` & `npm run build` pass, push lên `origin/main`, deploy lên Coolify và kiểm tra trên `https://mtdd.io.vn/`.

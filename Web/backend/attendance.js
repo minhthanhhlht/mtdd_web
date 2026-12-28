@@ -71,7 +71,9 @@ async function normalizeTime(value) {
       offset = (zone[0] === '-' ? -1 : 1) * (offsetHours * 60 + offsetMinutes);
     }
     const instant = new Date(wall.getTime() - offset * 60000);
-    text = `${instant.getFullYear()}-${pad2(instant.getMonth() + 1)}-${pad2(instant.getDate())} ${pad2(instant.getHours())}:${pad2(instant.getMinutes())}:${pad2(instant.getSeconds())}`;
+    // Luôn quy đổi về múi giờ Việt Nam (UTC+7), không phụ thuộc TZ của hệ điều hành/container.
+    const vn = new Date(instant.getTime() + 7 * 3600000);
+    text = `${vn.getUTCFullYear()}-${pad2(vn.getUTCMonth() + 1)}-${pad2(vn.getUTCDate())} ${pad2(vn.getUTCHours())}:${pad2(vn.getUTCMinutes())}:${pad2(vn.getUTCSeconds())}`;
   }
   if (text > (await nowText('1 day'))) throw bad('thoi_gian không được ở tương lai quá 1 ngày');
   return text;

@@ -589,3 +589,13 @@ npm run preview  # Xem trước bản production đã build
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Kiểm tra thực tế bằng Playwright trên tài khoản `admin`: 35/35 ô lịch đều nhau (`148px × 171px`).
    - Commit & push lên `origin/main`.
+
+
+### Phiên 47 — 2026-12-28 (14:59)
+**Mục tiêu:** Làm dịu tông màu các ô ngày trên lịch Chấm công cho nhẹ nhàng, dễ nhìn hơn.
+
+1. **Chỉnh sửa `Web/frontend/src/task/components/AttendanceCalendar.tsx`:**
+   - Chuyển phần đầu (`head`) và thân (`body`) của các ô ngày sang tông màu pastel/soft (`--success-soft`, `--danger-soft`, `--warning-soft`, `--info-soft`) dịu mắt hơn thay cho nền màu đặc đậm.
+2. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Commit & push lên `origin/main`.

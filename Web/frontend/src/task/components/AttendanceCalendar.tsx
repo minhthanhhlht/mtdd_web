@@ -22,28 +22,33 @@ const WEEKDAYS = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sá
 const TONES = {
   done: {
     label: 'Đủ 8 giờ trong văn phòng',
-    head: 'bg-success text-white',
-    body: 'bg-[var(--success-soft)] text-fg',
+    dot: 'bg-success/80',
+    head: 'bg-[var(--success-soft)] text-[var(--success-fg)] border-b border-success/20',
+    body: 'bg-[var(--success-soft)]/35 text-fg',
   },
   short: {
     label: 'Vào muộn (sau 08:30)',
-    head: 'bg-danger text-white',
-    body: 'bg-[var(--danger-soft)] text-fg',
+    dot: 'bg-danger/80',
+    head: 'bg-[var(--danger-soft)] text-[var(--danger-fg)] border-b border-danger/20',
+    body: 'bg-[var(--danger-soft)]/35 text-fg',
   },
   leave: {
     label: 'Nghỉ cả ngày',
-    head: 'bg-surface-3 text-fg',
-    body: 'bg-surface-2 text-fg-muted',
+    dot: 'bg-surface-3',
+    head: 'bg-surface-2 text-fg-muted border-b border-border',
+    body: 'bg-surface-2/45 text-fg-muted',
   },
   warn: {
     label: 'Chưa đủ 8 giờ',
-    head: 'bg-warning text-white',
-    body: 'bg-[var(--warning-soft)] text-fg',
+    dot: 'bg-warning/80',
+    head: 'bg-[var(--warning-soft)] text-[var(--warning-fg)] border-b border-warning/20',
+    body: 'bg-[var(--warning-soft)]/35 text-fg',
   },
   inside: {
     label: 'Hôm nay chưa đủ giờ (đang ở công ty hoặc chưa tới 16:30)',
-    head: 'bg-primary text-primary-fg',
-    body: 'bg-[var(--info-soft)] text-fg',
+    dot: 'bg-primary/80',
+    head: 'bg-[var(--info-soft)] text-[var(--info-fg)] border-b border-info/20',
+    body: 'bg-[var(--info-soft)]/35 text-fg',
   },
 };
 
@@ -253,7 +258,7 @@ export default function AttendanceCalendar({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
           {Object.entries(TONES).map(([key, tone]) => (
             <span key={key} className="inline-flex items-center gap-1.5">
-              <span className={cn('size-3 rounded-sm', tone.head)} />
+              <span className={cn('size-3 rounded-sm', tone.dot)} />
               <span>{tone.label}</span>
             </span>
           ))}

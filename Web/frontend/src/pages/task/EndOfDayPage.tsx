@@ -5,8 +5,12 @@ import {
   Button,
   Card,
   CardContent,
+  Checkbox,
+  ConfirmDialog,
   Input,
   PageHeader,
+  Pagination,
+  SearchInput,
   Select,
   Table,
   TableBody,
@@ -18,7 +22,9 @@ import {
   useToast,
 } from '../../components/ui';
 import { listTasks, saveEod, type TaskItem } from '../../api';
+import { PAGE_SIZE_OPTIONS } from '../../task/constants';
 import { getReportStatus, REPORT_LEVEL_TONE } from '../../task/reportStatus';
+import usePageSize from '../../task/usePageSize';
 import { notifyReportChanged } from '../../task/useReportSummary';
 import { useStatuses } from '../../task/components/StatusContext';
 
@@ -34,15 +40,27 @@ export default function EndOfDayPage({ onNavigate }: { onNavigate: (path: string
   const { getOptions } = useStatuses();
 
   const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = usePageSize();
+  const [q, setQ] = useState('');
+  const [onlyPending, setOnlyPending] = useState(false);
   const [drafts, setDrafts] = useState<Record<number, DraftRow>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [confirmAllOpen, setConfirmAllOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await listTasks({ page: 1, limit: 200 });
+      const data = await listTasks({
+        q: q.trim() || undefined,
+        notUpdated: onlyPending,
+        page,
+        limit,
+      });
       setTasks(data.items);
+      setTotal(data.total);
       const next: Record<number, DraftRow> = {};
       data.items.forEach((t) => {
         next[t.id] = {
@@ -58,7 +76,7 @@ export default function EndOfDayPage({ onNavigate }: { onNavigate: (path: string
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [q, onlyPending, page, limit, toast]);
 
   useEffect(() => {
     load();
@@ -85,12 +103,34 @@ export default function EndOfDayPage({ onNavigate }: { onNavigate: (path: string
     }
   };
 
+  const untouchedTasks = tasks.filter((t) => !getReportStatus(t).updatedToday && !drafts[t.id]?.dirty);
+
+  const handleConfirmAllUnchanged = async () => {
+    if (untouchedTasks.length === 0) return;
+    setSaving(true);
+    try {
+      const res = await saveEod(
+        untouchedTasks.map((t) => ({ task_id: t.id, tien_do: t.tien_do, trang_thai: t.trang_thai })),
+      );
+      setConfirmAllOpen(false);
+      toast.success(`Đã ghi nhận không đổi cho ${res.saved} task`);
+      notifyReportChanged();
+      await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Lưu thất bại');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleSaveAll = async () => {
     const changedTasks = tasks.filter((t) => drafts[t.id]?.dirty);
-    const targetTasks = changedTasks.length > 0 ? changedTasks : tasks;
-    if (targetTasks.length === 0) return;
+    if (changedTasks.length === 0) {
+      toast.info('Chưa có thay đổi nào để lưu.');
+      return;
+    }
 
-    const payload = targetTasks.map((t) => {
+    const payload = changedTasks.map((t) => {
       const d = drafts[t.id];
       const item: { task_id: number; tien_do: number; trang_thai: string; ghi_chu?: string } = {
         task_id: t.id,
@@ -116,21 +156,65 @@ export default function EndOfDayPage({ onNavigate }: { onNavigate: (path: string
     }
   };
 
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+
   return (
     <div className="space-y-5">
       <PageHeader
         title="Cập nhật tiến độ cuối ngày"
         description="Cập nhật nhanh tiến độ, trạng thái và ghi chú cho tất cả task đang xử lý."
         actions={
-          <Button type="button" loading={saving} disabled={tasks.length === 0} onClick={handleSaveAll}>
-            <Save className="size-4" />
-            Lưu thay đổi
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {untouchedTasks.length > 0 && (
+              <Button type="button" variant="secondary" disabled={saving} onClick={() => setConfirmAllOpen(true)}>
+                <CheckCheck className="size-4" />
+                Không đổi tất cả ({untouchedTasks.length})
+              </Button>
+            )}
+            <Button type="button" loading={saving} disabled={tasks.length === 0} onClick={handleSaveAll}>
+              <Save className="size-4" />
+              Lưu thay đổi
+            </Button>
+          </div>
         }
       />
 
       <Card>
-        <CardContent className="p-4">
+        <CardContent className="p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[240px]">
+              <div className="w-full sm:w-72">
+                <SearchInput
+                  value={q}
+                  onChange={(val) => {
+                    setQ(val);
+                    setPage(1);
+                  }}
+                  placeholder="Tìm số Pwire, tên task..."
+                />
+              </div>
+              <Checkbox
+                checked={onlyPending}
+                onChange={(c) => {
+                  setOnlyPending(c);
+                  setPage(1);
+                }}
+                label="Chỉ hiện task chưa cập nhật hôm nay"
+              />
+            </div>
+
+            <div className="w-28">
+              <Select
+                value={String(limit)}
+                onChange={(v) => {
+                  setLimit(Number(v));
+                  setPage(1);
+                }}
+                options={PAGE_SIZE_OPTIONS.map((n) => ({ value: String(n), label: `${n}/trang` }))}
+              />
+            </div>
+          </div>
+
           <Table>
             <TableHead>
               <TableRow>
@@ -213,8 +297,20 @@ export default function EndOfDayPage({ onNavigate }: { onNavigate: (path: string
               )}
             </TableBody>
           </Table>
+
+          <Pagination page={page} totalPages={totalPages} totalItems={total} pageSize={limit} onChange={setPage} />
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={confirmAllOpen}
+        onClose={() => setConfirmAllOpen(false)}
+        onConfirm={handleConfirmAllUnchanged}
+        loading={saving}
+        title="Xác nhận không đổi?"
+        description={`Ghi nhận "không đổi" cho ${untouchedTasks.length} task chưa cập nhật trên trang này?`}
+        confirmLabel="Xác nhận"
+      />
     </div>
   );
 }

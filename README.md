@@ -619,3 +619,16 @@ npm run preview  # Xem trước bản production đã build
 2. **Kiểm tra & Đẩy GitHub:**
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Commit & push lên `origin/main`.
+
+
+### Phiên 50 — 2026-12-28 (15:18)
+**Mục tiêu:** Rà soát và hoàn thiện 100% tính năng cho trang **Checklist** và **Cập nhật tiến độ cuối ngày (EOD)** giống `web_task_mtdd` trên **MTDD Design System**.
+
+1. **Nâng cấp `Web/frontend/src/pages/task/ChecklistPage.tsx`:**
+   - Bổ sung 2 tab chuẩn: **Mẫu checklist** (chỉ admin: thêm/sửa/xóa/di chuyển/hoàn tác/lưu mẫu + **Áp dụng mẫu ghi đè** cho `Tất cả task chưa hoàn thành` hoặc `Chọn task cụ thể`) và **Tổng hợp theo task** (lọc trạng thái, chuyển `Đang xử lý / Đã hoàn thành`, bố cục 2 cột `lg:grid-cols-2`, chọn số dòng/trang).
+2. **Nâng cấp `Web/frontend/src/pages/task/EndOfDayPage.tsx`:**
+   - Bổ sung lọc *Chỉ hiện task chưa cập nhật hôm nay*, nút **Không đổi tất cả** cho các task chưa cập nhật trên trang, tìm kiếm và phân trang.
+3. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Kiểm tra trực tiếp bằng Playwright trên `/task/checklist` và `/task/eod`: 0 lỗi console, 0 lỗi API.
+   - Commit & push lên `origin/main`.

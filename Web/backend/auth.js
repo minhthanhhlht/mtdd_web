@@ -1,9 +1,7 @@
-// Đăng nhập, phiên, phân quyền và quản lý tài khoản (dùng module crypto của Node).
+// Đăng nhập, phiên, phân quyền và quản lý tài khoản (PostgreSQL).
 import crypto from 'node:crypto';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import express from 'express';
-import { db } from './db.js';
+import { query, queryAll, queryOne, withTransaction } from './db.js';
 import { getDriveStorageLimit } from './drive.js';
 import { getTaskOwnerInfo } from './taskStore.js';
 
@@ -24,16 +22,6 @@ export const handle = (fn) => (req, res, next) => {
     next(error);
   }
 };
-
-// ===== Đọc file .env (dùng API có sẵn của Node) =====
-
-export function loadEnv() {
-  try {
-    process.loadEnvFile(path.join(path.dirname(fileURLToPath(import.meta.url)), '.env'));
-  } catch {
-    // Không có file .env thì dùng giá trị mặc định
-  }
-}
 
 // ===== Mật khẩu =====
 
@@ -72,9 +60,9 @@ export function validatePassword(password, minLength = 8) {
   return password;
 }
 
-export function ensureDefaultAdmin() {
-  loadEnv();
-  if (db.prepare('SELECT COUNT(*) AS n FROM users').get().n > 0) return false;
+export async function ensureDefaultAdmin() {
+  const row = await queryOne('SELECT COUNT(*)::int AS n FROM users');
+  if ((row?.n ?? 0) > 0) return false;
   const username = process.env.ADMIN_USERNAME || 'admin';
   const password = process.env.ADMIN_PASSWORD || 'Admin@123';
   try {
@@ -83,9 +71,10 @@ export function ensureDefaultAdmin() {
   } catch (error) {
     throw new Error(`ADMIN_USERNAME/ADMIN_PASSWORD trong .env không hợp lệ: ${error.message}`);
   }
-  db.prepare(
-    "INSERT INTO users (ten_dang_nhap, mat_khau, vai_tro, bat_buoc_doi_mat_khau) VALUES (?, ?, 'admin', 1)",
-  ).run(username, hashPassword(password));
+  await query(
+    "INSERT INTO users (ten_dang_nhap, mat_khau, vai_tro, bat_buoc_doi_mat_khau) VALUES ($1, $2, 'admin', 1)",
+    [username, hashPassword(password)],
+  );
   console.log(`Da tao tai khoan admin mac dinh "${username}" (bat buoc doi mat khau o lan dang nhap dau).`);
   return true;
 }
@@ -103,12 +92,14 @@ function readCookie(req, name) {
   return undefined;
 }
 
-function createSession(req, res, userId, remember) {
-  db.prepare("DELETE FROM sessions WHERE het_han <= datetime('now','localtime')").run();
+async function createSession(req, res, userId, remember) {
+  await query("DELETE FROM sessions WHERE het_han <= to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS')");
   const token = crypto.randomBytes(32).toString('hex');
-  db.prepare(
-    "INSERT INTO sessions (ma_bam, user_id, ghi_nho, het_han) VALUES (?, ?, ?, datetime('now','localtime', ?))",
-  ).run(sha256(token), userId, remember ? 1 : 0, remember ? '+30 days' : '+12 hours');
+  const interval = remember ? '30 days' : '12 hours';
+  await query(
+    "INSERT INTO sessions (ma_bam, user_id, ghi_nho, het_han) VALUES ($1, $2, $3, to_char(CURRENT_TIMESTAMP + $4::interval, 'YYYY-MM-DD HH24:MI:SS'))",
+    [sha256(token), userId, remember ? 1 : 0, interval],
+  );
   const maxAge = remember ? '; Max-Age=2592000' : '';
   const secure = req.secure ? '; Secure' : '';
   res.setHeader('Set-Cookie', `${COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Lax${maxAge}${secure}`);
@@ -121,45 +112,46 @@ function clearCookie(req, res) {
   );
 }
 
-function findUserBySession(req) {
+async function findUserBySession(req) {
   const token = readCookie(req, COOKIE_NAME);
   if (!token) return null;
-  return (
-    db
-      .prepare(
-        `SELECT u.id, u.ten_dang_nhap, u.vai_tro, u.bat_buoc_doi_mat_khau, u.han_muc_luu_tru,
-                u.ho_ten, u.email, u.so_dien_thoai, u.chuc_vu, u.gioi_thieu, u.anh_dai_dien,
-                s.ghi_nho, s.ma_bam
-         FROM sessions s JOIN users u ON u.id = s.user_id
-         WHERE s.ma_bam = ? AND s.het_han > datetime('now','localtime')`,
-      )
-      .get(sha256(token)) ?? null
+  return queryOne(
+    `SELECT u.id, u.ten_dang_nhap, u.vai_tro, u.bat_buoc_doi_mat_khau, u.han_muc_luu_tru,
+            u.ho_ten, u.email, u.so_dien_thoai, u.chuc_vu, u.gioi_thieu, u.anh_dai_dien,
+            s.ghi_nho, s.ma_bam
+     FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.ma_bam = $1 AND s.het_han > to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS')`,
+    [sha256(token)],
   );
 }
 
-export function requireLogin(req, res, next) {
-  const user = findUserBySession(req);
-  if (!user) return next(fail(401, 'Chưa đăng nhập hoặc phiên đã hết hạn'));
-  req.user = {
-    id: user.id,
-    ten_dang_nhap: user.ten_dang_nhap,
-    vai_tro: user.vai_tro,
-    ghi_nho: user.ghi_nho,
-    bat_buoc_doi_mat_khau: user.bat_buoc_doi_mat_khau,
-    han_muc_luu_tru: user.han_muc_luu_tru ?? null,
-    session: user.ma_bam,
-  };
-  return next();
+export async function requireLogin(req, _res, next) {
+  try {
+    const user = await findUserBySession(req);
+    if (!user) return next(fail(401, 'Chưa đăng nhập hoặc phiên đã hết hạn'));
+    req.user = {
+      id: user.id,
+      ten_dang_nhap: user.ten_dang_nhap,
+      vai_tro: user.vai_tro,
+      ghi_nho: user.ghi_nho,
+      bat_buoc_doi_mat_khau: user.bat_buoc_doi_mat_khau,
+      han_muc_luu_tru: user.han_muc_luu_tru !== null ? Number(user.han_muc_luu_tru) : null,
+      session: user.ma_bam,
+    };
+    return next();
+  } catch (err) {
+    return next(err);
+  }
 }
 
-export function enforcePasswordChange(req, res, next) {
+export function enforcePasswordChange(req, _res, next) {
   if (req.user.bat_buoc_doi_mat_khau) {
     return next(fail(403, 'Bạn cần đổi mật khẩu trước khi tiếp tục'));
   }
   return next();
 }
 
-export function enforceAdmin(req, res, next) {
+export function enforceAdmin(req, _res, next) {
   if (req.user.vai_tro !== 'admin') {
     return next(fail(403, 'Bạn không có quyền thực hiện thao tác này (cần quản trị viên)'));
   }
@@ -208,9 +200,9 @@ const publicUser = (user) => ({
 
 authRouter.get(
   '/me',
-  handle((req, res) => {
-    const user = findUserBySession(req);
-    const needsSetup = db.prepare('SELECT COUNT(*) AS n FROM users').get().n === 0;
+  handle(async (req, res) => {
+    const user = await findUserBySession(req);
+    const needsSetup = (await queryOne('SELECT COUNT(*)::int AS n FROM users')).n === 0;
     res.json({
       user: user ? publicUser(user) : null,
       needs_setup: needsSetup,
@@ -221,17 +213,19 @@ authRouter.get(
 
 authRouter.post(
   '/setup',
-  handle((req, res) => {
+  handle(async (req, res) => {
     const body = req.body ?? {};
-    if (db.prepare('SELECT COUNT(*) AS n FROM users').get().n > 0 || !isLoopback(req)) {
+    const count = (await queryOne('SELECT COUNT(*)::int AS n FROM users')).n;
+    if (count > 0 || !isLoopback(req)) {
       throw fail(403, 'Không thể tạo tài khoản đầu tiên ở đây');
     }
     validateUsername(body.ten_dang_nhap);
     validatePassword(body.mat_khau);
-    const result = db
-      .prepare("INSERT INTO users (ten_dang_nhap, mat_khau, vai_tro) VALUES (?, ?, 'admin')")
-      .run(body.ten_dang_nhap, hashPassword(body.mat_khau));
-    createSession(req, res, Number(result.lastInsertRowid), Boolean(body.ghi_nho));
+    const inserted = await queryOne(
+      "INSERT INTO users (ten_dang_nhap, mat_khau, vai_tro) VALUES ($1, $2, 'admin') RETURNING id",
+      [body.ten_dang_nhap, hashPassword(body.mat_khau)],
+    );
+    await createSession(req, res, inserted.id, Boolean(body.ghi_nho));
     res.status(201).json({
       user: { ten_dang_nhap: body.ten_dang_nhap, vai_tro: 'admin', bat_buoc_doi_mat_khau: false },
     });
@@ -240,7 +234,7 @@ authRouter.post(
 
 authRouter.post(
   '/login',
-  handle((req, res) => {
+  handle(async (req, res) => {
     const body = req.body ?? {};
     const name = typeof body.ten_dang_nhap === 'string' ? body.ten_dang_nhap.trim() : '';
     const password = typeof body.mat_khau === 'string' ? body.mat_khau : '';
@@ -250,8 +244,8 @@ authRouter.post(
     if (isLocked(pairKey) || isLocked(`ip|${ip}`)) throw fail(429, tooMany);
 
     const user = name
-      ? db.prepare('SELECT * FROM users WHERE ten_dang_nhap = ? COLLATE NOCASE').get(name)
-      : undefined;
+      ? await queryOne('SELECT * FROM users WHERE LOWER(ten_dang_nhap) = LOWER($1)', [name])
+      : null;
     const ok = verifyPassword(password, user ? user.mat_khau : DUMMY_HASH) && Boolean(user);
     if (!ok) {
       const pairLocked = recordFailure(pairKey, 5);
@@ -259,85 +253,39 @@ authRouter.post(
       throw fail(pairLocked || ipLocked ? 429 : 401, pairLocked || ipLocked ? tooMany : 'Sai tên đăng nhập hoặc mật khẩu');
     }
     failures.delete(pairKey);
-    createSession(req, res, user.id, Boolean(body.ghi_nho));
+    await createSession(req, res, user.id, Boolean(body.ghi_nho));
     res.json({ user: publicUser(user) });
   }),
 );
 
 authRouter.post(
   '/logout',
-  handle((req, res) => {
+  handle(async (req, res) => {
     const token = readCookie(req, COOKIE_NAME);
-    if (token) db.prepare('DELETE FROM sessions WHERE ma_bam = ?').run(sha256(token));
+    if (token) await query('DELETE FROM sessions WHERE ma_bam = $1', [sha256(token)]);
     clearCookie(req, res);
     res.json({ ok: true });
-  }),
-);
-
-authRouter.put(
-  '/profile',
-  requireLogin,
-  enforcePasswordChange,
-  handle((req, res) => {
-    const body = req.body ?? {};
-    const cleanText = (val, maxLen, label) => {
-      if (val === undefined || val === null) return '';
-      if (typeof val !== 'string') throw fail(400, `${label} không hợp lệ`);
-      const trimmed = val.trim();
-      if (trimmed.length > maxLen) throw fail(400, `${label} tối đa ${maxLen} ký tự`);
-      return trimmed;
-    };
-
-    const hoTen = cleanText(body.ho_ten, 100, 'Họ và tên');
-    const email = cleanText(body.email, 120, 'Email');
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      throw fail(400, 'Email không hợp lệ');
-    }
-    const soDienThoai = cleanText(body.so_dien_thoai, 30, 'Số điện thoại');
-    const chucVu = cleanText(body.chuc_vu, 100, 'Chức vụ');
-    const gioiThieu = cleanText(body.gioi_thieu, 500, 'Giới thiệu');
-
-    let anhDaiDien = '';
-    if (body.anh_dai_dien !== undefined && body.anh_dai_dien !== null && body.anh_dai_dien !== '') {
-      if (typeof body.anh_dai_dien !== 'string') throw fail(400, 'Ảnh đại diện không hợp lệ');
-      if (!/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(body.anh_dai_dien)) {
-        throw fail(400, 'Ảnh đại diện phải là định dạng PNG, JPG, WebP hoặc GIF');
-      }
-      if (body.anh_dai_dien.length > 2 * 1024 * 1024) {
-        throw fail(400, 'Ảnh đại diện quá lớn (tối đa 2MB)');
-      }
-      anhDaiDien = body.anh_dai_dien;
-    }
-
-    db.prepare(
-      `UPDATE users
-       SET ho_ten = ?, email = ?, so_dien_thoai = ?, chuc_vu = ?, gioi_thieu = ?, anh_dai_dien = ?
-       WHERE id = ?`,
-    ).run(hoTen, email, soDienThoai, chucVu, gioiThieu, anhDaiDien, req.user.id);
-
-    const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
-    res.json({ user: publicUser(updated) });
   }),
 );
 
 authRouter.post(
   '/password',
   requireLogin,
-  handle((req, res) => {
+  handle(async (req, res) => {
     const { mat_khau_cu: oldPassword, mat_khau_moi: newPassword } = req.body ?? {};
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+    const user = await queryOne('SELECT * FROM users WHERE id = $1', [req.user.id]);
     if (typeof oldPassword !== 'string' || !verifyPassword(oldPassword, user.mat_khau)) {
       throw fail(400, 'Mật khẩu hiện tại không đúng');
     }
     validatePassword(newPassword);
     if (newPassword === oldPassword) throw fail(400, 'Mật khẩu mới phải khác mật khẩu hiện tại');
-    db.transaction(() => {
-      db.prepare('UPDATE users SET mat_khau = ?, bat_buoc_doi_mat_khau = 0 WHERE id = ?').run(
+    await withTransaction(async (client) => {
+      await client.query('UPDATE users SET mat_khau = $1, bat_buoc_doi_mat_khau = 0 WHERE id = $2', [
         hashPassword(newPassword),
         user.id,
-      );
-      db.prepare('DELETE FROM sessions WHERE user_id = ? AND ma_bam <> ?').run(user.id, req.user.session);
-    })();
+      ]);
+      await client.query('DELETE FROM sessions WHERE user_id = $1 AND ma_bam <> $2', [user.id, req.user.session]);
+    });
     res.json({ ok: true });
   }),
 );
@@ -346,49 +294,54 @@ authRouter.put(
   '/profile',
   requireLogin,
   enforcePasswordChange,
-  handle((req, res) => {
+  handle(async (req, res) => {
     const body = req.body ?? {};
-    const cleanText = (val, maxLen, label) => {
+    const cleanText = (val, max, label) => {
       if (val === undefined || val === null) return '';
       if (typeof val !== 'string') throw fail(400, `${label} không hợp lệ`);
       const trimmed = val.trim();
-      if (trimmed.length > maxLen) throw fail(400, `${label} tối đa ${maxLen} ký tự`);
+      if (trimmed.length > max) throw fail(400, `${label} tối đa ${max} ký tự`);
       return trimmed;
     };
 
     const hoTen = cleanText(body.ho_ten, 100, 'Họ và tên');
     const email = cleanText(body.email, 120, 'Email');
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      throw fail(400, 'Email không hợp lệ');
+      throw fail(400, 'Email không đúng định dạng');
     }
-    const soDienThoai = cleanText(body.so_dien_thoai, 30, 'Số điện thoại');
+    const sdt = cleanText(body.so_dien_thoai, 30, 'Số điện thoại');
     const chucVu = cleanText(body.chuc_vu, 100, 'Chức vụ');
     const gioiThieu = cleanText(body.gioi_thieu, 500, 'Giới thiệu');
 
     let anhDaiDien = '';
     if (body.anh_dai_dien !== undefined && body.anh_dai_dien !== null && body.anh_dai_dien !== '') {
       if (typeof body.anh_dai_dien !== 'string') throw fail(400, 'Ảnh đại diện không hợp lệ');
-      if (!/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(body.anh_dai_dien)) {
-        throw fail(400, 'Ảnh đại diện phải là định dạng PNG, JPG, WebP hoặc GIF');
+      if (
+        !/^data:image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(body.anh_dai_dien) &&
+        !/^https?:\/\/\S+$/i.test(body.anh_dai_dien)
+      ) {
+        throw fail(400, 'Ảnh đại diện phải là ảnh hợp lệ');
       }
-      if (body.anh_dai_dien.length > 2 * 1024 * 1024) {
-        throw fail(400, 'Ảnh đại diện quá lớn (tối đa 2MB)');
-      }
+      if (body.anh_dai_dien.length > 1_500_000) throw fail(400, 'Ảnh đại diện quá lớn (tối đa ~1 MB)');
       anhDaiDien = body.anh_dai_dien;
     }
 
-    db.prepare(
+    await query(
       `UPDATE users
-       SET ho_ten = ?, email = ?, so_dien_thoai = ?, chuc_vu = ?, gioi_thieu = ?, anh_dai_dien = ?
-       WHERE id = ?`,
-    ).run(hoTen, email, soDienThoai, chucVu, gioiThieu, anhDaiDien, req.user.id);
+       SET ho_ten = $1, email = $2, so_dien_thoai = $3, chuc_vu = $4, gioi_thieu = $5, anh_dai_dien = $6
+       WHERE id = $7`,
+      [hoTen, email, sdt, chucVu, gioiThieu, anhDaiDien, req.user.id],
+    );
 
-    const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+    const updated = await queryOne(
+      'SELECT ten_dang_nhap, vai_tro, bat_buoc_doi_mat_khau, ho_ten, email, so_dien_thoai, chuc_vu, gioi_thieu, anh_dai_dien FROM users WHERE id = $1',
+      [req.user.id],
+    );
     res.json({ user: publicUser(updated) });
   }),
 );
 
-// ===== Quản lý tài khoản (/api/users — chỉ admin) =====
+// ===== Quản lý tài khoản (/api/users, chỉ admin) =====
 
 export const usersRouter = express.Router();
 
@@ -398,37 +351,44 @@ function parseUserId(req) {
   return id;
 }
 
-const countAdmins = () => db.prepare("SELECT COUNT(*) AS n FROM users WHERE vai_tro = 'admin'").get().n;
+const countAdmins = async () =>
+  (await queryOne("SELECT COUNT(*)::int AS n FROM users WHERE vai_tro = 'admin'")).n;
 
-function parseQuotaBytes(value) {
-  if (value === undefined || value === null || value === '') return null;
-  const num = Number(value);
-  if (!Number.isFinite(num) || num <= 0) {
-    throw fail(400, 'Hạn mức lưu trữ phải là số dương (hoặc để trống)');
-  }
-  return Math.floor(num);
+function parseQuota(val) {
+  if (val === undefined) return undefined;
+  if (val === null || val === '') return null;
+  const n = Number(val);
+  if (!Number.isFinite(n) || n < 0) throw fail(400, 'Hạn mức lưu trữ phải là số >= 0');
+  return Math.round(n);
 }
 
-function formatGB(bytes) {
-  const gb = bytes / (1024 * 1024 * 1024);
-  return `${Number.isInteger(gb) ? gb : gb.toFixed(1)} GB`;
+function formatGb(bytes) {
+  return `${(bytes / 1024 ** 3).toFixed(2).replace(/\.00$/, '')} GB`;
 }
 
-async function assertQuotaWithinDriveLimit(quotaBytes, excludeUserId = 0) {
-  if (quotaBytes === null) return;
-  const limit = await getDriveStorageLimit().catch(() => null);
-  if (limit === null) return;
+async function assertQuotaWithinDriveLimit(nextQuota, excludeUserId = null) {
+  if (nextQuota === undefined || nextQuota === null) return;
+  const driveLimit = await getDriveStorageLimit();
+  if (!driveLimit) return;
 
-  if (quotaBytes > limit) {
-    throw fail(400, `Hạn mức vượt quá tổng dung lượng Google Drive (${formatGB(limit)})`);
-  }
-  const others = db
-    .prepare("SELECT COALESCE(SUM(han_muc_luu_tru), 0) AS total FROM users WHERE vai_tro <> 'admin' AND id <> ?")
-    .get(excludeUserId).total;
-  if (others + quotaBytes > limit) {
+  if (nextQuota > driveLimit) {
     throw fail(
       400,
-      `Tổng hạn mức cấp cho các user (${formatGB(others + quotaBytes)}) vượt quá tổng dung lượng Google Drive (${formatGB(limit)})`,
+      `Hạn mức cấp (${formatGb(nextQuota)}) vượt quá tổng dung lượng Google Drive (${formatGb(driveLimit)})`,
+    );
+  }
+
+  const row = excludeUserId
+    ? await queryOne('SELECT COALESCE(SUM(han_muc_luu_tru), 0)::bigint AS total FROM users WHERE id <> $1', [
+        excludeUserId,
+      ])
+    : await queryOne('SELECT COALESCE(SUM(han_muc_luu_tru), 0)::bigint AS total FROM users');
+  const otherAllocated = Number(row?.total || 0);
+  if (otherAllocated + nextQuota > driveLimit) {
+    const remaining = Math.max(0, driveLimit - otherAllocated);
+    throw fail(
+      400,
+      `Tổng hạn mức cấp cho các tài khoản (${formatGb(otherAllocated + nextQuota)}) vượt quá giới hạn Google Drive (${formatGb(driveLimit)}). Hạn mức tối đa có thể cấp thêm: ${formatGb(remaining)}.`,
     );
   }
 }
@@ -436,20 +396,23 @@ async function assertQuotaWithinDriveLimit(quotaBytes, excludeUserId = 0) {
 usersRouter.get(
   '/',
   handle(async (_req, res) => {
-    const items = db
-      .prepare(
-        `SELECT u.id, u.ten_dang_nhap, u.vai_tro, u.bat_buoc_doi_mat_khau, u.han_muc_luu_tru, u.ho_ten, u.anh_dai_dien, u.tao_luc,
-         (SELECT COUNT(*) FROM sessions s WHERE s.user_id = u.id AND s.het_han > datetime('now','localtime')) AS so_phien
-         FROM users u ORDER BY u.id`,
-      )
-      .all();
-    const allocatedTotal = items
-      .filter((u) => u.vai_tro !== 'admin' && u.han_muc_luu_tru)
-      .reduce((sum, u) => sum + Number(u.han_muc_luu_tru), 0);
+    const items = await queryAll(
+      `SELECT u.id, u.ten_dang_nhap, u.vai_tro, u.bat_buoc_doi_mat_khau, u.han_muc_luu_tru, u.tao_luc,
+              (SELECT COUNT(*)::int FROM sessions s WHERE s.user_id = u.id AND s.het_han > to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS')) AS so_phien
+       FROM users u ORDER BY u.id`,
+    );
+    const normalizedItems = items.map((u) => ({
+      ...u,
+      han_muc_luu_tru: u.han_muc_luu_tru !== null ? Number(u.han_muc_luu_tru) : null,
+    }));
+    const allocatedTotal = normalizedItems.reduce(
+      (sum, u) => sum + (Number(u.han_muc_luu_tru) > 0 ? Number(u.han_muc_luu_tru) : 0),
+      0,
+    );
     const totalLimit = await getDriveStorageLimit().catch(() => null);
     const remaining = totalLimit !== null ? Math.max(0, totalLimit - allocatedTotal) : null;
     res.json({
-      items,
+      items: normalizedItems,
       storageSummary: { totalLimit, allocatedTotal, remaining },
     });
   }),
@@ -463,21 +426,19 @@ usersRouter.post(
     validatePassword(body.mat_khau, 4);
     const role = body.vai_tro ?? 'user';
     if (!['admin', 'user'].includes(role)) throw fail(400, 'vai_tro phải là admin hoặc user');
-    if (db.prepare('SELECT 1 FROM users WHERE ten_dang_nhap = ? COLLATE NOCASE').get(body.ten_dang_nhap)) {
+    const quota = parseQuota(body.han_muc_luu_tru) ?? null;
+    await assertQuotaWithinDriveLimit(quota);
+    if (await queryOne('SELECT 1 FROM users WHERE LOWER(ten_dang_nhap) = LOWER($1)', [body.ten_dang_nhap])) {
       throw fail(400, 'Tên đăng nhập đã tồn tại');
     }
-    const quota = role === 'admin' ? null : parseQuotaBytes(body.han_muc_luu_tru);
-    await assertQuotaWithinDriveLimit(quota);
-    const result = db
-      .prepare(
-        'INSERT INTO users (ten_dang_nhap, mat_khau, vai_tro, bat_buoc_doi_mat_khau, han_muc_luu_tru) VALUES (?, ?, ?, 1, ?)',
-      )
-      .run(body.ten_dang_nhap, hashPassword(body.mat_khau), role, quota);
-    res.status(201).json(
-      db
-        .prepare('SELECT id, ten_dang_nhap, vai_tro, bat_buoc_doi_mat_khau, han_muc_luu_tru, tao_luc FROM users WHERE id = ?')
-        .get(Number(result.lastInsertRowid)),
+    const created = await queryOne(
+      'INSERT INTO users (ten_dang_nhap, mat_khau, vai_tro, bat_buoc_doi_mat_khau, han_muc_luu_tru) VALUES ($1, $2, $3, 1, $4) RETURNING id, ten_dang_nhap, vai_tro, bat_buoc_doi_mat_khau, han_muc_luu_tru, tao_luc',
+      [body.ten_dang_nhap, hashPassword(body.mat_khau), role, quota],
     );
+    res.status(201).json({
+      ...created,
+      han_muc_luu_tru: created.han_muc_luu_tru !== null ? Number(created.han_muc_luu_tru) : null,
+    });
   }),
 );
 
@@ -486,49 +447,54 @@ usersRouter.put(
   handle(async (req, res) => {
     const id = parseUserId(req);
     const body = req.body ?? {};
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+    const user = await queryOne('SELECT * FROM users WHERE id = $1', [id]);
     if (!user) throw fail(404, 'Không tìm thấy tài khoản');
-    const nextQuota = body.han_muc_luu_tru !== undefined ? parseQuotaBytes(body.han_muc_luu_tru) : undefined;
+    const nextQuota = parseQuota(body.han_muc_luu_tru);
     if (nextQuota !== undefined) {
       await assertQuotaWithinDriveLimit(nextQuota, id);
     }
-    db.transaction(() => {
+    await withTransaction(async (client) => {
       if (body.vai_tro !== undefined) {
         if (!['admin', 'user'].includes(body.vai_tro)) throw fail(400, 'vai_tro phải là admin hoặc user');
-        if (user.vai_tro === 'admin' && body.vai_tro !== 'admin' && countAdmins() <= 1) {
+        if (user.vai_tro === 'admin' && body.vai_tro !== 'admin' && (await countAdmins()) <= 1) {
           throw fail(400, 'Phải còn ít nhất một quản trị viên');
         }
-        db.prepare('UPDATE users SET vai_tro = ? WHERE id = ?').run(body.vai_tro, id);
+        await client.query('UPDATE users SET vai_tro = $1 WHERE id = $2', [body.vai_tro, id]);
       }
       if (nextQuota !== undefined) {
-        db.prepare('UPDATE users SET han_muc_luu_tru = ? WHERE id = ?').run(nextQuota, id);
+        await client.query('UPDATE users SET han_muc_luu_tru = $1 WHERE id = $2', [nextQuota, id]);
       }
       if (body.mat_khau !== undefined) {
         validatePassword(body.mat_khau, 4);
-        db.prepare('UPDATE users SET mat_khau = ?, bat_buoc_doi_mat_khau = 1 WHERE id = ?').run(
+        await client.query('UPDATE users SET mat_khau = $1, bat_buoc_doi_mat_khau = 1 WHERE id = $2', [
           hashPassword(body.mat_khau),
           id,
-        );
-        db.prepare('DELETE FROM sessions WHERE user_id = ?').run(id);
+        ]);
+        await client.query('DELETE FROM sessions WHERE user_id = $1', [id]);
       }
-    })();
-    res.json(
-      db
-        .prepare('SELECT id, ten_dang_nhap, vai_tro, bat_buoc_doi_mat_khau, han_muc_luu_tru, tao_luc FROM users WHERE id = ?')
-        .get(id),
+    });
+    const updated = await queryOne(
+      'SELECT id, ten_dang_nhap, vai_tro, bat_buoc_doi_mat_khau, han_muc_luu_tru, tao_luc FROM users WHERE id = $1',
+      [id],
     );
+    res.json({
+      ...updated,
+      han_muc_luu_tru: updated.han_muc_luu_tru !== null ? Number(updated.han_muc_luu_tru) : null,
+    });
   }),
 );
 
 usersRouter.delete(
   '/:id',
-  handle((req, res) => {
+  handle(async (req, res) => {
     const id = parseUserId(req);
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+    const user = await queryOne('SELECT * FROM users WHERE id = $1', [id]);
     if (!user) throw fail(404, 'Không tìm thấy tài khoản');
     if (id === req.user.id) throw fail(400, 'Không thể tự xóa tài khoản đang đăng nhập');
-    if (user.vai_tro === 'admin' && countAdmins() <= 1) throw fail(400, 'Phải còn ít nhất một quản trị viên');
-    db.prepare('DELETE FROM users WHERE id = ?').run(id);
+    if (user.vai_tro === 'admin' && (await countAdmins()) <= 1) {
+      throw fail(400, 'Phải còn ít nhất một quản trị viên');
+    }
+    await query('DELETE FROM users WHERE id = $1', [id]);
     res.status(204).end();
   }),
 );
@@ -547,7 +513,7 @@ const ADMIN_ONLY_TASK_RULES = [
   [['GET'], /^\/api-keys\/all$/],
 ];
 
-export function enforceTaskRoles(req, res, next) {
+export function enforceTaskRoles(req, _res, next) {
   const adminOnly = ADMIN_ONLY_TASK_RULES.some(
     ([methods, pattern]) => (!methods || methods.includes(req.method)) && pattern.test(req.path),
   );
@@ -561,8 +527,8 @@ export function getOwnerScope(req) {
   return req.user.vai_tro === 'admin' ? undefined : req.user.id;
 }
 
-export function assertTaskAccess(req, taskId) {
-  const info = getTaskOwnerInfo(taskId);
+export async function assertTaskAccess(req, taskId) {
+  const info = await getTaskOwnerInfo(taskId);
   if (!info || (req.user.vai_tro !== 'admin' && info.nguoi_tao_id !== req.user.id)) {
     throw fail(404, 'Không tìm thấy task');
   }

@@ -3,7 +3,7 @@ import { PassThrough } from 'node:stream';
 import express from 'express';
 import { google } from 'googleapis';
 import multer from 'multer';
-import { db } from './db.js';
+import { queryOne } from './db.js';
 
 const handle = (fn) => (req, res, next) => {
   try {
@@ -214,9 +214,9 @@ driveRouter.get(
     if (req.user?.vai_tro !== 'admin') {
       const rootId = await getEffectiveRootId(drive, req.user);
       const usage = await computeFolderSize(drive, rootId).catch(() => 0);
-      const row = db.prepare('SELECT han_muc_luu_tru FROM users WHERE id = ?').get(req.user.id);
+      const row = await queryOne('SELECT han_muc_luu_tru FROM users WHERE id = $1', [req.user.id]);
       return res.json({
-        limit: row?.han_muc_luu_tru ?? null,
+        limit: row?.han_muc_luu_tru != null ? Number(row.han_muc_luu_tru) : null,
         usage,
         usageInDrive: usage,
         usageInDriveTrash: 0,
@@ -326,8 +326,8 @@ driveRouter.post(
 
     const rootId = await getEffectiveRootId(drive, req.user);
     if (req.user?.vai_tro !== 'admin') {
-      const row = db.prepare('SELECT han_muc_luu_tru FROM users WHERE id = ?').get(req.user.id);
-      const limit = row?.han_muc_luu_tru ?? null;
+      const row = await queryOne('SELECT han_muc_luu_tru FROM users WHERE id = $1', [req.user.id]);
+      const limit = row?.han_muc_luu_tru != null ? Number(row.han_muc_luu_tru) : null;
       if (limit !== null && limit > 0) {
         const usage = await computeFolderSize(drive, rootId).catch(() => 0);
         if (usage + req.file.size > limit) {

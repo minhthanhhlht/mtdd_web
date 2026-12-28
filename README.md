@@ -718,3 +718,20 @@ npm run preview  # Xem trước bản production đã build
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Kiểm tra trực tiếp bằng Playwright trên `/wifi/proxmox`: hiển thị đầy đủ Node `mtdd`, Xeon E5-2696 v3, Rootfs `20.2%`, Swap `43.6%`, `0` lỗi console.
    - Commit & push lên `origin/main`.
+
+
+### Phiên 58 — 2026-12-28 (23:55)
+**Mục tiêu:** Chuyển đổi 100% cơ sở dữ liệu backend MTDD từ SQLite (`better-sqlite3` / `mtdd.db`) sang PostgreSQL 14.25 trên Proxmox LXC 105 (`192.168.20.28:2410`).
+
+1. **Hạ tầng & Schema PostgreSQL:**
+   - Cài đặt `pg` trong `Web/backend`, thêm `DATABASE_URL` vào `.env` / `.env.example`.
+   - Tạo `Web/backend/schema.pg.sql` cho toàn bộ 13 bảng (`users`, `sessions`, `tasks`, `checklist_items`, `issues`, `progress_log`, `checklist_templates`, `task_statuses`, `data_items`, `task_history`, `cham_cong`, `api_keys`, `ngay_nghi`) và các index duy nhất không phân biệt hoa thường.
+   - Viết lại `Web/backend/db.js` sử dụng `pg.Pool`, `AsyncLocalStorage` cho `withTransaction`, `query`, `queryAll`, `queryOne`, `initDb`.
+2. **Di chuyển dữ liệu & Chuyển đổi module backend:**
+   - Tạo và chạy `Web/backend/migrate-sqlite-to-pg.js` (`MIGRATION_COMPLETED_SUCCESSFULLY`), đối chiếu số bản ghi khớp 1:1 giữa SQLite và PostgreSQL.
+   - Chuyển đổi `auth.js`, `attendance.js`, `taskStore.js`, `tasksRouter.js`, `drive.js`, `backups.js`, `seed.js`, `server.js` sang `async/await` với `pg`.
+3. **Kiểm tra & Đẩy GitHub:**
+   - `node --check` pass toàn bộ module backend.
+   - `GET /api/health` trả về `{"ok":true,"db":"postgresql"}`.
+   - Kiểm tra trực tiếp bằng Playwright qua đăng nhập `admin`, `/overview`, `/storage`, `/settings/accounts`, `/task`, `/task/attendance`, `/wifi/performance`, `/wifi/proxmox`, `/wifi/hass`: hiển thị đầy đủ, `0` lỗi API 5xx, `0` lỗi trang.
+   - Commit & push lên `origin/main`.

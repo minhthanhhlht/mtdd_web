@@ -1,0 +1,284 @@
+{
+  "exportedAt": "2026-12-28T16:53:29.999Z",
+  "tables": {
+    "users": [
+      {
+        "id": 1,
+        "ten_dang_nhap": "admin",
+        "mat_khau": "scrypt$071548e769e3b904680cb4fcaf7f25e4$4515bbf8ba3a73b670671e939f36adb2f8cc486f099ab89e00b9ccfd3aed39e9292004a68b97e2547b09834f8a7fcafaaf1e05e8e7ec437cc3a91ceda1d4b579",
+        "vai_tro": "admin",
+        "bat_buoc_doi_mat_khau": 0,
+        "han_muc_luu_tru": null,
+        "ho_ten": "Minh Thành",
+        "email": "",
+        "so_dien_thoai": "",
+        "chuc_vu": "",
+        "gioi_thieu": "",
+        "anh_dai_dien": "",
+        "tao_luc": "2026-12-26 00:49:59"
+      },
+      {
+        "id": 2,
+        "ten_dang_nhap": "thanhdm",
+        "mat_khau": "scrypt$81caa806e692405a8022381dfc9cf0bc$702d184e2d00a3bc3be1b7e09c155bcc53b9491ca0ee06a5e330a70cf745145f6e69f3a2d8379f78cccc6ba6fcb99a5d1230265770bb48736654153c80761772",
+        "vai_tro": "user",
+        "bat_buoc_doi_mat_khau": 0,
+        "han_muc_luu_tru": "2147483648",
+        "ho_ten": "",
+        "email": "",
+        "so_dien_thoai": "",
+        "chuc_vu": "",
+        "gioi_thieu": "",
+        "anh_dai_dien": "",
+        "tao_luc": "2026-12-27 00:44:05"
+      }
+    ],
+    "task_statuses": [
+      {
+        "id": 1,
+        "ten": "OPEN",
+        "mau": "gray",
+        "la_hoan_thanh": 0,
+        "yeu_cau_hoan_tat": 0,
+        "thu_tu": 1
+      },
+      {
+        "id": 2,
+        "ten": "TO DO",
+        "mau": "gray",
+        "la_hoan_thanh": 0,
+        "yeu_cau_hoan_tat": 0,
+        "thu_tu": 2
+      },
+      {
+        "id": 3,
+        "ten": "Assign to BRSE",
+        "mau": "purple",
+        "la_hoan_thanh": 0,
+        "yeu_cau_hoan_tat": 0,
+        "thu_tu": 3
+      },
+      {
+        "id": 4,
+        "ten": "IN PROGRESS",
+        "mau": "blue",
+        "la_hoan_thanh": 0,
+        "yeu_cau_hoan_tat": 0,
+        "thu_tu": 4
+      },
+      {
+        "id": 5,
+        "ten": "IN DEVELOPMENT",
+        "mau": "blue",
+        "la_hoan_thanh": 0,
+        "yeu_cau_hoan_tat": 0,
+        "thu_tu": 5
+      },
+      {
+        "id": 6,
+        "ten": "IN DESIG",
+        "mau": "blue",
+        "la_hoan_thanh": 0,
+        "yeu_cau_hoan_tat": 0,
+        "thu_tu": 6
+      },
+      {
+        "id": 7,
+        "ten": "IN DESIGNER CHECKING",
+        "mau": "orange",
+        "la_hoan_thanh": 0,
+        "yeu_cau_hoan_tat": 0,
+        "thu_tu": 7
+      },
+      {
+        "id": 8,
+        "ten": "IN DESIGNER TEST",
+        "mau": "orange",
+        "la_hoan_thanh": 0,
+        "yeu_cau_hoan_tat": 0,
+        "thu_tu": 8
+      },
+      {
+        "id": 9,
+        "ten": "IN FUNC TEST",
+        "mau": "orange",
+        "la_hoan_thanh": 0,
+        "yeu_cau_hoan_tat": 0,
+        "thu_tu": 9
+      },
+      {
+        "id": 10,
+        "ten": "IN GDCF REVIEW",
+        "mau": "orange",
+        "la_hoan_thanh": 0,
+        "yeu_cau_hoan_tat": 0,
+        "thu_tu": 10
+      },
+      {
+        "id": 11,
+        "ten": "IN GDCF TEST",
+        "mau": "orange",
+        "la_hoan_thanh": 0,
+        "yeu_cau_hoan_tat": 0,
+        "thu_tu": 11
+      },
+      {
+        "id": 12,
+        "ten": "IN CUSTOMER TEST",
+        "mau": "orange",
+        "la_hoan_thanh": 0,
+        "yeu_cau_hoan_tat": 0,
+        "thu_tu": 12
+      },
+      {
+        "id": 13,
+        "ten": "IN 3rd TEST",
+        "mau": "orange",
+        "la_hoan_thanh": 0,
+        "yeu_cau_hoan_tat": 0,
+        "thu_tu": 13
+      },
+      {
+        "id": 14,
+        "ten": "IN REPORTER CHECKING",
+        "mau": "orange",
+        "la_hoan_thanh": 0,
+        "yeu_cau_hoan_tat": 0,
+        "thu_tu": 14
+      },
+      {
+        "id": 15,
+        "ten": "Checking TM/TE",
+        "mau": "purple",
+        "la_hoan_thanh": 0,
+        "yeu_cau_hoan_tat": 0,
+        "thu_tu": 15
+      },
+      {
+        "id": 16,
+        "ten": "REOPEN",
+        "mau": "red",
+        "la_hoan_thanh": 0,
+        "yeu_cau_hoan_tat": 0,
+        "thu_tu": 16
+      },
+      {
+        "id": 17,
+        "ten": "CLOSED",
+        "mau": "green",
+        "la_hoan_thanh": 1,
+        "yeu_cau_hoan_tat": 1,
+        "thu_tu": 17
+      },
+      {
+        "id": 18,
+        "ten": "CANCELED",
+        "mau": "gray",
+        "la_hoan_thanh": 1,
+        "yeu_cau_hoan_tat": 0,
+        "thu_tu": 18
+      }
+    ],
+    "checklist_templates": [
+      {
+        "id": 1,
+        "ten_muc": "Comment nhận task trên Pwire",
+        "thu_tu": 1
+      },
+      {
+        "id": 2,
+        "ten_muc": "Assign to me trên Pwire",
+        "thu_tu": 2
+      },
+      {
+        "id": 3,
+        "ten_muc": "Note task lên file quản lý Task: Innotek_Task Management & Monitoring",
+        "thu_tu": 3
+      },
+      {
+        "id": 4,
+        "ten_muc": "Điền đầy đủ thông tin ở file quản lý: Innotek_Task Management & Monitoring",
+        "thu_tu": 4
+      },
+      {
+        "id": 5,
+        "ten_muc": "Tạo group cho Task(HQ, team QA, người VNB). Mẫu: (VNB) CR_CO_PP000017-XXXXXX",
+        "thu_tu": 5
+      },
+      {
+        "id": 6,
+        "ten_muc": "Tuân thủ coding convention, naming rule, chuẩn test case",
+        "thu_tu": 6
+      },
+      {
+        "id": 7,
+        "ten_muc": "Up test case lên Pwire",
+        "thu_tu": 7
+      },
+      {
+        "id": 8,
+        "ten_muc": "Điền CTS trước khi chuyển status trên Pwire",
+        "thu_tu": 8
+      },
+      {
+        "id": 9,
+        "ten_muc": "Comment thông báo (dev done, CTS, object...) vào Pwire",
+        "thu_tu": 9
+      },
+      {
+        "id": 10,
+        "ten_muc": "Cập nhật status task vào file quản lý: Innotek_Task Management & Monitoring",
+        "thu_tu": 10
+      },
+      {
+        "id": 11,
+        "ten_muc": "Cập nhật tiến độ đến khi CLOSED",
+        "thu_tu": 11
+      }
+    ],
+    "data_items": [],
+    "tasks": [],
+    "checklist_items": [],
+    "issues": [],
+    "progress_log": [],
+    "task_history": [],
+    "cham_cong": [
+      {
+        "id": 2,
+        "user_id": 1,
+        "loai": "vao",
+        "thoi_gian": "2026-12-28 14:46:00",
+        "nguon": "web",
+        "ghi_chu": "",
+        "tao_luc": "2026-12-28 14:46:46"
+      },
+      {
+        "id": 5,
+        "user_id": 1,
+        "loai": "vao",
+        "thoi_gian": "2026-12-28 07:57:00",
+        "nguon": "web",
+        "ghi_chu": "",
+        "tao_luc": "2026-12-28 14:55:56"
+      },
+      {
+        "id": 6,
+        "user_id": 1,
+        "loai": "ra",
+        "thoi_gian": "2026-12-28 17:57:00",
+        "nguon": "web",
+        "ghi_chu": "",
+        "tao_luc": "2026-12-28 14:56:23"
+      }
+    ],
+    "ngay_nghi": [
+      {
+        "id": 1,
+        "user_id": 1,
+        "ngay": "2026-12-17",
+        "loai": "ca_ngay",
+        "tao_luc": "2026-12-28 15:07:46"
+      }
+    ]
+  }
+}

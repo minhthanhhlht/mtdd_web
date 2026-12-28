@@ -1,4 +1,4 @@
-// Router API cho phân hệ Quản lý Task, Checklist, Trạng thái, Danh mục, EOD, Sao lưu & Xuất CSV.
+// Router API cho phân hệ Quản lý Task, Checklist, Trạng thái, Danh mục, EOD, Sao lưu & Xuất CSV (PostgreSQL).
 import express from 'express';
 import * as store from './taskStore.js';
 import { assertTaskAccess, getOwnerScope, handle } from './auth.js';
@@ -26,15 +26,15 @@ function getBody(req) {
   return req.body;
 }
 
-function parsePaging(query, defaultLimit = 50) {
+function parsePaging(queryObj, defaultLimit = 50) {
   let page = 1;
   let limit = defaultLimit;
-  if (query.page !== undefined) {
-    page = Number(query.page);
+  if (queryObj.page !== undefined) {
+    page = Number(queryObj.page);
     if (!Number.isSafeInteger(page) || page < 1) throw bad('page không hợp lệ');
   }
-  if (query.limit !== undefined) {
-    limit = Number(query.limit);
+  if (queryObj.limit !== undefined) {
+    limit = Number(queryObj.limit);
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200) throw bad('limit phải từ 1 đến 200');
   }
   return { page, limit };
@@ -63,7 +63,7 @@ function parseTaskQuery(req) {
 
 // ===== Task =====
 
-tasksRouter.get('/tasks', handle((req, res) => {
+tasksRouter.get('/tasks', handle(async (req, res) => {
   const options = parseTaskQuery(req);
   if (req.query.sort !== undefined) {
     if (!store.isValidSort(req.query.sort)) throw bad('sort không hợp lệ');
@@ -71,68 +71,68 @@ tasksRouter.get('/tasks', handle((req, res) => {
     options.sort = req.query.sort;
     options.dir = req.query.dir ?? 'asc';
   }
-  res.json(store.listTasks(options));
+  res.json(await store.listTasks(options));
 }));
 
-tasksRouter.get('/checklists', handle((req, res) => {
-  res.json(store.listChecklists(parseTaskQuery(req)));
+tasksRouter.get('/checklists', handle(async (req, res) => {
+  res.json(await store.listChecklists(parseTaskQuery(req)));
 }));
 
-tasksRouter.post('/tasks', handle((req, res) => {
-  res.status(201).json(store.createTask(getBody(req), req.user.id));
+tasksRouter.post('/tasks', handle(async (req, res) => {
+  res.status(201).json(await store.createTask(getBody(req), req.user.id));
 }));
 
-tasksRouter.get('/tasks/:id', handle((req, res) => {
+tasksRouter.get('/tasks/:id', handle(async (req, res) => {
   const id = parseId(req.params.id);
-  assertTaskAccess(req, id);
-  res.json(store.getTask(id));
+  await assertTaskAccess(req, id);
+  res.json(await store.getTask(id));
 }));
 
-tasksRouter.get('/tasks/:id/history', handle((req, res) => {
+tasksRouter.get('/tasks/:id/history', handle(async (req, res) => {
   const id = parseId(req.params.id);
-  assertTaskAccess(req, id);
+  await assertTaskAccess(req, id);
   const { page, limit } = parsePaging(req.query);
-  res.json(store.getTaskHistory(id, page, limit));
+  res.json(await store.getTaskHistory(id, page, limit));
 }));
 
-tasksRouter.put('/tasks/:id/owner', handle((req, res) => {
+tasksRouter.put('/tasks/:id/owner', handle(async (req, res) => {
   const id = parseId(req.params.id);
-  res.json(store.transferTask(id, getBody(req).user_id));
+  res.json(await store.transferTask(id, getBody(req).user_id));
 }));
 
-tasksRouter.put('/tasks/:id/checklist', handle((req, res) => {
+tasksRouter.put('/tasks/:id/checklist', handle(async (req, res) => {
   const id = parseId(req.params.id);
-  assertTaskAccess(req, id);
+  await assertTaskAccess(req, id);
   const { da_xong: done } = getBody(req);
   if (![true, false, 0, 1].includes(done)) throw bad('da_xong phải là true hoặc false');
-  res.json(store.setAllChecklist(id, Boolean(done)));
+  res.json(await store.setAllChecklist(id, Boolean(done)));
 }));
 
-tasksRouter.put('/tasks/:id', handle((req, res) => {
+tasksRouter.put('/tasks/:id', handle(async (req, res) => {
   const id = parseId(req.params.id);
-  assertTaskAccess(req, id);
-  res.json(store.updateTask(id, getBody(req)));
+  await assertTaskAccess(req, id);
+  res.json(await store.updateTask(id, getBody(req)));
 }));
 
-tasksRouter.post('/tasks/delete', handle((req, res) => {
+tasksRouter.post('/tasks/delete', handle(async (req, res) => {
   const { ids } = getBody(req);
   if (!Array.isArray(ids) || ids.length === 0 || ids.length > 200) throw bad('ids phải là danh sách 1 đến 200 task');
   if (!ids.every((id) => Number.isSafeInteger(id) && id > 0)) throw bad('id không hợp lệ');
   const unique = [...new Set(ids)];
-  unique.forEach((id) => assertTaskAccess(req, id));
-  res.json({ deleted: store.deleteTasks(unique) });
+  for (const id of unique) await assertTaskAccess(req, id);
+  res.json({ deleted: await store.deleteTasks(unique) });
 }));
 
-tasksRouter.delete('/tasks/:id', handle((req, res) => {
+tasksRouter.delete('/tasks/:id', handle(async (req, res) => {
   const id = parseId(req.params.id);
-  assertTaskAccess(req, id);
-  store.deleteTask(id);
+  await assertTaskAccess(req, id);
+  await store.deleteTask(id);
   res.status(204).end();
 }));
 
 // ===== Task đã xóa =====
 
-tasksRouter.get('/deleted-tasks', handle((req, res) => {
+tasksRouter.get('/deleted-tasks', handle(async (req, res) => {
   const options = { ...parseTaskQuery(req), deleted: true, sort: 'xoa_luc', dir: 'desc' };
   if (req.query.sort !== undefined) {
     if (!store.isValidSort(req.query.sort)) throw bad('sort không hợp lệ');
@@ -142,15 +142,15 @@ tasksRouter.get('/deleted-tasks', handle((req, res) => {
     if (!['asc', 'desc'].includes(req.query.dir)) throw bad('dir phải là asc hoặc desc');
     options.dir = req.query.dir;
   }
-  res.json(store.listTasks(options));
+  res.json(await store.listTasks(options));
 }));
 
-tasksRouter.post('/deleted-tasks/:id/restore', handle((req, res) => {
-  res.json(store.restoreTask(parseId(req.params.id)));
+tasksRouter.post('/deleted-tasks/:id/restore', handle(async (req, res) => {
+  res.json(await store.restoreTask(parseId(req.params.id)));
 }));
 
-tasksRouter.delete('/deleted-tasks/:id', handle((req, res) => {
-  store.purgeTask(parseId(req.params.id));
+tasksRouter.delete('/deleted-tasks/:id', handle(async (req, res) => {
+  await store.purgeTask(parseId(req.params.id));
   res.status(204).end();
 }));
 
@@ -175,74 +175,74 @@ tasksRouter.delete('/backups/:name', handle((req, res) => {
 
 // ===== Checklist & Vấn đề =====
 
-tasksRouter.put('/checklist/:id', handle((req, res) => {
+tasksRouter.put('/checklist/:id', handle(async (req, res) => {
   const id = parseId(req.params.id);
-  const taskId = store.getChecklistItemTaskId(id);
+  const taskId = await store.getChecklistItemTaskId(id);
   if (taskId === undefined) throw Object.assign(new Error('Không tìm thấy mục checklist'), { notFound: true });
-  assertTaskAccess(req, taskId);
+  await assertTaskAccess(req, taskId);
   const { da_xong: done } = getBody(req);
   if (![true, false, 0, 1].includes(done)) throw bad('da_xong phải là true hoặc false');
-  res.json(store.setChecklistItem(id, Boolean(done)));
+  res.json(await store.setChecklistItem(id, Boolean(done)));
 }));
 
-tasksRouter.post('/tasks/:id/issues', handle((req, res) => {
+tasksRouter.post('/tasks/:id/issues', handle(async (req, res) => {
   const id = parseId(req.params.id);
-  assertTaskAccess(req, id);
-  res.status(201).json(store.addIssue(id, getBody(req)));
+  await assertTaskAccess(req, id);
+  res.status(201).json(await store.addIssue(id, getBody(req)));
 }));
 
-tasksRouter.put('/issues/:id', handle((req, res) => {
+tasksRouter.put('/issues/:id', handle(async (req, res) => {
   const id = parseId(req.params.id);
-  const taskId = store.getIssueTaskId(id);
+  const taskId = await store.getIssueTaskId(id);
   if (taskId === undefined) throw Object.assign(new Error('Không tìm thấy vấn đề'), { notFound: true });
-  assertTaskAccess(req, taskId);
-  res.json(store.updateIssue(id, getBody(req)));
+  await assertTaskAccess(req, taskId);
+  res.json(await store.updateIssue(id, getBody(req)));
 }));
 
-tasksRouter.delete('/issues/:id', handle((req, res) => {
+tasksRouter.delete('/issues/:id', handle(async (req, res) => {
   const id = parseId(req.params.id);
-  const taskId = store.getIssueTaskId(id);
+  const taskId = await store.getIssueTaskId(id);
   if (taskId === undefined) throw Object.assign(new Error('Không tìm thấy vấn đề'), { notFound: true });
-  assertTaskAccess(req, taskId);
-  store.deleteIssue(id);
+  await assertTaskAccess(req, taskId);
+  await store.deleteIssue(id);
   res.status(204).end();
 }));
 
-tasksRouter.get('/checklist-templates', handle((_req, res) => res.json(store.getTemplates())));
-tasksRouter.put('/checklist-templates', handle((req, res) => res.json(store.saveTemplates(getBody(req).items))));
-tasksRouter.post('/checklist-templates/apply', handle((req, res) => res.json(store.applyTemplates(getBody(req)))));
+tasksRouter.get('/checklist-templates', handle(async (_req, res) => res.json(await store.getTemplates())));
+tasksRouter.put('/checklist-templates', handle(async (req, res) => res.json(await store.saveTemplates(getBody(req).items))));
+tasksRouter.post('/checklist-templates/apply', handle(async (req, res) => res.json(await store.applyTemplates(getBody(req)))));
 
 // ===== Trạng thái & Danh mục =====
 
-tasksRouter.get('/statuses', handle((_req, res) => res.json(store.listStatuses())));
-tasksRouter.post('/statuses', handle((req, res) => res.status(201).json(store.createStatus(getBody(req)))));
-tasksRouter.put('/statuses/:id/move', handle((req, res) => res.json(store.moveStatus(parseId(req.params.id), getBody(req).huong))));
-tasksRouter.put('/statuses/:id', handle((req, res) => res.json(store.updateStatus(parseId(req.params.id), getBody(req)))));
-tasksRouter.delete('/statuses/:id', handle((req, res) => {
-  store.deleteStatus(parseId(req.params.id));
+tasksRouter.get('/statuses', handle(async (_req, res) => res.json(await store.listStatuses())));
+tasksRouter.post('/statuses', handle(async (req, res) => res.status(201).json(await store.createStatus(getBody(req)))));
+tasksRouter.put('/statuses/:id/move', handle(async (req, res) => res.json(await store.moveStatus(parseId(req.params.id), getBody(req).huong))));
+tasksRouter.put('/statuses/:id', handle(async (req, res) => res.json(await store.updateStatus(parseId(req.params.id), getBody(req)))));
+tasksRouter.delete('/statuses/:id', handle(async (req, res) => {
+  await store.deleteStatus(parseId(req.params.id));
   res.status(204).end();
 }));
 
-tasksRouter.get('/data-groups', handle((_req, res) => res.json(store.listDataGroups())));
-tasksRouter.post('/data-items/bulk', handle((req, res) => res.status(201).json(store.createDataItemsBulk(getBody(req)))));
-tasksRouter.post('/data-items', handle((req, res) => res.status(201).json(store.createDataItem(getBody(req)))));
-tasksRouter.put('/data-items/:id/move', handle((req, res) => res.json(store.moveDataItem(parseId(req.params.id), getBody(req).huong))));
-tasksRouter.put('/data-items/:id', handle((req, res) => res.json(store.updateDataItem(parseId(req.params.id), getBody(req)))));
-tasksRouter.delete('/data-items/:id', handle((req, res) => {
-  store.deleteDataItem(parseId(req.params.id));
+tasksRouter.get('/data-groups', handle(async (_req, res) => res.json(await store.listDataGroups())));
+tasksRouter.post('/data-items/bulk', handle(async (req, res) => res.status(201).json(await store.createDataItemsBulk(getBody(req)))));
+tasksRouter.post('/data-items', handle(async (req, res) => res.status(201).json(await store.createDataItem(getBody(req)))));
+tasksRouter.put('/data-items/:id/move', handle(async (req, res) => res.json(await store.moveDataItem(parseId(req.params.id), getBody(req).huong))));
+tasksRouter.put('/data-items/:id', handle(async (req, res) => res.json(await store.updateDataItem(parseId(req.params.id), getBody(req)))));
+tasksRouter.delete('/data-items/:id', handle(async (req, res) => {
+  await store.deleteDataItem(parseId(req.params.id));
   res.status(204).end();
 }));
 
 // ===== EOD =====
 
-tasksRouter.post('/eod', handle((req, res) => {
+tasksRouter.post('/eod', handle(async (req, res) => {
   const { items } = getBody(req);
   if (Array.isArray(items)) {
-    items.forEach((item) => {
-      if (Number.isSafeInteger(item?.task_id) && item.task_id > 0) assertTaskAccess(req, item.task_id);
-    });
+    for (const item of items) {
+      if (Number.isSafeInteger(item?.task_id) && item.task_id > 0) await assertTaskAccess(req, item.task_id);
+    }
   }
-  res.json(store.saveEod(items));
+  res.json(await store.saveEod(items));
 }));
 
 // ===== Xuất CSV =====
@@ -253,12 +253,12 @@ function csvCell(value) {
   return `"${text.replace(/"/g, '""')}"`;
 }
 
-tasksRouter.get('/export', handle((req, res) => {
+tasksRouter.get('/export', handle(async (req, res) => {
   const columns = [
     'ma_task', 'ten', 'ngay_nhan', 'deadline', 'dev_hoan_thanh_thuc_te', 'nguoi_giao', 'dev_cross_check',
     'tien_do', 'trang_thai', 'ghi_chu', 'link_test_case', 'checklist_da_xong', 'checklist_tong', 'tao_luc', 'cap_nhat_luc',
   ];
-  const rows = store.listTasksForExport(getOwnerScope(req));
+  const rows = await store.listTasksForExport(getOwnerScope(req));
   const lines = [columns.map(csvCell).join(',')];
   for (const row of rows) {
     lines.push(columns.map((c) => csvCell(c === 'ghi_chu' ? noteToPlainText(row.ghi_chu) : row[c])).join(','));

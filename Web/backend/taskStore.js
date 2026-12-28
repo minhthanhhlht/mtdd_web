@@ -1,12 +1,8 @@
-// Lớp database: mở SQLite, tạo bảng, nạp dữ liệu mặc định, migration và mọi hàm truy vấn/ghi dữ liệu.
+// Lớp lưu trữ Task, Checklist, Vấn đề, Trạng thái, Danh mục & EOD trên PostgreSQL.
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { db } from './db.js';
+import { query, queryAll, queryOne, withTransaction } from './db.js';
 import { isRichNote, noteToPlainText, sanitizeNote } from './noteHtml.js';
 
-
-// ===== Hằng số dữ liệu mặc định =====
-
-// 18 trạng thái task mặc định: [tên, màu, la_hoan_thanh, yeu_cau_hoan_tat]
 const DEFAULT_STATUSES = [
   ['OPEN', 'gray', 0, 0], ['TO DO', 'gray', 0, 0], ['Assign to BRSE', 'purple', 0, 0],
   ['IN PROGRESS', 'blue', 0, 0], ['IN DEVELOPMENT', 'blue', 0, 0], ['IN DESIG', 'blue', 0, 0],
@@ -16,7 +12,6 @@ const DEFAULT_STATUSES = [
   ['REOPEN', 'red', 0, 0], ['CLOSED', 'green', 1, 1], ['CANCELED', 'gray', 1, 0],
 ];
 
-// 11 mục mẫu checklist mặc định
 const DEFAULT_TEMPLATE_ITEMS = [
   'Comment nhận task trên Pwire',
   'Assign to me trên Pwire',
@@ -32,74 +27,81 @@ const DEFAULT_TEMPLATE_ITEMS = [
 ];
 
 export const STATUS_COLORS = ['gray', 'blue', 'orange', 'purple', 'green', 'red', 'yellow'];
-// Các nhóm dữ liệu danh mục; taskColumn = cột task đang dùng giá trị của nhóm
 export const DATA_GROUPS = [{ key: 'dev', label: 'Dev', taskColumn: 'dev_cross_check' }];
 const TASK_CODE_PATTERN = /^PP000017-\d+$/;
 
-// id nội bộ của task = số sau PP000017- (null nếu không đúng mẫu hoặc không phải số nguyên dương an toàn)
 function taskIdFromCode(code) {
   const match = /^PP000017-(\d+)$/i.exec(String(code).trim());
   if (!match) return null;
   const value = Number(match[1]);
   return Number.isSafeInteger(value) && value > 0 ? value : null;
 }
-// Cột task được phép sửa qua PUT (không có nguoi_tao_id)
-const EDITABLE_TASK_COLUMNS = ['ma_task', 'ten', 'ngay_nhan', 'deadline', 'nguoi_giao', 'tien_do', 'trang_thai', 'ghi_chu', 'link_test_case', 'dev_cross_check', 'dev_hoan_thanh_thuc_te'];
-// Nhãn tiếng Việt của từng trường và nhóm nhật ký
+
+const EDITABLE_TASK_COLUMNS = [
+  'ma_task', 'ten', 'ngay_nhan', 'deadline', 'nguoi_giao', 'tien_do', 'trang_thai',
+  'ghi_chu', 'link_test_case', 'dev_cross_check', 'dev_hoan_thanh_thuc_te',
+];
+
 const FIELD_LABELS = {
-  ma_task: ['Số Pwire', 'task'], ten: ['Tên task', 'task'], ngay_nhan: ['Ngày giờ nhận', 'task'],
-  deadline: ['Deadline', 'task'], dev_hoan_thanh_thuc_te: ['Thực tế dev hoàn thành', 'task'],
-  nguoi_giao: ['Người giao', 'task'], link_test_case: ['Link Pwire', 'task'], dev_cross_check: ['Dev Cross check', 'task'],
-  tien_do: ['Tiến độ', 'tien_do'], trang_thai: ['Trạng thái', 'tien_do'], ghi_chu: ['Ghi chú', 'tien_do'],
+  ma_task: ['Số Pwire', 'task'],
+  ten: ['Tên task', 'task'],
+  ngay_nhan: ['Ngày giờ nhận', 'task'],
+  deadline: ['Deadline', 'task'],
+  dev_hoan_thanh_thuc_te: ['Thực tế dev hoàn thành', 'task'],
+  nguoi_giao: ['Người giao', 'task'],
+  link_test_case: ['Link Pwire', 'task'],
+  dev_cross_check: ['Dev Cross check', 'task'],
+  tien_do: ['Tiến độ', 'tien_do'],
+  trang_thai: ['Trạng thái', 'tien_do'],
+  ghi_chu: ['Ghi chú', 'tien_do'],
 };
 
-// ===== Người thực hiện thay đổi =====
-
-// Tên đăng nhập của người đang gọi API; server đặt qua actorStorage.run() cho mỗi yêu cầu, lệnh chạy tay (seed, backup) thì là null
 export const actorStorage = new AsyncLocalStorage();
 function currentActor() {
   return actorStorage.getStore() ?? null;
 }
 
-// ===== Lỗi nghiệp vụ =====
-
-// Lỗi dữ liệu sai → server trả 400
 function invalid(message) {
   const error = new Error(message);
   error.invalid = true;
   return error;
 }
 
-// Lỗi không tìm thấy → server trả 404
 function notFound(message) {
   const error = new Error(message);
   error.notFound = true;
   return error;
 }
 
-// Database dùng chung từ ./db.js (mtdd.db)
+export async function ensureTaskDefaults() {
+  await withTransaction(async () => {
+    const statusCount = (await queryOne('SELECT COUNT(*)::int AS n FROM task_statuses')).n;
+    if (statusCount === 0) {
+      for (let i = 0; i < DEFAULT_STATUSES.length; i += 1) {
+        const [ten, mau, done, need] = DEFAULT_STATUSES[i];
+        await query(
+          'INSERT INTO task_statuses (ten, mau, la_hoan_thanh, yeu_cau_hoan_tat, thu_tu) VALUES ($1, $2, $3, $4, $5)',
+          [ten, mau, done, need, i + 1],
+        );
+      }
+    }
+    const tplCount = (await queryOne('SELECT COUNT(*)::int AS n FROM checklist_templates')).n;
+    if (tplCount === 0) {
+      for (let i = 0; i < DEFAULT_TEMPLATE_ITEMS.length; i += 1) {
+        await query('INSERT INTO checklist_templates (ten_muc, thu_tu) VALUES ($1, $2)', [
+          DEFAULT_TEMPLATE_ITEMS[i],
+          i + 1,
+        ]);
+      }
+    }
+  });
+}
 
-// Nạp trạng thái và mẫu checklist mặc định khi bảng còn trống
-db.transaction(() => {
-  if (db.prepare('SELECT COUNT(*) AS n FROM task_statuses').get().n === 0) {
-    const insert = db.prepare('INSERT INTO task_statuses (ten, mau, la_hoan_thanh, yeu_cau_hoan_tat, thu_tu) VALUES (?, ?, ?, ?, ?)');
-    DEFAULT_STATUSES.forEach(([ten, mau, done, need], index) => insert.run(ten, mau, done, need, index + 1));
-  }
-  if (db.prepare('SELECT COUNT(*) AS n FROM checklist_templates').get().n === 0) {
-    const insert = db.prepare('INSERT INTO checklist_templates (ten_muc, thu_tu) VALUES (?, ?)');
-    DEFAULT_TEMPLATE_ITEMS.forEach((name, index) => insert.run(name, index + 1));
-  }
-})();
-
-// ===== Hàm kiểm tra dữ liệu dùng chung =====
-
-// Kiểm tra id số nguyên dương
 function parsePositiveInt(value, message) {
   if (!Number.isSafeInteger(value) || value <= 0) throw invalid(message);
   return value;
 }
 
-// Kiểm tra và chuẩn hóa ngày giờ về 'YYYY-MM-DD HH:mm' (nhận cả 'YYYY-MM-DD' = 00:00)
 function normalizeDateTime(value, field) {
   const message = `${field} phải có dạng YYYY-MM-DD HH:mm`;
   if (typeof value !== 'string') throw invalid(message);
@@ -114,37 +116,33 @@ function normalizeDateTime(value, field) {
   return `${match[1]}-${match[2]}-${match[3]} ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
-// Kiểm tra chuỗi bắt buộc có độ dài tối đa
 function requireText(value, field, max) {
   if (typeof value !== 'string' || !value.trim()) throw invalid(`${field} không được để trống`);
   if (value.trim().length > max) throw invalid(`${field} tối đa ${max} ký tự`);
   return value.trim();
 }
 
-// Thoát ký tự đặc biệt của LIKE
 function escapeLike(text) {
   return text.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
-// Tìm trạng thái theo tên (không phân biệt hoa thường)
-function findStatus(name) {
-  if (typeof name !== 'string') return undefined;
-  return db.prepare('SELECT * FROM task_statuses WHERE ten = ? COLLATE NOCASE').get(name.trim());
+async function findStatus(name) {
+  if (typeof name !== 'string') return null;
+  return queryOne('SELECT * FROM task_statuses WHERE LOWER(ten) = LOWER($1)', [name.trim()]);
 }
 
-// Ghi một dòng nhật ký thay đổi (gọi trong transaction của thao tác chính)
-function addHistory(taskId, type, field, oldValue, newValue, description) {
-  db.prepare('INSERT INTO task_history (task_id, loai, truong, gia_tri_cu, gia_tri_moi, mo_ta, nguoi_thay_doi) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .run(taskId, type, field, oldValue, newValue, description, currentActor());
+async function addHistory(taskId, type, field, oldValue, newValue, description) {
+  await query(
+    'INSERT INTO task_history (task_id, loai, truong, gia_tri_cu, gia_tri_moi, mo_ta, nguoi_thay_doi) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+    [taskId, type, field, oldValue, newValue, description, currentActor()],
+  );
 }
 
-// Rút gọn chuỗi cho nhật ký
 function clip(text, max) {
   const value = String(text ?? '');
   return value.length > max ? `${value.slice(0, max)}…` : value;
 }
 
-// Định dạng giá trị hiển thị trong nhật ký
 function formatHistoryValue(field, value) {
   let text = value === null || value === undefined ? '' : String(value);
   if (field === 'ghi_chu') text = noteToPlainText(text);
@@ -153,140 +151,160 @@ function formatHistoryValue(field, value) {
   return clip(text, 500);
 }
 
-// ===== Truy vấn task =====
-
-// Câu SELECT task kèm số liệu checklist, lần cập nhật cuối và tên PIC
 const TASK_SELECT = `
   SELECT t.*,
-    (SELECT COUNT(*) FROM checklist_items c WHERE c.task_id = t.id AND c.da_xong = 1) AS checklist_da_xong,
-    (SELECT COUNT(*) FROM checklist_items c WHERE c.task_id = t.id) AS checklist_tong,
+    (SELECT COUNT(*)::int FROM checklist_items c WHERE c.task_id = t.id AND c.da_xong = 1) AS checklist_da_xong,
+    (SELECT COUNT(*)::int FROM checklist_items c WHERE c.task_id = t.id) AS checklist_tong,
     (SELECT MAX(ngay) FROM progress_log p WHERE p.task_id = t.id) AS ngay_cap_nhat_cuoi,
     (SELECT cap_nhat_luc FROM progress_log p WHERE p.task_id = t.id ORDER BY ngay DESC LIMIT 1) AS gio_cap_nhat_cuoi,
     u.ten_dang_nhap AS chu_so_huu
   FROM tasks t LEFT JOIN users u ON u.id = t.nguoi_tao_id`;
 
-// Biểu thức sắp xếp cho từng khóa sort (khóa đầu tiên đưa giá trị trống xuống cuối)
 const SORT_EXPRESSIONS = {
-  chu_so_huu: ['chu_so_huu COLLATE NOCASE'],
-  ma_task: ['CAST(substr(ma_task, 10) AS INTEGER)', 'ma_task COLLATE NOCASE'],
-  ten: ['ten COLLATE NOCASE'],
+  chu_so_huu: ['LOWER(chu_so_huu)'],
+  ma_task: ["NULLIF(regexp_replace(substr(ma_task, 10), '[^0-9]', '', 'g'), '')::bigint", 'LOWER(ma_task)'],
+  ten: ['LOWER(ten)'],
   link_test_case: ["NULLIF(link_test_case, '')"],
-  nguoi_giao: ['nguoi_giao COLLATE NOCASE'],
+  nguoi_giao: ['LOWER(nguoi_giao)'],
   deadline: ['deadline'],
   dev_hoan_thanh_thuc_te: ['dev_hoan_thanh_thuc_te'],
   tien_do: ['tien_do'],
-  trang_thai: ['(SELECT thu_tu FROM task_statuses s WHERE s.ten = trang_thai)'],
+  trang_thai: ['(SELECT thu_tu FROM task_statuses s WHERE LOWER(s.ten) = LOWER(trang_thai) LIMIT 1)'],
   checklist: ['(checklist_da_xong * 1.0 / NULLIF(checklist_tong, 0))'],
   cap_nhat: ['gio_cap_nhat_cuoi'],
   xoa_luc: ['xoa_luc'],
-  nguoi_xoa: ['nguoi_xoa COLLATE NOCASE'],
+  nguoi_xoa: ['LOWER(nguoi_xoa)'],
 };
 
-// Chuẩn hóa một dòng task trả về danh sách: ghi chú HTML đổi thành chữ thuần ngắn
 function toListItem(row) {
   const rich = isRichNote(row.ghi_chu);
   return { ...row, ghi_chu_rich: rich, ghi_chu: rich ? noteToPlainText(row.ghi_chu).slice(0, 500) : row.ghi_chu };
 }
 
-// Dựng mệnh đề WHERE + tham số dùng chung cho danh sách task, checklist và xuất CSV
 function buildTaskFilter({ ownerId, status, q, archived, notUpdated, deleted }) {
   const where = [];
   const params = [];
+  const pushParam = (val) => {
+    params.push(val);
+    return `$${params.length}`;
+  };
   const completed = 'SELECT ten FROM task_statuses WHERE la_hoan_thanh = 1';
   if (deleted) {
-    // Trang "Task đã xóa": chỉ task xóa mềm, không phân biệt hoàn thành hay chưa
     where.push('t.xoa_luc IS NOT NULL');
   } else {
     where.push('t.xoa_luc IS NULL');
     where.push(archived ? `t.trang_thai IN (${completed})` : `t.trang_thai NOT IN (${completed})`);
   }
-  if (ownerId !== undefined) { where.push('t.nguoi_tao_id = ?'); params.push(ownerId); }
-  if (status) { where.push('t.trang_thai = ? COLLATE NOCASE'); params.push(status); }
-  if (notUpdated) where.push("NOT EXISTS (SELECT 1 FROM progress_log p WHERE p.task_id = t.id AND p.ngay = date('now','localtime'))");
+  if (ownerId !== undefined) {
+    where.push(`t.nguoi_tao_id = ${pushParam(ownerId)}`);
+  }
+  if (status) {
+    where.push(`LOWER(t.trang_thai) = LOWER(${pushParam(status)})`);
+  }
+  if (notUpdated) {
+    where.push(
+      "NOT EXISTS (SELECT 1 FROM progress_log p WHERE p.task_id = t.id AND p.ngay = to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD'))",
+    );
+  }
   if (q) {
-    const columns = ['t.ma_task', 't.ten', 't.link_test_case', 't.nguoi_giao', 't.dev_cross_check', 't.ghi_chu', 'u.ten_dang_nhap'];
-    where.push(`(${columns.map((c) => `${c} LIKE ? ESCAPE '\\'`).join(' OR ')})`);
-    for (let i = 0; i < columns.length; i += 1) params.push(`%${escapeLike(q)}%`);
+    const columns = [
+      't.ma_task', 't.ten', 't.link_test_case', 't.nguoi_giao',
+      't.dev_cross_check', 't.ghi_chu', 'u.ten_dang_nhap',
+    ];
+    const p = pushParam(`%${escapeLike(q)}%`);
+    where.push(`(${columns.map((c) => `${c} ILIKE ${p} ESCAPE '\\'`).join(' OR ')})`);
   }
   return { sql: where.length ? `WHERE ${where.join(' AND ')}` : '', params };
 }
 
-// Danh sách task có lọc, tìm, sắp xếp, phân trang
-export function listTasks(options) {
+export async function listTasks(options) {
   const { sort, dir, page, limit } = options;
   const filter = buildTaskFilter(options);
-  const total = db.prepare(`SELECT COUNT(*) AS n FROM tasks t LEFT JOIN users u ON u.id = t.nguoi_tao_id ${filter.sql}`).get(...filter.params).n;
+  const totalRow = await queryOne(
+    `SELECT COUNT(*)::int AS n FROM tasks t LEFT JOIN users u ON u.id = t.nguoi_tao_id ${filter.sql}`,
+    filter.params,
+  );
   let orderBy = 'id DESC';
   if (sort) {
     const [first, ...rest] = SORT_EXPRESSIONS[sort];
     const direction = dir === 'desc' ? 'DESC' : 'ASC';
-    orderBy = [`(${first}) IS NULL`, `${first} ${direction}`, ...rest.map((e) => `${e} ${direction}`), 'id DESC'].join(', ');
+    orderBy = [
+      `(${first}) IS NULL`,
+      `${first} ${direction}`,
+      ...rest.map((e) => `${e} ${direction}`),
+      'id DESC',
+    ].join(', ');
   }
-  const rows = db.prepare(`SELECT * FROM (${TASK_SELECT} ${filter.sql}) ORDER BY ${orderBy} LIMIT ? OFFSET ?`)
-    .all(...filter.params, limit, (page - 1) * limit);
-  return { items: rows.map(toListItem), total };
+  const pLimit = `$${filter.params.length + 1}`;
+  const pOffset = `$${filter.params.length + 2}`;
+  const rows = await queryAll(
+    `SELECT * FROM (${TASK_SELECT} ${filter.sql}) sub ORDER BY ${orderBy} LIMIT ${pLimit} OFFSET ${pOffset}`,
+    [...filter.params, limit, (page - 1) * limit],
+  );
+  return { items: rows.map(toListItem), total: totalRow.n };
 }
 
-// Khóa sort hợp lệ hay không
 export function isValidSort(sort) {
   return Object.prototype.hasOwnProperty.call(SORT_EXPRESSIONS, sort);
 }
 
-// Danh sách task kèm các mục checklist (cho trang Checklist)
-export function listChecklists(options) {
-  const result = listTasks({ ...options, sort: undefined });
+export async function listChecklists(options) {
+  const result = await listTasks({ ...options, sort: undefined });
   if (result.items.length === 0) return result;
   const ids = result.items.map((t) => t.id);
-  const items = db.prepare(`SELECT * FROM checklist_items WHERE task_id IN (${ids.map(() => '?').join(',')}) ORDER BY id`).all(...ids);
+  const items = await queryAll(
+    'SELECT * FROM checklist_items WHERE task_id = ANY($1::int[]) ORDER BY id',
+    [ids],
+  );
   const byTask = new Map(ids.map((id) => [id, []]));
   items.forEach((item) => byTask.get(item.task_id).push(item));
   return { total: result.total, items: result.items.map((t) => ({ ...t, checklist_items: byTask.get(t.id) })) };
 }
 
-// Lấy chủ sở hữu của một task (dùng cho kiểm tra quyền); undefined nếu không tồn tại
-export function getTaskOwnerInfo(taskId) {
-  return db.prepare('SELECT id, nguoi_tao_id FROM tasks WHERE id = ? AND xoa_luc IS NULL').get(taskId);
+export async function getTaskOwnerInfo(taskId) {
+  return queryOne('SELECT id, nguoi_tao_id FROM tasks WHERE id = $1 AND xoa_luc IS NULL', [taskId]);
 }
 
-// Lấy task của một mục checklist / vấn đề
-export function getChecklistItemTaskId(itemId) {
-  return db.prepare('SELECT task_id FROM checklist_items WHERE id = ?').get(itemId)?.task_id;
-}
-export function getIssueTaskId(issueId) {
-  return db.prepare('SELECT task_id FROM issues WHERE id = ?').get(issueId)?.task_id;
+export async function getChecklistItemTaskId(itemId) {
+  return (await queryOne('SELECT task_id FROM checklist_items WHERE id = $1', [itemId]))?.task_id;
 }
 
-// Chi tiết một task đầy đủ (ghi chú HTML đầy đủ, checklist, vấn đề, tiến độ)
-export function getTask(id) {
-  const task = db.prepare(`${TASK_SELECT} WHERE t.id = ? AND t.xoa_luc IS NULL`).get(id);
+export async function getIssueTaskId(issueId) {
+  return (await queryOne('SELECT task_id FROM issues WHERE id = $1', [issueId]))?.task_id;
+}
+
+export async function getTask(id) {
+  const task = await queryOne(`${TASK_SELECT} WHERE t.id = $1 AND t.xoa_luc IS NULL`, [id]);
   if (!task) throw notFound('Không tìm thấy task');
+  const [checklist_items, issues, progress_log] = await Promise.all([
+    queryAll('SELECT * FROM checklist_items WHERE task_id = $1 ORDER BY id', [id]),
+    queryAll('SELECT * FROM issues WHERE task_id = $1 ORDER BY id DESC', [id]),
+    queryAll('SELECT * FROM progress_log WHERE task_id = $1 ORDER BY ngay DESC', [id]),
+  ]);
   return {
     ...task,
     ghi_chu_rich: isRichNote(task.ghi_chu),
-    checklist_items: db.prepare('SELECT * FROM checklist_items WHERE task_id = ? ORDER BY id').all(id),
-    issues: db.prepare('SELECT * FROM issues WHERE task_id = ? ORDER BY id DESC').all(id),
-    progress_log: db.prepare('SELECT * FROM progress_log WHERE task_id = ? ORDER BY ngay DESC').all(id),
+    checklist_items,
+    issues,
+    progress_log,
   };
 }
 
-// Task kèm số liệu nhưng không kèm danh sách con (dùng sau khi tạo/sửa)
-function getTaskWithCounts(id) {
-  const task = db.prepare(`${TASK_SELECT} WHERE t.id = ?`).get(id);
+async function getTaskWithCounts(id) {
+  const task = await queryOne(`${TASK_SELECT} WHERE t.id = $1`, [id]);
   return { ...task, ghi_chu_rich: isRichNote(task.ghi_chu) };
 }
 
-// Nhật ký thay đổi của task, mới nhất trước
-export function getTaskHistory(taskId, page, limit) {
-  const total = db.prepare('SELECT COUNT(*) AS n FROM task_history WHERE task_id = ?').get(taskId).n;
-  const items = db.prepare('SELECT id, thoi_gian, loai, truong, gia_tri_cu, gia_tri_moi, mo_ta, nguoi_thay_doi FROM task_history WHERE task_id = ? ORDER BY id DESC LIMIT ? OFFSET ?')
-    .all(taskId, limit, (page - 1) * limit);
+export async function getTaskHistory(taskId, page, limit) {
+  const total = (await queryOne('SELECT COUNT(*)::int AS n FROM task_history WHERE task_id = $1', [taskId])).n;
+  const items = await queryAll(
+    'SELECT id, thoi_gian, loai, truong, gia_tri_cu, gia_tri_moi, mo_ta, nguoi_thay_doi FROM task_history WHERE task_id = $1 ORDER BY id DESC LIMIT $2 OFFSET $3',
+    [taskId, limit, (page - 1) * limit],
+  );
   return { items, total };
 }
 
-// ===== Kiểm tra và ghi task =====
-
-// Kiểm tra từng trường gửi lên; trả về object các cột đã chuẩn hóa. existing = null khi tạo mới
-function normalizeTaskInput(body, existing, ownerId) {
+async function normalizeTaskInput(body, existing) {
   const out = {};
   const isCreate = !existing;
   if (isCreate) {
@@ -298,14 +316,20 @@ function normalizeTaskInput(body, existing, ownerId) {
 
   if (has('ma_task')) {
     const code = requireText(body.ma_task, 'ma_task', 500);
-    // Tạo mới luôn kiểm tra định dạng; sửa chỉ kiểm tra khi giá trị bị đổi
     if (isCreate || code !== existing.ma_task) {
-      if (!TASK_CODE_PATTERN.test(code) || taskIdFromCode(code) === null) throw invalid('Số Pwire phải bắt đầu bằng PP000017- và sau dấu - chỉ gồm chữ số, ví dụ PP000017-205779');
-      // Số Pwire duy nhất toàn hệ thống (id nội bộ = số sau tiền tố), kể cả task đã xóa mềm
-      const duplicate = db.prepare('SELECT xoa_luc FROM tasks WHERE (ma_task = ? COLLATE NOCASE OR id = ?) AND id <> ?')
-        .get(code, taskIdFromCode(code), existing?.id ?? 0);
+      if (!TASK_CODE_PATTERN.test(code) || taskIdFromCode(code) === null) {
+        throw invalid('Số Pwire phải bắt đầu bằng PP000017- và sau dấu - chỉ gồm chữ số, ví dụ PP000017-205779');
+      }
+      const duplicate = await queryOne(
+        'SELECT xoa_luc FROM tasks WHERE (LOWER(ma_task) = LOWER($1) OR id = $2) AND id <> $3',
+        [code, taskIdFromCode(code), existing?.id ?? 0],
+      );
       if (duplicate) {
-        throw invalid(duplicate.xoa_luc ? 'Số Pwire đã tồn tại trong mục Task đã xóa (nhờ quản trị viên khôi phục hoặc xóa vĩnh viễn)' : 'Số Pwire đã tồn tại');
+        throw invalid(
+          duplicate.xoa_luc
+            ? 'Số Pwire đã tồn tại trong mục Task đã xóa (nhờ quản trị viên khôi phục hoặc xóa vĩnh viễn)'
+            : 'Số Pwire đã tồn tại',
+        );
       }
     }
     out.ma_task = code;
@@ -317,11 +341,13 @@ function normalizeTaskInput(body, existing, ownerId) {
     if (has(field)) out[field] = body[field] === '' || body[field] === null ? null : normalizeDateTime(body[field], field);
   }
   if (has('tien_do')) {
-    if (!Number.isInteger(body.tien_do) || body.tien_do < 0 || body.tien_do > 100) throw invalid('tien_do phải là số nguyên từ 0 đến 100');
+    if (!Number.isInteger(body.tien_do) || body.tien_do < 0 || body.tien_do > 100) {
+      throw invalid('tien_do phải là số nguyên từ 0 đến 100');
+    }
     out.tien_do = body.tien_do;
   }
   if (has('trang_thai')) {
-    const status = findStatus(body.trang_thai);
+    const status = await findStatus(body.trang_thai);
     if (!status) throw invalid('trang_thai không hợp lệ');
     out.trang_thai = status.ten;
   }
@@ -339,7 +365,7 @@ function normalizeTaskInput(body, existing, ownerId) {
     if (typeof dev !== 'string') throw invalid('dev_cross_check không hợp lệ');
     if (dev.trim() === '') out.dev_cross_check = '';
     else {
-      const item = db.prepare("SELECT ten FROM data_items WHERE nhom = 'dev' AND ten = ? COLLATE NOCASE").get(dev.trim());
+      const item = await queryOne("SELECT ten FROM data_items WHERE nhom = 'dev' AND LOWER(ten) = LOWER($1)", [dev.trim()]);
       if (!item) throw invalid('dev_cross_check không có trong danh sách Dev');
       out.dev_cross_check = item.ten;
     }
@@ -348,7 +374,6 @@ function normalizeTaskInput(body, existing, ownerId) {
   return out;
 }
 
-// Kiểm tra ghi chú (chuỗi ≤ 8.000.000 ký tự) rồi lọc HTML
 function normalizeNote(value) {
   const note = value === null ? '' : value;
   if (typeof note !== 'string') throw invalid('ghi_chu phải là chuỗi');
@@ -356,492 +381,614 @@ function normalizeNote(value) {
   return sanitizeNote(note);
 }
 
-// Luật 5.2b: tiến độ 100% chỉ đặt được khi trạng thái là trạng thái hoàn thành (mặc định CLOSED, CANCELED); chỉ kiểm tra khi tiến độ hoặc trạng thái bị đổi
-function assertFullProgressOnlyWhenClosed(status, progress, prefix = '') {
+async function assertFullProgressOnlyWhenClosed(status, progress, prefix = '') {
   if (progress !== 100 || status.la_hoan_thanh) return;
-  const names = db.prepare('SELECT ten FROM task_statuses WHERE la_hoan_thanh = 1 ORDER BY thu_tu, id').all().map((row) => row.ten);
+  const rows = await queryAll('SELECT ten FROM task_statuses WHERE la_hoan_thanh = 1 ORDER BY thu_tu, id');
+  const names = rows.map((row) => row.ten);
   if (names.length === 0) return;
   throw invalid(`${prefix}Tiến độ 100% chỉ đặt được khi trạng thái là ${names.join(' / ')} (hiện là ${status.ten})`);
 }
 
-// Luật 5.2: chuyển sang trạng thái yêu cầu hoàn tất thì phải 100% và tick hết checklist
-function assertCompletionRule(taskId, status, progress, prefix = '') {
+async function assertCompletionRule(taskId, status, progress, prefix = '') {
   if (!status.yeu_cau_hoan_tat) return;
-  if (progress !== 100) throw invalid(`${prefix}Chưa thể chuyển sang ${status.ten}: tiến độ phải là 100% (hiện tại ${progress}%)`);
-  const left = db.prepare('SELECT COUNT(*) AS n FROM checklist_items WHERE task_id = ? AND da_xong = 0').get(taskId).n;
+  if (progress !== 100) {
+    throw invalid(`${prefix}Chưa thể chuyển sang ${status.ten}: tiến độ phải là 100% (hiện tại ${progress}%)`);
+  }
+  const left = (await queryOne('SELECT COUNT(*)::int AS n FROM checklist_items WHERE task_id = $1 AND da_xong = 0', [taskId])).n;
   if (left > 0) throw invalid(`${prefix}Chưa thể chuyển sang ${status.ten}: còn ${left} mục checklist chưa tick`);
 }
 
-// Ghi (hoặc ghi đè) dòng tiến độ của hôm nay
-function upsertProgressToday(taskId, progress, statusName, note) {
-  db.prepare(`
-    INSERT INTO progress_log (task_id, ngay, tien_do, trang_thai, ghi_chu, cap_nhat_luc)
-    VALUES (?, date('now','localtime'), ?, ?, ?, datetime('now','localtime'))
-    ON CONFLICT(task_id, ngay) DO UPDATE SET tien_do = excluded.tien_do, trang_thai = excluded.trang_thai,
-      ghi_chu = excluded.ghi_chu, cap_nhat_luc = excluded.cap_nhat_luc`)
-    .run(taskId, progress, statusName, noteToPlainText(note).slice(0, 2000));
+async function upsertProgressToday(taskId, progress, statusName, note) {
+  await query(
+    `INSERT INTO progress_log (task_id, ngay, tien_do, trang_thai, ghi_chu, cap_nhat_luc)
+     VALUES ($1, to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD'), $2, $3, $4, to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS'))
+     ON CONFLICT (task_id, ngay) DO UPDATE SET
+       tien_do = EXCLUDED.tien_do,
+       trang_thai = EXCLUDED.trang_thai,
+       ghi_chu = EXCLUDED.ghi_chu,
+       cap_nhat_luc = EXCLUDED.cap_nhat_luc`,
+    [taskId, progress, statusName, noteToPlainText(note).slice(0, 2000)],
+  );
 }
 
-// Hai giá trị coi là bằng nhau nếu cùng rỗng (null và '' như nhau)
 function sameValue(a, b) {
   return (a ?? '') === (b ?? '');
 }
 
-// Tạo task mới cùng checklist từ mẫu và nhật ký, trong một transaction
-export const createTask = db.transaction((body, ownerId) => {
-  const data = normalizeTaskInput(body, null, ownerId);
-  const firstStatus = db.prepare('SELECT ten FROM task_statuses ORDER BY thu_tu, id LIMIT 1').get();
-  if (!firstStatus) throw invalid('Chưa có trạng thái nào');
-  const row = {
-    ma_task: data.ma_task, ten: data.ten, ngay_nhan: data.ngay_nhan, deadline: data.deadline ?? null,
-    nguoi_giao: data.nguoi_giao, tien_do: 0, trang_thai: firstStatus.ten, ghi_chu: data.ghi_chu ?? '',
-    link_test_case: data.link_test_case ?? '', dev_hoan_thanh_thuc_te: data.dev_hoan_thanh_thuc_te ?? null,
-    dev_cross_check: data.dev_cross_check ?? '', nguoi_tao_id: ownerId,
-  };
-  // id nội bộ = số sau PP000017- (đã kiểm tra không trùng ở normalizeTaskInput)
-  const taskId = taskIdFromCode(data.ma_task);
-  db.prepare(`INSERT INTO tasks (id, ma_task, ten, ngay_nhan, deadline, nguoi_giao, tien_do, trang_thai, ghi_chu, link_test_case,
-    dev_hoan_thanh_thuc_te, dev_cross_check, nguoi_tao_id) VALUES (@id, @ma_task, @ten, @ngay_nhan, @deadline, @nguoi_giao, @tien_do, @trang_thai,
-    @ghi_chu, @link_test_case, @dev_hoan_thanh_thuc_te, @dev_cross_check, @nguoi_tao_id)`).run({ ...row, id: taskId });
-  db.prepare('INSERT INTO checklist_items (task_id, ten_muc) SELECT ?, ten_muc FROM checklist_templates ORDER BY thu_tu, id').run(taskId);
-  addHistory(taskId, 'task', null, null, null, 'Tạo task');
-  return getTaskWithCounts(taskId);
-});
-
-// Sửa task: kiểm tra, luật hoàn tất, cập nhật, nhật ký, tiến độ hôm nay (một transaction)
-export const updateTask = db.transaction((id, body) => {
-  const existing = db.prepare('SELECT * FROM tasks WHERE id = ? AND xoa_luc IS NULL').get(id);
-  if (!existing) throw notFound('Không tìm thấy task');
-  const data = normalizeTaskInput(Object.fromEntries(Object.entries(body).filter(([k]) => EDITABLE_TASK_COLUMNS.includes(k))), existing, existing.nguoi_tao_id);
-  if (Object.keys(data).length === 0) throw invalid('Không có trường nào để sửa');
-
-  const nextProgress = data.tien_do ?? existing.tien_do;
-  const nextStatusName = data.trang_thai ?? existing.trang_thai;
-  const statusChanged = nextStatusName.toLowerCase() !== existing.trang_thai.toLowerCase();
-  if (statusChanged || data.tien_do !== undefined && data.tien_do !== existing.tien_do) {
-    const nextStatus = findStatus(nextStatusName);
-    assertFullProgressOnlyWhenClosed(nextStatus, nextProgress);
-    assertCompletionRule(id, nextStatus, nextProgress);
-  }
-
-  // Đổi Số Pwire thì id nội bộ đổi theo: dời các bảng con sang id mới (hoãn kiểm tra khóa ngoại tới lúc commit)
-  let taskId = id;
-  if (data.ma_task !== undefined && data.ma_task !== existing.ma_task) {
-    const newId = taskIdFromCode(data.ma_task);
-    if (newId !== id) {
-      db.pragma('defer_foreign_keys = ON');
-      for (const table of ['checklist_items', 'issues', 'progress_log', 'task_history']) {
-        db.prepare(`UPDATE ${table} SET task_id = ? WHERE task_id = ?`).run(newId, id);
-      }
-      db.prepare('UPDATE tasks SET id = ? WHERE id = ?').run(newId, id);
-      taskId = newId;
-    }
-  }
-
-  const changed = Object.keys(data).filter((field) => !sameValue(data[field], existing[field]));
-  const sets = Object.keys(data).map((field) => `${field} = @${field}`);
-  db.prepare(`UPDATE tasks SET ${sets.join(', ')}, cap_nhat_luc = datetime('now','localtime') WHERE id = @id`).run({ ...data, id: taskId });
-
-  for (const field of changed) {
-    const [label, type] = FIELD_LABELS[field];
-    const oldText = formatHistoryValue(field, existing[field]);
-    const newText = formatHistoryValue(field, data[field]);
-    addHistory(taskId, type, label, oldText, newText, `${label}: ${oldText} → ${newText}`);
-  }
-  if (changed.includes('tien_do')) {
-    upsertProgressToday(taskId, nextProgress, nextStatusName, data.ghi_chu ?? existing.ghi_chu);
-  }
-  return getTaskWithCounts(taskId);
-});
-
-// Xóa mềm task: giữ nguyên dữ liệu, chỉ đánh dấu giờ xóa và người xóa (admin khôi phục được ở trang Task đã xóa)
-export const deleteTask = db.transaction((id) => {
-  if (!db.prepare('SELECT 1 FROM tasks WHERE id = ? AND xoa_luc IS NULL').get(id)) throw notFound('Không tìm thấy task');
-  db.prepare("UPDATE tasks SET xoa_luc = datetime('now','localtime'), nguoi_xoa = ? WHERE id = ?").run(currentActor(), id);
-  addHistory(id, 'task', null, null, null, 'Xóa task');
-});
-
-// Xóa mềm nhiều task cùng lúc trong một transaction (một task lỗi thì không xóa task nào)
-export const deleteTasks = db.transaction((ids) => {
-  ids.forEach((id) => deleteTask(id));
-  return ids.length;
-});
-
-// Khôi phục task đã xóa mềm (chỉ admin gọi)
-export const restoreTask = db.transaction((id) => {
-  const task = db.prepare('SELECT * FROM tasks WHERE id = ? AND xoa_luc IS NOT NULL').get(id);
-  if (!task) throw notFound('Không tìm thấy task đã xóa');
-  // Số Pwire duy nhất toàn hệ thống nên không thể trùng task khác
-  db.prepare("UPDATE tasks SET xoa_luc = NULL, nguoi_xoa = NULL, cap_nhat_luc = datetime('now','localtime') WHERE id = ?").run(id);
-  addHistory(id, 'task', null, null, null, 'Khôi phục task');
-  return getTaskWithCounts(id);
-});
-
-// Xóa vĩnh viễn một task đã xóa mềm (checklist, vấn đề, tiến độ, nhật ký xóa theo ON DELETE CASCADE); task còn hoạt động thì không xóa được
-export function purgeTask(id) {
-  if (db.prepare('DELETE FROM tasks WHERE id = ? AND xoa_luc IS NOT NULL').run(id).changes === 0) throw notFound('Không tìm thấy task đã xóa');
+export async function createTask(body, ownerId) {
+  return withTransaction(async () => {
+    const data = await normalizeTaskInput(body, null);
+    const firstStatus = await queryOne('SELECT ten FROM task_statuses ORDER BY thu_tu, id LIMIT 1');
+    if (!firstStatus) throw invalid('Chưa có trạng thái nào');
+    const taskId = taskIdFromCode(data.ma_task);
+    await query(
+      `INSERT INTO tasks (id, ma_task, ten, ngay_nhan, deadline, nguoi_giao, tien_do, trang_thai, ghi_chu, link_test_case,
+        dev_hoan_thanh_thuc_te, dev_cross_check, nguoi_tao_id)
+       VALUES ($1, $2, $3, $4, $5, $6, 0, $7, $8, $9, $10, $11, $12)`,
+      [
+        taskId, data.ma_task, data.ten, data.ngay_nhan, data.deadline ?? null, data.nguoi_giao,
+        firstStatus.ten, data.ghi_chu ?? '', data.link_test_case ?? '',
+        data.dev_hoan_thanh_thuc_te ?? null, data.dev_cross_check ?? '', ownerId,
+      ],
+    );
+    await query(
+      'INSERT INTO checklist_items (task_id, ten_muc) SELECT $1, ten_muc FROM checklist_templates ORDER BY thu_tu, id',
+      [taskId],
+    );
+    await addHistory(taskId, 'task', null, null, null, 'Tạo task');
+    return getTaskWithCounts(taskId);
+  });
 }
 
-// Chuyển PIC (chủ sở hữu) của task sang tài khoản khác
-export const transferTask = db.transaction((id, newOwnerId) => {
-  const task = db.prepare('SELECT * FROM tasks WHERE id = ? AND xoa_luc IS NULL').get(id);
-  if (!task) throw notFound('Không tìm thấy task');
-  const target = Number.isSafeInteger(newOwnerId) ? db.prepare('SELECT id, ten_dang_nhap FROM users WHERE id = ?').get(newOwnerId) : undefined;
-  if (!target) throw invalid('Tài khoản nhận task không tồn tại');
-  if (task.nguoi_tao_id === target.id) throw invalid('Task đã thuộc tài khoản này');
-  let oldName = '(chưa có PIC)';
-  if (task.nguoi_tao_id !== null) oldName = db.prepare('SELECT ten_dang_nhap FROM users WHERE id = ?').get(task.nguoi_tao_id)?.ten_dang_nhap ?? '(đã xóa)';
-  db.prepare("UPDATE tasks SET nguoi_tao_id = ?, cap_nhat_luc = datetime('now','localtime') WHERE id = ?").run(target.id, id);
-  addHistory(id, 'task', 'PIC', oldName, target.ten_dang_nhap, `PIC: ${oldName} → ${target.ten_dang_nhap}`);
-  return getTaskWithCounts(id);
-});
+export async function updateTask(id, body) {
+  return withTransaction(async () => {
+    const existing = await queryOne('SELECT * FROM tasks WHERE id = $1 AND xoa_luc IS NULL', [id]);
+    if (!existing) throw notFound('Không tìm thấy task');
+    const filtered = Object.fromEntries(Object.entries(body).filter(([k]) => EDITABLE_TASK_COLUMNS.includes(k)));
+    const data = await normalizeTaskInput(filtered, existing);
+    if (Object.keys(data).length === 0) throw invalid('Không có trường nào để sửa');
+
+    const nextProgress = data.tien_do ?? existing.tien_do;
+    const nextStatusName = data.trang_thai ?? existing.trang_thai;
+    const statusChanged = nextStatusName.toLowerCase() !== existing.trang_thai.toLowerCase();
+    if (statusChanged || (data.tien_do !== undefined && data.tien_do !== existing.tien_do)) {
+      const nextStatus = await findStatus(nextStatusName);
+      await assertFullProgressOnlyWhenClosed(nextStatus, nextProgress);
+      await assertCompletionRule(id, nextStatus, nextProgress);
+    }
+
+    let taskId = id;
+    if (data.ma_task !== undefined && data.ma_task !== existing.ma_task) {
+      const newId = taskIdFromCode(data.ma_task);
+      if (newId !== id) {
+        await query(
+          `INSERT INTO tasks (id, ma_task, ten, ngay_nhan, deadline, nguoi_giao, tien_do, trang_thai, ghi_chu, link_test_case,
+            dev_hoan_thanh_thuc_te, dev_cross_check, tao_luc, cap_nhat_luc, nguoi_tao_id, xoa_luc, nguoi_xoa)
+           SELECT $1, ma_task, ten, ngay_nhan, deadline, nguoi_giao, tien_do, trang_thai, ghi_chu, link_test_case,
+            dev_hoan_thanh_thuc_te, dev_cross_check, tao_luc, cap_nhat_luc, nguoi_tao_id, xoa_luc, nguoi_xoa
+           FROM tasks WHERE id = $2`,
+          [newId, id],
+        );
+        for (const table of ['checklist_items', 'issues', 'progress_log', 'task_history']) {
+          await query(`UPDATE ${table} SET task_id = $1 WHERE task_id = $2`, [newId, id]);
+        }
+        await query('DELETE FROM tasks WHERE id = $1', [id]);
+        taskId = newId;
+      }
+    }
+
+    const changed = Object.keys(data).filter((field) => !sameValue(data[field], existing[field]));
+    const keys = Object.keys(data);
+    const sets = keys.map((field, idx) => `${field} = $${idx + 1}`);
+    await query(
+      `UPDATE tasks SET ${sets.join(', ')}, cap_nhat_luc = to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS') WHERE id = $${keys.length + 1}`,
+      [...keys.map((k) => data[k]), taskId],
+    );
+
+    for (const field of changed) {
+      const [label, type] = FIELD_LABELS[field];
+      const oldText = formatHistoryValue(field, existing[field]);
+      const newText = formatHistoryValue(field, data[field]);
+      await addHistory(taskId, type, label, oldText, newText, `${label}: ${oldText} → ${newText}`);
+    }
+    if (changed.includes('tien_do')) {
+      await upsertProgressToday(taskId, nextProgress, nextStatusName, data.ghi_chu ?? existing.ghi_chu);
+    }
+    return getTaskWithCounts(taskId);
+  });
+}
+
+export async function deleteTask(id) {
+  return withTransaction(async () => {
+    if (!(await queryOne('SELECT 1 FROM tasks WHERE id = $1 AND xoa_luc IS NULL', [id]))) {
+      throw notFound('Không tìm thấy task');
+    }
+    await query(
+      "UPDATE tasks SET xoa_luc = to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS'), nguoi_xoa = $1 WHERE id = $2",
+      [currentActor(), id],
+    );
+    await addHistory(id, 'task', null, null, null, 'Xóa task');
+  });
+}
+
+export async function deleteTasks(ids) {
+  return withTransaction(async () => {
+    for (const id of ids) {
+      await deleteTask(id);
+    }
+    return ids.length;
+  });
+}
+
+export async function restoreTask(id) {
+  return withTransaction(async () => {
+    const task = await queryOne('SELECT * FROM tasks WHERE id = $1 AND xoa_luc IS NOT NULL', [id]);
+    if (!task) throw notFound('Không tìm thấy task đã xóa');
+    await query(
+      "UPDATE tasks SET xoa_luc = NULL, nguoi_xoa = NULL, cap_nhat_luc = to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS') WHERE id = $1",
+      [id],
+    );
+    await addHistory(id, 'task', null, null, null, 'Khôi phục task');
+    return getTaskWithCounts(id);
+  });
+}
+
+export async function purgeTask(id) {
+  const res = await query('DELETE FROM tasks WHERE id = $1 AND xoa_luc IS NOT NULL', [id]);
+  if (res.rowCount === 0) throw notFound('Không tìm thấy task đã xóa');
+}
+
+export async function transferTask(id, newOwnerId) {
+  return withTransaction(async () => {
+    const task = await queryOne('SELECT * FROM tasks WHERE id = $1 AND xoa_luc IS NULL', [id]);
+    if (!task) throw notFound('Không tìm thấy task');
+    const target = Number.isSafeInteger(newOwnerId)
+      ? await queryOne('SELECT id, ten_dang_nhap FROM users WHERE id = $1', [newOwnerId])
+      : null;
+    if (!target) throw invalid('Tài khoản nhận task không tồn tại');
+    if (task.nguoi_tao_id === target.id) throw invalid('Task đã thuộc tài khoản này');
+    let oldName = '(chưa có PIC)';
+    if (task.nguoi_tao_id !== null) {
+      oldName = (await queryOne('SELECT ten_dang_nhap FROM users WHERE id = $1', [task.nguoi_tao_id]))?.ten_dang_nhap ?? '(đã xóa)';
+    }
+    await query(
+      "UPDATE tasks SET nguoi_tao_id = $1, cap_nhat_luc = to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS') WHERE id = $2",
+      [target.id, id],
+    );
+    await addHistory(id, 'task', 'PIC', oldName, target.ten_dang_nhap, `PIC: ${oldName} → ${target.ten_dang_nhap}`);
+    return getTaskWithCounts(id);
+  });
+}
 
 // ===== Checklist =====
 
-// Tick / bỏ tick một mục checklist
-export const setChecklistItem = db.transaction((itemId, done) => {
-  const item = db.prepare('SELECT * FROM checklist_items WHERE id = ?').get(itemId);
-  if (!item) throw notFound('Không tìm thấy mục checklist');
-  const value = done ? 1 : 0;
-  if (item.da_xong === value) return item;
-  db.prepare("UPDATE checklist_items SET da_xong = ?, xong_luc = CASE WHEN ? = 1 THEN datetime('now','localtime') ELSE NULL END WHERE id = ?").run(value, value, itemId);
-  addHistory(item.task_id, 'checklist', null, null, null, `${value ? 'Tick' : 'Bỏ tick'} checklist: ${item.ten_muc}`);
-  return db.prepare('SELECT * FROM checklist_items WHERE id = ?').get(itemId);
-});
+export async function setChecklistItem(itemId, done) {
+  return withTransaction(async () => {
+    const item = await queryOne('SELECT * FROM checklist_items WHERE id = $1', [itemId]);
+    if (!item) throw notFound('Không tìm thấy mục checklist');
+    const value = done ? 1 : 0;
+    if (item.da_xong === value) return item;
+    await query(
+      "UPDATE checklist_items SET da_xong = $1, xong_luc = CASE WHEN $1 = 1 THEN to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS') ELSE NULL END WHERE id = $2",
+      [value, itemId],
+    );
+    await addHistory(item.task_id, 'checklist', null, null, null, `${value ? 'Tick' : 'Bỏ tick'} checklist: ${item.ten_muc}`);
+    return queryOne('SELECT * FROM checklist_items WHERE id = $1', [itemId]);
+  });
+}
 
-// Tick / bỏ tick tất cả mục của một task bằng một lệnh
-export const setAllChecklist = db.transaction((taskId, done) => {
-  const value = done ? 1 : 0;
-  const count = db.prepare('SELECT COUNT(*) AS n FROM checklist_items WHERE task_id = ? AND da_xong = ?').get(taskId, 1 - value).n;
-  db.prepare("UPDATE checklist_items SET da_xong = ?, xong_luc = CASE WHEN ? = 1 THEN datetime('now','localtime') ELSE NULL END WHERE task_id = ? AND da_xong = ?")
-    .run(value, value, taskId, 1 - value);
-  if (count > 0) addHistory(taskId, 'checklist', null, null, null, `${value ? 'Tick' : 'Bỏ tick'} tất cả checklist (${count} mục)`);
-  return { items: db.prepare('SELECT * FROM checklist_items WHERE task_id = ? ORDER BY id').all(taskId) };
-});
+export async function setAllChecklist(taskId, done) {
+  return withTransaction(async () => {
+    const value = done ? 1 : 0;
+    const count = (await queryOne('SELECT COUNT(*)::int AS n FROM checklist_items WHERE task_id = $1 AND da_xong = $2', [taskId, 1 - value])).n;
+    await query(
+      "UPDATE checklist_items SET da_xong = $1, xong_luc = CASE WHEN $1 = 1 THEN to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS') ELSE NULL END WHERE task_id = $2 AND da_xong = $3",
+      [value, taskId, 1 - value],
+    );
+    if (count > 0) await addHistory(taskId, 'checklist', null, null, null, `${value ? 'Tick' : 'Bỏ tick'} tất cả checklist (${count} mục)`);
+    return { items: await queryAll('SELECT * FROM checklist_items WHERE task_id = $1 ORDER BY id', [taskId]) };
+  });
+}
 
 // ===== Vấn đề QnA / Process =====
 
 const ISSUE_TYPES = ['QnA', 'Process'];
 const ISSUE_STATUSES = ['Mở', 'Đã xử lý'];
 
-// Thêm vấn đề cho task
-export const addIssue = db.transaction((taskId, body) => {
-  if (!ISSUE_TYPES.includes(body.loai)) throw invalid('loai phải là QnA hoặc Process');
-  const reason = requireText(body.ly_do, 'ly_do', 5000);
-  const related = body.nguoi_lien_quan == null ? '' : body.nguoi_lien_quan;
-  if (typeof related !== 'string' || related.trim().length > 500) throw invalid('nguoi_lien_quan tối đa 500 ký tự');
-  const result = db.prepare('INSERT INTO issues (task_id, loai, ly_do, nguoi_lien_quan) VALUES (?, ?, ?, ?)').run(taskId, body.loai, reason, related.trim());
-  addHistory(taskId, 'van_de', null, null, null, `Thêm vấn đề ${body.loai}: ${clip(reason, 80)}`);
-  return db.prepare('SELECT * FROM issues WHERE id = ?').get(Number(result.lastInsertRowid));
-});
-
-// Sửa một phần vấn đề, ghi nhật ký từng trường đổi
-export const updateIssue = db.transaction((issueId, body) => {
-  const issue = db.prepare('SELECT * FROM issues WHERE id = ?').get(issueId);
-  if (!issue) throw notFound('Không tìm thấy vấn đề');
-  const next = {};
-  if (body.loai !== undefined) {
+export async function addIssue(taskId, body) {
+  return withTransaction(async () => {
     if (!ISSUE_TYPES.includes(body.loai)) throw invalid('loai phải là QnA hoặc Process');
-    next.loai = body.loai;
-  }
-  if (body.ly_do !== undefined) next.ly_do = requireText(body.ly_do, 'ly_do', 5000);
-  if (body.nguoi_lien_quan !== undefined) {
-    if (typeof body.nguoi_lien_quan !== 'string' || body.nguoi_lien_quan.trim().length > 500) throw invalid('nguoi_lien_quan tối đa 500 ký tự');
-    next.nguoi_lien_quan = body.nguoi_lien_quan.trim();
-  }
-  if (body.trang_thai !== undefined) {
-    if (!ISSUE_STATUSES.includes(body.trang_thai)) throw invalid('trang_thai phải là Mở hoặc Đã xử lý');
-    next.trang_thai = body.trang_thai;
-  }
-  if (Object.keys(next).length === 0) throw invalid('Không có trường nào để sửa');
-  const labels = { loai: 'Loại', ly_do: 'Lý do', nguoi_lien_quan: 'Người liên quan', trang_thai: 'Trạng thái' };
-  db.prepare(`UPDATE issues SET ${Object.keys(next).map((f) => `${f} = @${f}`).join(', ')} WHERE id = @id`).run({ ...next, id: issueId });
-  for (const field of Object.keys(next)) {
-    if (next[field] === issue[field]) continue;
-    addHistory(issue.task_id, 'van_de', `Vấn đề: ${labels[field]}`, issue[field], next[field],
-      `Vấn đề ${issue.loai} "${clip(issue.ly_do, 40)}" - ${labels[field]}: ${clip(issue[field], 80) || '(trống)'} → ${clip(next[field], 80) || '(trống)'}`);
-  }
-  return db.prepare('SELECT * FROM issues WHERE id = ?').get(issueId);
-});
+    const reason = requireText(body.ly_do, 'ly_do', 5000);
+    const related = body.nguoi_lien_quan == null ? '' : body.nguoi_lien_quan;
+    if (typeof related !== 'string' || related.trim().length > 500) throw invalid('nguoi_lien_quan tối đa 500 ký tự');
+    const inserted = await queryOne(
+      'INSERT INTO issues (task_id, loai, ly_do, nguoi_lien_quan) VALUES ($1, $2, $3, $4) RETURNING *',
+      [taskId, body.loai, reason, related.trim()],
+    );
+    await addHistory(taskId, 'van_de', null, null, null, `Thêm vấn đề ${body.loai}: ${clip(reason, 80)}`);
+    return inserted;
+  });
+}
 
-// Xóa vấn đề
-export const deleteIssue = db.transaction((issueId) => {
-  const issue = db.prepare('SELECT * FROM issues WHERE id = ?').get(issueId);
-  if (!issue) throw notFound('Không tìm thấy vấn đề');
-  db.prepare('DELETE FROM issues WHERE id = ?').run(issueId);
-  addHistory(issue.task_id, 'van_de', null, null, null, `Xóa vấn đề ${issue.loai}: ${clip(issue.ly_do, 80)}`);
-});
+export async function updateIssue(issueId, body) {
+  return withTransaction(async () => {
+    const issue = await queryOne('SELECT * FROM issues WHERE id = $1', [issueId]);
+    if (!issue) throw notFound('Không tìm thấy vấn đề');
+    const next = {};
+    if (body.loai !== undefined) {
+      if (!ISSUE_TYPES.includes(body.loai)) throw invalid('loai phải là QnA hoặc Process');
+      next.loai = body.loai;
+    }
+    if (body.ly_do !== undefined) next.ly_do = requireText(body.ly_do, 'ly_do', 5000);
+    if (body.nguoi_lien_quan !== undefined) {
+      if (typeof body.nguoi_lien_quan !== 'string' || body.nguoi_lien_quan.trim().length > 500) {
+        throw invalid('nguoi_lien_quan tối đa 500 ký tự');
+      }
+      next.nguoi_lien_quan = body.nguoi_lien_quan.trim();
+    }
+    if (body.trang_thai !== undefined) {
+      if (!ISSUE_STATUSES.includes(body.trang_thai)) throw invalid('trang_thai phải là Mở hoặc Đã xử lý');
+      next.trang_thai = body.trang_thai;
+    }
+    if (Object.keys(next).length === 0) throw invalid('Không có trường nào để sửa');
+
+    const labels = { loai: 'Loại', ly_do: 'Lý do', nguoi_lien_quan: 'Người liên quan', trang_thai: 'Trạng thái' };
+    const keys = Object.keys(next);
+    await query(
+      `UPDATE issues SET ${keys.map((f, i) => `${f} = $${i + 1}`).join(', ')} WHERE id = $${keys.length + 1}`,
+      [...keys.map((k) => next[k]), issueId],
+    );
+    for (const field of keys) {
+      if (next[field] === issue[field]) continue;
+      await addHistory(
+        issue.task_id,
+        'van_de',
+        `Vấn đề: ${labels[field]}`,
+        issue[field],
+        next[field],
+        `Vấn đề ${issue.loai} "${clip(issue.ly_do, 40)}" - ${labels[field]}: ${clip(issue[field], 80) || '(trống)'} → ${clip(next[field], 80) || '(trống)'}`,
+      );
+    }
+    return queryOne('SELECT * FROM issues WHERE id = $1', [issueId]);
+  });
+}
+
+export async function deleteIssue(issueId) {
+  return withTransaction(async () => {
+    const issue = await queryOne('SELECT * FROM issues WHERE id = $1', [issueId]);
+    if (!issue) throw notFound('Không tìm thấy vấn đề');
+    await query('DELETE FROM issues WHERE id = $1', [issueId]);
+    await addHistory(issue.task_id, 'van_de', null, null, null, `Xóa vấn đề ${issue.loai}: ${clip(issue.ly_do, 80)}`);
+  });
+}
 
 // ===== Mẫu checklist =====
 
-export function getTemplates() {
-  return { items: db.prepare('SELECT id, ten_muc, thu_tu FROM checklist_templates ORDER BY thu_tu, id').all() };
+export async function getTemplates() {
+  return { items: await queryAll('SELECT id, ten_muc, thu_tu FROM checklist_templates ORDER BY thu_tu, id') };
 }
 
-// Thay toàn bộ mẫu checklist (không đổi task đã có)
-export const saveTemplates = db.transaction((items) => {
-  if (!Array.isArray(items) || items.length < 1 || items.length > 50) throw invalid('Mẫu checklist phải có từ 1 đến 50 mục');
-  const names = items.map((item) => requireText(item?.ten_muc, 'ten_muc', 500));
-  if (new Set(names.map((n) => n.toLowerCase())).size !== names.length) throw invalid('Tên mục checklist không được trùng nhau');
-  db.prepare('DELETE FROM checklist_templates').run();
-  const insert = db.prepare('INSERT INTO checklist_templates (ten_muc, thu_tu) VALUES (?, ?)');
-  names.forEach((name, index) => insert.run(name, index + 1));
-  return getTemplates();
-});
+export async function saveTemplates(items) {
+  return withTransaction(async () => {
+    if (!Array.isArray(items) || items.length < 1 || items.length > 50) {
+      throw invalid('Mẫu checklist phải có từ 1 đến 50 mục');
+    }
+    const names = items.map((item) => requireText(item?.ten_muc, 'ten_muc', 500));
+    if (new Set(names.map((n) => n.toLowerCase())).size !== names.length) {
+      throw invalid('Tên mục checklist không được trùng nhau');
+    }
+    await query('DELETE FROM checklist_templates');
+    for (let i = 0; i < names.length; i += 1) {
+      await query('INSERT INTO checklist_templates (ten_muc, thu_tu) VALUES ($1, $2)', [names[i], i + 1]);
+    }
+    return getTemplates();
+  });
+}
 
-// Áp dụng mẫu: GHI ĐÈ checklist của task chưa hoàn thành, giữ tick các mục trùng tên
-export const applyTemplates = db.transaction((body) => {
-  const completed = 'SELECT ten FROM task_statuses WHERE la_hoan_thanh = 1';
-  let ids;
-  let skipped = 0; // số task đã hoàn thành bị bỏ qua khi chọn đích danh
-  if (body.all === true) {
-    ids = db.prepare(`SELECT id FROM tasks WHERE xoa_luc IS NULL AND trang_thai NOT IN (${completed})`).all().map((r) => r.id);
-  } else {
-    const list = body.task_ids;
-    if (!Array.isArray(list) || list.length === 0) throw invalid('Hãy chọn tất cả hoặc ít nhất một task');
-    if (list.length > 5000) throw invalid('Tối đa 5000 task mỗi lần');
-    const unique = [...new Set(list)];
-    unique.forEach((id) => parsePositiveInt(id, 'task_ids phải là số nguyên dương'));
-    const found = db.prepare(`SELECT id, trang_thai FROM tasks WHERE xoa_luc IS NULL AND id IN (${unique.map(() => '?').join(',')})`).all(...unique);
-    if (found.length !== unique.length) throw notFound('Có task không tồn tại');
-    const doneNames = new Set(db.prepare(completed).all().map((r) => r.ten.toLowerCase()));
-    ids = found.filter((t) => !doneNames.has(t.trang_thai.toLowerCase())).map((t) => t.id);
-    skipped = unique.length - ids.length;
-  }
-  const template = db.prepare('SELECT ten_muc FROM checklist_templates ORDER BY thu_tu, id').all().map((r) => r.ten_muc);
-  const result = { tasks: ids.length, tasks_thay_doi: 0, muc_them: 0, muc_xoa: 0, tasks_bo_qua: skipped };
-  const insert = db.prepare('INSERT INTO checklist_items (task_id, ten_muc, da_xong, xong_luc) VALUES (?, ?, ?, ?)');
-  for (const id of ids) {
-    const current = db.prepare('SELECT * FROM checklist_items WHERE task_id = ? ORDER BY id').all(id);
-    if (current.length === template.length && current.every((c, i) => c.ten_muc === template[i])) continue;
-    const keep = new Map();
-    current.forEach((c) => { if (!keep.has(c.ten_muc)) keep.set(c.ten_muc, c); });
-    const added = template.filter((name) => !keep.has(name)).length;
-    const removed = current.length - template.filter((name) => keep.has(name)).length;
-    db.prepare('DELETE FROM checklist_items WHERE task_id = ?').run(id);
-    template.forEach((name) => {
-      const old = keep.get(name);
-      insert.run(id, name, old ? old.da_xong : 0, old ? old.xong_luc : null);
-    });
-    addHistory(id, 'checklist', null, null, null, `Ghi đè checklist theo mẫu (thêm ${added}, xóa ${removed} mục)`);
-    result.tasks_thay_doi += 1;
-    result.muc_them += added;
-    result.muc_xoa += removed;
-  }
-  return result;
-});
+export async function applyTemplates(body) {
+  return withTransaction(async () => {
+    const completed = 'SELECT ten FROM task_statuses WHERE la_hoan_thanh = 1';
+    let ids;
+    let skipped = 0;
+    if (body.all === true) {
+      ids = (await queryAll(`SELECT id FROM tasks WHERE xoa_luc IS NULL AND trang_thai NOT IN (${completed})`)).map((r) => r.id);
+    } else {
+      const list = body.task_ids;
+      if (!Array.isArray(list) || list.length === 0) throw invalid('Hãy chọn tất cả hoặc ít nhất một task');
+      if (list.length > 5000) throw invalid('Tối đa 5000 task mỗi lần');
+      const unique = [...new Set(list)];
+      unique.forEach((id) => parsePositiveInt(id, 'task_ids phải là số nguyên dương'));
+      const found = await queryAll('SELECT id, trang_thai FROM tasks WHERE xoa_luc IS NULL AND id = ANY($1::int[])', [unique]);
+      if (found.length !== unique.length) throw notFound('Có task không tồn tại');
+      const doneNames = new Set((await queryAll(completed)).map((r) => r.ten.toLowerCase()));
+      ids = found.filter((t) => !doneNames.has(t.trang_thai.toLowerCase())).map((t) => t.id);
+      skipped = unique.length - ids.length;
+    }
+
+    const template = (await queryAll('SELECT ten_muc FROM checklist_templates ORDER BY thu_tu, id')).map((r) => r.ten_muc);
+    const result = { tasks: ids.length, tasks_thay_doi: 0, muc_them: 0, muc_xoa: 0, tasks_bo_qua: skipped };
+    for (const id of ids) {
+      const current = await queryAll('SELECT * FROM checklist_items WHERE task_id = $1 ORDER BY id', [id]);
+      if (current.length === template.length && current.every((c, i) => c.ten_muc === template[i])) continue;
+      const keep = new Map();
+      current.forEach((c) => {
+        if (!keep.has(c.ten_muc)) keep.set(c.ten_muc, c);
+      });
+      const added = template.filter((name) => !keep.has(name)).length;
+      const removed = current.length - template.filter((name) => keep.has(name)).length;
+      await query('DELETE FROM checklist_items WHERE task_id = $1', [id]);
+      for (const name of template) {
+        const old = keep.get(name);
+        await query('INSERT INTO checklist_items (task_id, ten_muc, da_xong, xong_luc) VALUES ($1, $2, $3, $4)', [
+          id,
+          name,
+          old ? old.da_xong : 0,
+          old ? old.xong_luc : null,
+        ]);
+      }
+      await addHistory(id, 'checklist', null, null, null, `Ghi đè checklist theo mẫu (thêm ${added}, xóa ${removed} mục)`);
+      result.tasks_thay_doi += 1;
+      result.muc_them += added;
+      result.muc_xoa += removed;
+    }
+    return result;
+  });
+}
 
 // ===== Trạng thái task =====
 
-export function listStatuses() {
-  return { items: db.prepare('SELECT s.*, (SELECT COUNT(*) FROM tasks t WHERE t.trang_thai = s.ten) AS so_task FROM task_statuses s ORDER BY s.thu_tu, s.id').all() };
+export async function listStatuses() {
+  return {
+    items: await queryAll(
+      'SELECT s.*, (SELECT COUNT(*)::int FROM tasks t WHERE LOWER(t.trang_thai) = LOWER(s.ten)) AS so_task FROM task_statuses s ORDER BY s.thu_tu, s.id',
+    ),
+  };
 }
 
-// Kiểm tra cờ boolean tùy chọn
 function optionalFlag(value, field, fallback) {
   if (value === undefined) return fallback;
   if (typeof value !== 'boolean') throw invalid(`${field} phải là true hoặc false`);
   return value ? 1 : 0;
 }
 
-export function createStatus(body) {
+export async function createStatus(body) {
   const name = requireText(body.ten, 'ten', 100);
   const color = body.mau ?? 'gray';
   if (!STATUS_COLORS.includes(color)) throw invalid('mau không hợp lệ');
   const done = optionalFlag(body.la_hoan_thanh, 'la_hoan_thanh', 0);
   const need = optionalFlag(body.yeu_cau_hoan_tat, 'yeu_cau_hoan_tat', 0);
-  if (findStatus(name)) throw invalid('Trạng thái đã tồn tại');
-  const next = db.prepare('SELECT COALESCE(MAX(thu_tu), 0) + 1 AS n FROM task_statuses').get().n;
-  const result = db.prepare('INSERT INTO task_statuses (ten, mau, la_hoan_thanh, yeu_cau_hoan_tat, thu_tu) VALUES (?, ?, ?, ?, ?)').run(name, color, done, need, next);
-  return listStatuses().items.find((s) => s.id === Number(result.lastInsertRowid));
+  if (await findStatus(name)) throw invalid('Trạng thái đã tồn tại');
+  const next = (await queryOne('SELECT COALESCE(MAX(thu_tu), 0)::int + 1 AS n FROM task_statuses')).n;
+  const inserted = await queryOne(
+    'INSERT INTO task_statuses (ten, mau, la_hoan_thanh, yeu_cau_hoan_tat, thu_tu) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+    [name, color, done, need, next],
+  );
+  return (await listStatuses()).items.find((s) => s.id === inserted.id);
 }
 
-// Sửa trạng thái; đổi tên thì task và progress_log đang dùng tên cũ đổi theo
-export const updateStatus = db.transaction((id, body) => {
-  const status = db.prepare('SELECT * FROM task_statuses WHERE id = ?').get(id);
-  if (!status) throw notFound('Không tìm thấy trạng thái');
-  const next = { ...status };
-  if (body.ten !== undefined) {
-    next.ten = requireText(body.ten, 'ten', 100);
-    const clash = findStatus(next.ten);
-    if (clash && clash.id !== id) throw invalid('Trạng thái đã tồn tại');
-  }
-  if (body.mau !== undefined) {
-    if (!STATUS_COLORS.includes(body.mau)) throw invalid('mau không hợp lệ');
-    next.mau = body.mau;
-  }
-  next.la_hoan_thanh = optionalFlag(body.la_hoan_thanh, 'la_hoan_thanh', status.la_hoan_thanh);
-  next.yeu_cau_hoan_tat = optionalFlag(body.yeu_cau_hoan_tat, 'yeu_cau_hoan_tat', status.yeu_cau_hoan_tat);
-  if (next.ten !== status.ten) {
-    // Ghi nhật ký cho task bị ảnh hưởng trước khi đổi tên
-    db.prepare(`INSERT INTO task_history (task_id, loai, truong, gia_tri_cu, gia_tri_moi, mo_ta, nguoi_thay_doi)
-      SELECT id, 'tien_do', 'Trạng thái', trang_thai, ?, 'Trạng thái: ' || trang_thai || ' → ' || ?, ? FROM tasks WHERE trang_thai = ? COLLATE NOCASE`)
-      .run(next.ten, next.ten, currentActor(), status.ten);
-    db.prepare('UPDATE tasks SET trang_thai = ? WHERE trang_thai = ? COLLATE NOCASE').run(next.ten, status.ten);
-    db.prepare('UPDATE progress_log SET trang_thai = ? WHERE trang_thai = ? COLLATE NOCASE').run(next.ten, status.ten);
-  }
-  db.prepare('UPDATE task_statuses SET ten = ?, mau = ?, la_hoan_thanh = ?, yeu_cau_hoan_tat = ? WHERE id = ?')
-    .run(next.ten, next.mau, next.la_hoan_thanh, next.yeu_cau_hoan_tat, id);
-  return listStatuses().items.find((s) => s.id === id);
-});
+export async function updateStatus(id, body) {
+  return withTransaction(async () => {
+    const status = await queryOne('SELECT * FROM task_statuses WHERE id = $1', [id]);
+    if (!status) throw notFound('Không tìm thấy trạng thái');
+    const next = { ...status };
+    if (body.ten !== undefined) {
+      next.ten = requireText(body.ten, 'ten', 100);
+      const clash = await findStatus(next.ten);
+      if (clash && clash.id !== id) throw invalid('Trạng thái đã tồn tại');
+    }
+    if (body.mau !== undefined) {
+      if (!STATUS_COLORS.includes(body.mau)) throw invalid('mau không hợp lệ');
+      next.mau = body.mau;
+    }
+    next.la_hoan_thanh = optionalFlag(body.la_hoan_thanh, 'la_hoan_thanh', status.la_hoan_thanh);
+    next.yeu_cau_hoan_tat = optionalFlag(body.yeu_cau_hoan_tat, 'yeu_cau_hoan_tat', status.yeu_cau_hoan_tat);
+    if (next.ten !== status.ten) {
+      await query(
+        `INSERT INTO task_history (task_id, loai, truong, gia_tri_cu, gia_tri_moi, mo_ta, nguoi_thay_doi)
+         SELECT id, 'tien_do', 'Trạng thái', trang_thai, $1, 'Trạng thái: ' || trang_thai || ' → ' || $1, $2 FROM tasks WHERE LOWER(trang_thai) = LOWER($3)`,
+        [next.ten, currentActor(), status.ten],
+      );
+      await query('UPDATE tasks SET trang_thai = $1 WHERE LOWER(trang_thai) = LOWER($2)', [next.ten, status.ten]);
+      await query('UPDATE progress_log SET trang_thai = $1 WHERE LOWER(trang_thai) = LOWER($2)', [next.ten, status.ten]);
+    }
+    await query(
+      'UPDATE task_statuses SET ten = $1, mau = $2, la_hoan_thanh = $3, yeu_cau_hoan_tat = $4 WHERE id = $5',
+      [next.ten, next.mau, next.la_hoan_thanh, next.yeu_cau_hoan_tat, id],
+    );
+    return (await listStatuses()).items.find((s) => s.id === id);
+  });
+}
 
-// Đổi thứ tự một dòng trong bảng có cột thu_tu (hướng -1 lên, 1 xuống); trả true nếu có đổi
-function moveRow(table, id, direction, scopeSql, scopeParams) {
+async function moveRow(table, id, direction, scopeSql, scopeParams) {
   if (direction !== -1 && direction !== 1) throw invalid('huong phải là -1 hoặc 1');
-  const rows = db.prepare(`SELECT id FROM ${table} ${scopeSql} ORDER BY thu_tu, id`).all(...scopeParams);
+  const rows = await queryAll(`SELECT id FROM ${table} ${scopeSql} ORDER BY thu_tu, id`, scopeParams);
   const index = rows.findIndex((r) => r.id === id);
   if (index === -1) throw notFound('Không tìm thấy mục cần di chuyển');
   const target = index + direction;
   if (target < 0 || target >= rows.length) return;
   [rows[index], rows[target]] = [rows[target], rows[index]];
-  const update = db.prepare(`UPDATE ${table} SET thu_tu = ? WHERE id = ?`);
-  rows.forEach((row, i) => update.run(i + 1, row.id));
+  for (let i = 0; i < rows.length; i += 1) {
+    await query(`UPDATE ${table} SET thu_tu = $1 WHERE id = $2`, [i + 1, rows[i].id]);
+  }
 }
 
-export const moveStatus = db.transaction((id, direction) => {
-  moveRow('task_statuses', id, direction, '', []);
-  return listStatuses();
-});
+export async function moveStatus(id, direction) {
+  return withTransaction(async () => {
+    await moveRow('task_statuses', id, direction, '', []);
+    return listStatuses();
+  });
+}
 
-export function deleteStatus(id) {
-  const status = listStatuses().items.find((s) => s.id === id);
+export async function deleteStatus(id) {
+  const status = (await listStatuses()).items.find((s) => s.id === id);
   if (!status) throw notFound('Không tìm thấy trạng thái');
   if (status.so_task > 0) throw invalid(`Không thể xóa: còn ${status.so_task} task đang dùng trạng thái này`);
-  if (db.prepare('SELECT COUNT(*) AS n FROM task_statuses').get().n <= 1) throw invalid('Không thể xóa trạng thái cuối cùng');
-  db.prepare('DELETE FROM task_statuses WHERE id = ?').run(id);
+  if ((await queryOne('SELECT COUNT(*)::int AS n FROM task_statuses')).n <= 1) {
+    throw invalid('Không thể xóa trạng thái cuối cùng');
+  }
+  await query('DELETE FROM task_statuses WHERE id = $1', [id]);
 }
 
 // ===== Danh mục dữ liệu (Dev…) =====
 
-// Số task đang dùng một mục dữ liệu
-function countItemUsage(group, name) {
+async function countItemUsage(group, name) {
   if (!group.taskColumn) return 0;
-  return db.prepare(`SELECT COUNT(*) AS n FROM tasks WHERE ${group.taskColumn} = ? COLLATE NOCASE`).get(name).n;
+  return (await queryOne(`SELECT COUNT(*)::int AS n FROM tasks WHERE LOWER(${group.taskColumn}) = LOWER($1)`, [name])).n;
 }
 
-export function listDataGroups() {
-  return {
-    groups: DATA_GROUPS.map((group) => ({
-      key: group.key,
-      label: group.label,
-      items: db.prepare('SELECT id, nhom, ten, thu_tu FROM data_items WHERE nhom = ? ORDER BY thu_tu, id').all(group.key)
-        .map((item) => ({ ...item, so_task: countItemUsage(group, item.ten) })),
-    })),
-  };
+export async function listDataGroups() {
+  const groups = [];
+  for (const group of DATA_GROUPS) {
+    const rawItems = await queryAll(
+      'SELECT id, nhom, ten, thu_tu FROM data_items WHERE nhom = $1 ORDER BY thu_tu, id',
+      [group.key],
+    );
+    const items = [];
+    for (const item of rawItems) {
+      items.push({ ...item, so_task: await countItemUsage(group, item.ten) });
+    }
+    groups.push({ key: group.key, label: group.label, items });
+  }
+  return { groups };
 }
 
-// Tìm nhóm dữ liệu hợp lệ
 function requireGroup(key) {
   const group = DATA_GROUPS.find((g) => g.key === key);
   if (!group) throw invalid('nhom không hợp lệ');
   return group;
 }
 
-export function createDataItem(body) {
+export async function createDataItem(body) {
   const group = requireGroup(body.nhom);
   const name = requireText(body.ten, 'ten', 200);
-  if (db.prepare('SELECT 1 FROM data_items WHERE nhom = ? AND ten = ? COLLATE NOCASE').get(group.key, name)) throw invalid('Tên đã tồn tại trong nhóm');
-  const next = db.prepare('SELECT COALESCE(MAX(thu_tu), 0) + 1 AS n FROM data_items WHERE nhom = ?').get(group.key).n;
-  const result = db.prepare('INSERT INTO data_items (nhom, ten, thu_tu) VALUES (?, ?, ?)').run(group.key, name, next);
-  return db.prepare('SELECT id, nhom, ten, thu_tu FROM data_items WHERE id = ?').get(Number(result.lastInsertRowid));
+  if (await queryOne('SELECT 1 FROM data_items WHERE nhom = $1 AND LOWER(ten) = LOWER($2)', [group.key, name])) {
+    throw invalid('Tên đã tồn tại trong nhóm');
+  }
+  const next = (await queryOne('SELECT COALESCE(MAX(thu_tu), 0)::int + 1 AS n FROM data_items WHERE nhom = $1', [group.key])).n;
+  return queryOne('INSERT INTO data_items (nhom, ten, thu_tu) VALUES ($1, $2, $3) RETURNING id, nhom, ten, thu_tu', [
+    group.key,
+    name,
+    next,
+  ]);
 }
 
-// Thêm nhiều mục một lúc, bỏ qua tên đã có
-export const createDataItemsBulk = db.transaction((body) => {
-  const group = requireGroup(body.nhom);
-  if (!Array.isArray(body.ten_list) || body.ten_list.length < 1 || body.ten_list.length > 500) throw invalid('ten_list phải có từ 1 đến 500 tên');
-  let added = 0;
-  let skipped = 0;
-  for (const raw of body.ten_list) {
-    const name = requireText(raw, 'ten', 200);
-    if (db.prepare('SELECT 1 FROM data_items WHERE nhom = ? AND ten = ? COLLATE NOCASE').get(group.key, name)) { skipped += 1; continue; }
-    const next = db.prepare('SELECT COALESCE(MAX(thu_tu), 0) + 1 AS n FROM data_items WHERE nhom = ?').get(group.key).n;
-    db.prepare('INSERT INTO data_items (nhom, ten, thu_tu) VALUES (?, ?, ?)').run(group.key, name, next);
-    added += 1;
-  }
-  return { added, skipped };
-});
+export async function createDataItemsBulk(body) {
+  return withTransaction(async () => {
+    const group = requireGroup(body.nhom);
+    if (!Array.isArray(body.ten_list) || body.ten_list.length < 1 || body.ten_list.length > 500) {
+      throw invalid('ten_list phải có từ 1 đến 500 tên');
+    }
+    let added = 0;
+    let skipped = 0;
+    for (const raw of body.ten_list) {
+      const name = requireText(raw, 'ten', 200);
+      if (await queryOne('SELECT 1 FROM data_items WHERE nhom = $1 AND LOWER(ten) = LOWER($2)', [group.key, name])) {
+        skipped += 1;
+        continue;
+      }
+      const next = (await queryOne('SELECT COALESCE(MAX(thu_tu), 0)::int + 1 AS n FROM data_items WHERE nhom = $1', [group.key])).n;
+      await query('INSERT INTO data_items (nhom, ten, thu_tu) VALUES ($1, $2, $3)', [group.key, name, next]);
+      added += 1;
+    }
+    return { added, skipped };
+  });
+}
 
-// Đổi tên mục; task đang dùng tên cũ đổi theo và ghi nhật ký
-export const updateDataItem = db.transaction((id, body) => {
-  const item = db.prepare('SELECT * FROM data_items WHERE id = ?').get(id);
-  if (!item) throw notFound('Không tìm thấy mục dữ liệu');
-  const group = requireGroup(item.nhom);
-  const name = requireText(body.ten, 'ten', 200);
-  const clash = db.prepare('SELECT id FROM data_items WHERE nhom = ? AND ten = ? COLLATE NOCASE').get(item.nhom, name);
-  if (clash && clash.id !== id) throw invalid('Tên đã tồn tại trong nhóm');
-  if (group.taskColumn && name !== item.ten) {
-    const label = FIELD_LABELS[group.taskColumn][0];
-    db.prepare(`INSERT INTO task_history (task_id, loai, truong, gia_tri_cu, gia_tri_moi, mo_ta, nguoi_thay_doi)
-      SELECT id, 'task', ?, ?, ?, ? || ': ' || ? || ' → ' || ?, ? FROM tasks WHERE ${group.taskColumn} = ? COLLATE NOCASE`)
-      .run(label, item.ten, name, label, item.ten, name, currentActor(), item.ten);
-    db.prepare(`UPDATE tasks SET ${group.taskColumn} = ? WHERE ${group.taskColumn} = ? COLLATE NOCASE`).run(name, item.ten);
-  }
-  db.prepare('UPDATE data_items SET ten = ? WHERE id = ?').run(name, id);
-  return db.prepare('SELECT id, nhom, ten, thu_tu FROM data_items WHERE id = ?').get(id);
-});
+export async function updateDataItem(id, body) {
+  return withTransaction(async () => {
+    const item = await queryOne('SELECT * FROM data_items WHERE id = $1', [id]);
+    if (!item) throw notFound('Không tìm thấy mục dữ liệu');
+    const group = requireGroup(item.nhom);
+    const name = requireText(body.ten, 'ten', 200);
+    const clash = await queryOne('SELECT id FROM data_items WHERE nhom = $1 AND LOWER(ten) = LOWER($2)', [item.nhom, name]);
+    if (clash && clash.id !== id) throw invalid('Tên đã tồn tại trong nhóm');
+    if (group.taskColumn && name !== item.ten) {
+      const label = FIELD_LABELS[group.taskColumn][0];
+      await query(
+        `INSERT INTO task_history (task_id, loai, truong, gia_tri_cu, gia_tri_moi, mo_ta, nguoi_thay_doi)
+         SELECT id, 'task', $1, $2, $3, $1 || ': ' || $2 || ' → ' || $3, $4 FROM tasks WHERE LOWER(${group.taskColumn}) = LOWER($5)`,
+        [label, item.ten, name, currentActor(), item.ten],
+      );
+      await query(`UPDATE tasks SET ${group.taskColumn} = $1 WHERE LOWER(${group.taskColumn}) = LOWER($2)`, [name, item.ten]);
+    }
+    await query('UPDATE data_items SET ten = $1 WHERE id = $2', [name, id]);
+    return queryOne('SELECT id, nhom, ten, thu_tu FROM data_items WHERE id = $1', [id]);
+  });
+}
 
-export const moveDataItem = db.transaction((id, direction) => {
-  const item = db.prepare('SELECT nhom FROM data_items WHERE id = ?').get(id);
-  if (!item) throw notFound('Không tìm thấy mục dữ liệu');
-  moveRow('data_items', id, direction, 'WHERE nhom = ?', [item.nhom]);
-  return listDataGroups();
-});
+export async function moveDataItem(id, direction) {
+  return withTransaction(async () => {
+    const item = await queryOne('SELECT nhom FROM data_items WHERE id = $1', [id]);
+    if (!item) throw notFound('Không tìm thấy mục dữ liệu');
+    await moveRow('data_items', id, direction, 'WHERE nhom = $1', [item.nhom]);
+    return listDataGroups();
+  });
+}
 
-export function deleteDataItem(id) {
-  const item = db.prepare('SELECT * FROM data_items WHERE id = ?').get(id);
+export async function deleteDataItem(id) {
+  const item = await queryOne('SELECT * FROM data_items WHERE id = $1', [id]);
   if (!item) throw notFound('Không tìm thấy mục dữ liệu');
-  const used = countItemUsage(requireGroup(item.nhom), item.ten);
+  const used = await countItemUsage(requireGroup(item.nhom), item.ten);
   if (used > 0) throw invalid(`Không thể xóa: còn ${used} task đang dùng mục này`);
-  db.prepare('DELETE FROM data_items WHERE id = ?').run(id);
+  await query('DELETE FROM data_items WHERE id = $1', [id]);
 }
 
-// ===== Cập nhật tiến độ hàng loạt (EOD) =====
+// ===== EOD =====
 
-export const saveEod = db.transaction((items) => {
-  if (!Array.isArray(items) || items.length === 0) throw invalid('items phải là mảng không rỗng');
-  const seen = new Set();
-  for (const item of items) {
-    parsePositiveInt(item?.task_id, 'task_id phải là số nguyên dương');
-    if (seen.has(item.task_id)) throw invalid('task_id bị lặp');
-    seen.add(item.task_id);
-  }
-  for (const item of items) {
-    const task = db.prepare('SELECT * FROM tasks WHERE id = ? AND xoa_luc IS NULL').get(item.task_id);
-    if (!task) throw notFound('Không tìm thấy task');
-    const prefix = `Task ${task.ma_task}: `;
-    if (!Number.isInteger(item.tien_do) || item.tien_do < 0 || item.tien_do > 100) throw invalid(`${prefix}tien_do phải là số nguyên từ 0 đến 100`);
-    const status = findStatus(item.trang_thai);
-    if (!status) throw invalid(`${prefix}trang_thai không hợp lệ`);
-    // ghi_chu không gửi (undefined) thì giữ nguyên ghi chú hiện tại
-    const note = item.ghi_chu === undefined ? task.ghi_chu : normalizeNote(item.ghi_chu);
-    // Luật 100% chỉ kiểm tra khi tiến độ/trạng thái bị đổi (task cũ đã ở 100% mà chưa CLOSED vẫn "Không đổi" được)
-    if (item.tien_do !== task.tien_do || status.ten.toLowerCase() !== task.trang_thai.toLowerCase()) assertFullProgressOnlyWhenClosed(status, item.tien_do, prefix);
-    assertCompletionRule(task.id, status, item.tien_do, prefix);
-
-    const next = { tien_do: item.tien_do, trang_thai: status.ten, ghi_chu: note };
-    const changed = Object.keys(next).filter((field) => !sameValue(next[field], task[field]));
-    db.prepare("UPDATE tasks SET tien_do = ?, trang_thai = ?, ghi_chu = ?, cap_nhat_luc = datetime('now','localtime') WHERE id = ?")
-      .run(next.tien_do, next.trang_thai, next.ghi_chu, task.id);
-    upsertProgressToday(task.id, next.tien_do, next.trang_thai, note);
-    for (const field of changed) {
-      const [label, type] = FIELD_LABELS[field];
-      const oldText = formatHistoryValue(field, task[field]);
-      const newText = formatHistoryValue(field, next[field]);
-      addHistory(task.id, type, label, oldText, newText, `${label}: ${oldText} → ${newText}`);
+export async function saveEod(items) {
+  return withTransaction(async () => {
+    if (!Array.isArray(items) || items.length === 0) throw invalid('items phải là mảng không rỗng');
+    const seen = new Set();
+    for (const item of items) {
+      parsePositiveInt(item?.task_id, 'task_id phải là số nguyên dương');
+      if (seen.has(item.task_id)) throw invalid('task_id bị lặp');
+      seen.add(item.task_id);
     }
-    if (changed.length === 0) {
-      addHistory(task.id, 'tien_do', null, null, null, `Xác nhận không đổi (tiến độ ${task.tien_do}%, trạng thái ${task.trang_thai})`);
+    for (const item of items) {
+      const task = await queryOne('SELECT * FROM tasks WHERE id = $1 AND xoa_luc IS NULL', [item.task_id]);
+      if (!task) throw notFound('Không tìm thấy task');
+      const prefix = `Task ${task.ma_task}: `;
+      if (!Number.isInteger(item.tien_do) || item.tien_do < 0 || item.tien_do > 100) {
+        throw invalid(`${prefix}tien_do phải là số nguyên từ 0 đến 100`);
+      }
+      const status = await findStatus(item.trang_thai);
+      if (!status) throw invalid(`${prefix}trang_thai không hợp lệ`);
+      const note = item.ghi_chu === undefined ? task.ghi_chu : normalizeNote(item.ghi_chu);
+      if (item.tien_do !== task.tien_do || status.ten.toLowerCase() !== task.trang_thai.toLowerCase()) {
+        await assertFullProgressOnlyWhenClosed(status, item.tien_do, prefix);
+      }
+      await assertCompletionRule(task.id, status, item.tien_do, prefix);
+
+      const next = { tien_do: item.tien_do, trang_thai: status.ten, ghi_chu: note };
+      const changed = Object.keys(next).filter((field) => !sameValue(next[field], task[field]));
+      await query(
+        "UPDATE tasks SET tien_do = $1, trang_thai = $2, ghi_chu = $3, cap_nhat_luc = to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS') WHERE id = $4",
+        [next.tien_do, next.trang_thai, next.ghi_chu, task.id],
+      );
+      await upsertProgressToday(task.id, next.tien_do, next.trang_thai, note);
+      for (const field of changed) {
+        const [label, type] = FIELD_LABELS[field];
+        const oldText = formatHistoryValue(field, task[field]);
+        const newText = formatHistoryValue(field, next[field]);
+        await addHistory(task.id, type, label, oldText, newText, `${label}: ${oldText} → ${newText}`);
+      }
+      if (changed.length === 0) {
+        await addHistory(
+          task.id,
+          'tien_do',
+          null,
+          null,
+          null,
+          `Xác nhận không đổi (tiến độ ${task.tien_do}%, trạng thái ${task.trang_thai})`,
+        );
+      }
     }
-  }
-  return { saved: items.length };
-});
+    return { saved: items.length };
+  });
+}
 
-// ===== Xuất CSV =====
-
-// Toàn bộ task (mọi trạng thái) để xuất CSV; ownerId undefined = tất cả
-export function listTasksForExport(ownerId) {
-  const where = ownerId === undefined ? 'WHERE t.xoa_luc IS NULL' : 'WHERE t.xoa_luc IS NULL AND t.nguoi_tao_id = ?';
+export async function listTasksForExport(ownerId) {
+  const where = ownerId === undefined ? 'WHERE t.xoa_luc IS NULL' : 'WHERE t.xoa_luc IS NULL AND t.nguoi_tao_id = $1';
   const params = ownerId === undefined ? [] : [ownerId];
-  return db.prepare(`${TASK_SELECT} ${where} ORDER BY t.id`).all(...params);
+  return queryAll(`${TASK_SELECT} ${where} ORDER BY t.id`, params);
 }

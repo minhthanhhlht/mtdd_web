@@ -1,4 +1,4 @@
-// Máy chủ Express: API tài khoản, Drive, Task, Chấm công & phục vụ giao diện đã build (frontend/dist) trên cùng một cổng.
+// Máy chủ Express: API tài khoản, Drive, Task, Chấm công, WiFi & phục vụ frontend/dist trên cổng 608 (PostgreSQL).
 import './loadEnv.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,14 +14,17 @@ import {
   usersRouter,
 } from './auth.js';
 import { apiKeysRouter, attendanceRouter, externalRouter } from './attendance.js';
+import { initDb, queryOne } from './db.js';
 import { driveRouter } from './drive.js';
 import { seedDevIfEmpty } from './seed.js';
-import { actorStorage } from './taskStore.js';
+import { actorStorage, ensureTaskDefaults } from './taskStore.js';
 import { tasksRouter } from './tasksRouter.js';
 import { wifiRouter } from './wifi/wifiRouter.js';
 
-ensureDefaultAdmin();
-seedDevIfEmpty();
+await initDb();
+await ensureDefaultAdmin();
+await ensureTaskDefaults();
+await seedDevIfEmpty();
 
 const PORT = Number(process.env.PORT) || 608;
 const HOST = '0.0.0.0';
@@ -35,8 +38,13 @@ if (process.env.TRUST_PROXY) {
 }
 app.use(express.json({ limit: '12mb' }));
 
-app.get('/api/health', (_req, res) => {
-  res.json({ ok: true });
+app.get('/api/health', async (_req, res) => {
+  try {
+    await queryOne('SELECT 1 AS ok');
+    res.json({ ok: true, db: 'postgresql' });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
 });
 
 app.use('/api/auth', authRouter);
@@ -52,10 +60,8 @@ app.use('/api/api-keys', apiKeysRouter);
 app.use('/api/wifi', wifiRouter);
 app.use('/api', tasksRouter);
 
-// API không khớp
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Không tìm thấy API' }));
 
-// Phục vụ giao diện đã build (Web/frontend/dist)
 if (fs.existsSync(DIST_DIR)) {
   app.use(express.static(DIST_DIR));
   app.use((_req, res) => res.sendFile(path.join(DIST_DIR, 'index.html')));
@@ -77,5 +83,5 @@ app.use((err, _req, res, next) => {
 });
 
 app.listen(PORT, HOST, () => {
-  console.log(`MTDD Server dang chay tai http://127.0.0.1:${PORT}`);
+  console.log(`MTDD Server (PostgreSQL) dang chay tai http://127.0.0.1:${PORT}`);
 });

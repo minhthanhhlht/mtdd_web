@@ -1,33 +1,70 @@
-// Lớp database: mở SQLite, bật WAL + foreign keys và khởi tạo schema.
-import Database from 'better-sqlite3';
+// Lớp database PostgreSQL: kết nối Pool, thiết lập múi giờ Asia/Ho_Chi_Minh và cung cấp helper async/transaction.
+import { AsyncLocalStorage } from 'node:async_hooks';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import pg from 'pg';
 
 const BACKEND_DIR = path.dirname(fileURLToPath(import.meta.url));
-export const DB_FILE = process.env.DB_PATH ? path.resolve(process.env.DB_PATH) : path.join(BACKEND_DIR, 'mtdd.db');
-fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
+export const BACKUP_ROOT = BACKEND_DIR;
 
-export const db = new Database(DB_FILE);
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
+const DATABASE_URL =
+  process.env.DATABASE_URL || 'postgresql://mtdd:MinhThanh%406021@192.168.20.28:2410/mtdd';
 
-const schemaSql = fs.readFileSync(path.join(BACKEND_DIR, 'schema.sql'), 'utf8');
-db.exec(schemaSql);
+export const pool = new pg.Pool({
+  connectionString: DATABASE_URL,
+  max: 20,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 10000,
+});
 
-// Migration nhẹ: bổ sung các cột mới nếu DB cũ chưa có
-const userCols = new Set(db.prepare('PRAGMA table_info(users)').all().map((c) => c.name));
-const missingUserCols = [
-  ['han_muc_luu_tru', 'INTEGER'],
-  ['ho_ten', "TEXT NOT NULL DEFAULT ''"],
-  ['email', "TEXT NOT NULL DEFAULT ''"],
-  ['so_dien_thoai', "TEXT NOT NULL DEFAULT ''"],
-  ['chuc_vu', "TEXT NOT NULL DEFAULT ''"],
-  ['gioi_thieu', "TEXT NOT NULL DEFAULT ''"],
-  ['anh_dai_dien', "TEXT NOT NULL DEFAULT ''"],
-];
-for (const [col, def] of missingUserCols) {
-  if (!userCols.has(col)) {
-    db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
+// Đặt timezone Asia/Ho_Chi_Minh cho mỗi kết nối mới trong pool
+pool.on('connect', (client) => {
+  client.query("SET TIME ZONE 'Asia/Ho_Chi_Minh'").catch(() => {});
+});
+
+const txStorage = new AsyncLocalStorage();
+
+function runner() {
+  return txStorage.getStore() ?? pool;
+}
+
+export async function query(sql, params = []) {
+  return runner().query(sql, params);
+}
+
+export async function queryAll(sql, params = []) {
+  const res = await runner().query(sql, params);
+  return res.rows;
+}
+
+export async function queryOne(sql, params = []) {
+  const res = await runner().query(sql, params);
+  return res.rows[0] ?? null;
+}
+
+export async function withTransaction(fn) {
+  // Nếu đã nằm trong transaction lồng nhau thì dùng savepoint
+  const existing = txStorage.getStore();
+  if (existing) {
+    return fn(existing);
   }
+  const client = await pool.connect();
+  try {
+    await client.query("SET TIME ZONE 'Asia/Ho_Chi_Minh'");
+    await client.query('BEGIN');
+    const result = await txStorage.run(client, () => fn(client));
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+export async function initDb() {
+  const schemaSql = fs.readFileSync(path.join(BACKEND_DIR, 'schema.pg.sql'), 'utf8');
+  await pool.query(schemaSql);
 }

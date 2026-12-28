@@ -577,3 +577,15 @@ npm run preview  # Xem trước bản production đã build
 2. **Kiểm tra & Đẩy GitHub:**
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Commit & push lên `origin/main`.
+
+
+### Phiên 46 — 2026-12-28 (14:52)
+**Mục tiêu:** Căn đều 100% kích thước các ô ngày (có dữ liệu và ô trống) trên lịch Chấm công.
+
+1. **Chỉnh sửa `Web/frontend/src/components/ui/Tooltip.tsx` & `Web/frontend/src/task/components/AttendanceCalendar.tsx`:**
+   - Thêm prop `className` cho `Tooltip` để wrapper `DayCell` kéo giãn hết `w-full h-full` của ô Grid.
+   - Tách hàng tiêu đề thứ riêng và áp dụng `md:auto-rows-fr` + `h-full` cho toàn bộ các ô ngày, giúp mọi ô có chiều cao và chiều rộng bằng nhau hoàn toàn.
+2. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Kiểm tra thực tế bằng Playwright trên tài khoản `admin`: 35/35 ô lịch đều nhau (`148px × 171px`).
+   - Commit & push lên `origin/main`.

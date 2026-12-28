@@ -127,7 +127,7 @@ function DayCell({
 }) {
   const tone = TONES[toneOf(entry)];
   return (
-    <Tooltip content={<DayTooltip entry={entry} title={title} />}>
+    <Tooltip content={<DayTooltip entry={entry} title={title} />} className="flex w-full h-full">
       <div
         tabIndex={onSelect ? 0 : undefined}
         role={onSelect ? 'button' : undefined}
@@ -144,7 +144,7 @@ function DayCell({
             : undefined
         }
         className={cn(
-          'flex min-h-[96px] flex-col overflow-hidden rounded-lg border border-border outline-none transition-shadow',
+          'flex w-full h-full min-h-[104px] flex-col overflow-hidden rounded-lg border border-border outline-none transition-shadow',
           onSelect ? 'cursor-pointer' : 'cursor-default',
           (isToday || selected) && 'ring-2 ring-primary',
         )}
@@ -264,87 +264,91 @@ export default function AttendanceCalendar({
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-7 gap-1.5 md:gap-2">
-          {WEEKDAYS.map((name) => (
-            <div key={name} className="py-1 text-center text-[10px] md:text-xs font-semibold text-fg-muted">
-              {name}
-            </div>
-          ))}
-          {Array.from({ length: cellCount }, (_, index) => {
-            const day = index - offset + 1;
-            if (day < 1 || day > daysInMonth) {
-              return (
-                <div
-                  key={`empty-${index}`}
-                  className="min-h-[56px] md:min-h-[96px] rounded-lg border border-border bg-surface-2/40 opacity-45"
-                />
-              );
-            }
-            const key = `${month}-${pad2(day)}`;
-            const entry = byDay.get(key);
-            const weekday = WEEKDAYS[index % 7];
-            const title = `${weekday}, ${pad2(day)}/${pad2(mon)}/${year}`;
-            const isToday = key === todayKey;
-            const isSelected = selectedDay === key;
-
-            if (!entry) {
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => {
-                    onSelectDay?.(key);
-                    setTooltipDay(null);
-                  }}
-                  className={cn(
-                    'min-h-[56px] md:min-h-[96px] rounded-lg border border-border bg-surface-2/50 px-2 py-1 text-left text-xs text-fg-muted tabular-nums hover:bg-surface-2 cursor-pointer',
-                    (isToday || isSelected) && 'ring-2 ring-primary',
-                  )}
-                >
-                  {pad2(day)}
-                </button>
-              );
-            }
-
-            const tone = TONES[toneOf(entry)];
-            return (
-              <div key={key} className="min-w-0">
-                <div className="hidden md:block">
-                  <DayCell
-                    entry={entry}
-                    day={day}
-                    monthNum={mon}
-                    isToday={isToday}
-                    title={title}
-                    selected={isSelected}
-                    onSelect={() => onSelectDay?.(key)}
-                  />
-                </div>
-                <div className="md:hidden">
-                  <Tooltip content={<DayTooltip entry={entry} title={title} />}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSelectDay?.(key);
-                        setTooltipDay(tooltipDay === key ? null : key);
-                      }}
-                      className={cn(
-                        'flex min-h-[56px] w-full flex-col overflow-hidden rounded-md border border-border p-0 cursor-pointer',
-                        (isToday || isSelected) && 'ring-2 ring-primary',
-                      )}
-                    >
-                      <span className={cn('px-1 py-0.5 text-center text-[11px] font-semibold tabular-nums', tone.head)}>
-                        {pad2(day)}
-                      </span>
-                      <span className={cn('flex flex-1 items-center justify-center px-0.5 text-[11px] font-medium tabular-nums', tone.body)}>
-                        {entry.nghi === 'ca_ngay' && entry.so_lan_vao === 0 ? 'Nghỉ' : shortMinutes(entry.tong_phut)}
-                      </span>
-                    </button>
-                  </Tooltip>
-                </div>
+        <div className="space-y-1.5">
+          <div className="grid grid-cols-7 gap-1.5 md:gap-2">
+            {WEEKDAYS.map((name) => (
+              <div key={name} className="py-1 text-center text-[10px] md:text-xs font-semibold text-fg-muted">
+                {name}
               </div>
-            );
-          })}
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-1.5 md:gap-2 md:auto-rows-fr">
+            {Array.from({ length: cellCount }, (_, index) => {
+              const day = index - offset + 1;
+              if (day < 1 || day > daysInMonth) {
+                return (
+                  <div
+                    key={`empty-${index}`}
+                    className="h-full min-h-[56px] md:min-h-[104px] rounded-lg border border-border bg-surface-2/40 opacity-45"
+                  />
+                );
+              }
+              const key = `${month}-${pad2(day)}`;
+              const entry = byDay.get(key);
+              const weekday = WEEKDAYS[index % 7];
+              const title = `${weekday}, ${pad2(day)}/${pad2(mon)}/${year}`;
+              const isToday = key === todayKey;
+              const isSelected = selectedDay === key;
+
+              if (!entry) {
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      onSelectDay?.(key);
+                      setTooltipDay(null);
+                    }}
+                    className={cn(
+                      'h-full w-full min-h-[56px] md:min-h-[104px] flex flex-col items-start rounded-lg border border-border bg-surface-2/50 px-2 py-1 text-left text-xs text-fg-muted tabular-nums hover:bg-surface-2 cursor-pointer',
+                      (isToday || isSelected) && 'ring-2 ring-primary',
+                    )}
+                  >
+                    {pad2(day)}
+                  </button>
+                );
+              }
+
+              const tone = TONES[toneOf(entry)];
+              return (
+                <div key={key} className="min-w-0 h-full">
+                  <div className="hidden md:block h-full">
+                    <DayCell
+                      entry={entry}
+                      day={day}
+                      monthNum={mon}
+                      isToday={isToday}
+                      title={title}
+                      selected={isSelected}
+                      onSelect={() => onSelectDay?.(key)}
+                    />
+                  </div>
+                  <div className="md:hidden h-full">
+                    <Tooltip content={<DayTooltip entry={entry} title={title} />} className="flex w-full h-full">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelectDay?.(key);
+                          setTooltipDay(tooltipDay === key ? null : key);
+                        }}
+                        className={cn(
+                          'flex min-h-[56px] h-full w-full flex-col overflow-hidden rounded-md border border-border p-0 cursor-pointer',
+                          (isToday || isSelected) && 'ring-2 ring-primary',
+                        )}
+                      >
+                        <span className={cn('px-1 py-0.5 text-center text-[11px] font-semibold tabular-nums', tone.head)}>
+                          {pad2(day)}
+                        </span>
+                        <span className={cn('flex flex-1 items-center justify-center px-0.5 text-[11px] font-medium tabular-nums', tone.body)}>
+                          {entry.nghi === 'ca_ngay' && entry.so_lan_vao === 0 ? 'Nghỉ' : shortMinutes(entry.tong_phut)}
+                        </span>
+                      </button>
+                    </Tooltip>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {selectedInMonth && (

@@ -6,6 +6,7 @@ export interface TooltipProps {
   content: React.ReactNode;
   side?: "top" | "bottom" | "left" | "right";
   delayMs?: number;
+  className?: string;
   children: React.ReactElement<React.HTMLAttributes<HTMLElement>>;
 }
 
@@ -13,6 +14,7 @@ export function Tooltip({
   content,
   side = "top",
   delayMs = 250,
+  className,
   children,
 }: TooltipProps) {
   const [visible, setVisible] = React.useState(false);
@@ -74,7 +76,7 @@ export function Tooltip({
         onFocus={show}
         onBlur={hide}
         aria-describedby={visible ? tooltipId : undefined}
-        className="inline-flex"
+        className={cn("inline-flex", className)}
       >
         {children}
       </span>

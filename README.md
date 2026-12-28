@@ -475,3 +475,12 @@ npm run preview  # Xem trước bản production đã build
 2. **Kiểm tra & Đẩy GitHub:**
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Commit & push lên `origin/main`.
+
+### Phiên 37 — 2026-12-28 (13:30)
+**Mục tiêu:** Đổi màu nền mục đang chọn ở sidebar sang màu xanh dương (`bg-primary text-primary-fg`).
+
+1. **Chỉnh sửa `Web/frontend/src/components/ui/AppShell.tsx` & `Web/frontend/src/App.tsx`:**
+   - Thay `bg-primary-soft text-primary-soft-fg` bằng `bg-primary text-primary-fg shadow-sm` cho mục đang active ở menu chính và nút `Cài đặt` ở footer sidebar.
+2. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Commit & push lên `origin/main`.

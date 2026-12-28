@@ -117,7 +117,7 @@ export default function App() {
             aria-current={activeId === 'settings' ? 'page' : undefined}
             className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
               activeId === 'settings'
-                ? 'bg-primary-soft text-primary-soft-fg'
+                ? 'bg-primary text-primary-fg shadow-sm'
                 : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
             }`}
           >

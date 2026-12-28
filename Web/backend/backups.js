@@ -1,33 +1,17 @@
-// Sao lưu dữ liệu PostgreSQL: xuất toàn bộ bảng thành file JSON, tự động theo lịch & đẩy lên Google Drive.
+// Sao lưu dữ liệu PostgreSQL: xuất chuẩn pg_dump (.dump), tự động theo lịch & đẩy lên Google Drive.
+import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { BACKUP_ROOT, query, queryAll, queryOne } from './db.js';
+import { promisify } from 'node:util';
+import { BACKUP_ROOT, query, queryOne } from './db.js';
 import { ensureDriveFolder, escapeQuery, getDriveClient, getRootFolderId } from './drive.js';
 
-export const BACKUP_DIR = path.join(BACKUP_ROOT, 'backups');
-const BACKUP_NAME = /^mtdd_\d{4}-\d{2}-\d{2}(?:_\d{4})?\.json$/;
-const CONFIG_KEY = 'db_backup';
+const execFileAsync = promisify(execFile);
 
-const BACKUP_TABLES = [
-  { name: 'users', orderBy: 'id' },
-  { name: 'task_statuses', orderBy: 'id' },
-  { name: 'checklist_templates', orderBy: 'id' },
-  { name: 'data_items', orderBy: 'id' },
-  { name: 'tasks', orderBy: 'id' },
-  { name: 'checklist_items', orderBy: 'id' },
-  { name: 'issues', orderBy: 'id' },
-  { name: 'progress_log', orderBy: 'id' },
-  { name: 'task_history', orderBy: 'id' },
-  { name: 'cham_cong', orderBy: 'id' },
-  { name: 'ngay_nghi', orderBy: 'id' },
-  { name: 'api_keys', orderBy: 'id' },
-  { name: 'ip_partitions', orderBy: 'id' },
-  { name: 'ip_records', orderBy: 'id' },
-  { name: 'wifi_settings', orderBy: 'key' },
-  { name: 'wifi_ipam', orderBy: 'sort_order, id' },
-  { name: 'app_settings', orderBy: 'key' },
-];
+export const BACKUP_DIR = path.join(BACKUP_ROOT, 'backups');
+const BACKUP_NAME = /^mtdd_\d{4}-\d{2}-\d{2}(?:_\d{4}|_\d{2}-\d{2}-\d{2})?\.(?:dump|json)$/;
+const CONFIG_KEY = 'db_backup';
 
 const DEFAULT_CONFIG = {
   enabled: false,
@@ -60,14 +44,17 @@ function vnNowParts() {
   const vn = new Date(Date.now() + 7 * 3600000);
   const pad2 = (n) => String(n).padStart(2, '0');
   const dateStr = `${vn.getUTCFullYear()}-${pad2(vn.getUTCMonth() + 1)}-${pad2(vn.getUTCDate())}`;
-  const timeStr = `${pad2(vn.getUTCHours())}:${pad2(vn.getUTCMinutes())}`;
-  const stamp = `${dateStr}_${pad2(vn.getUTCHours())}${pad2(vn.getUTCMinutes())}`;
+  const hh = pad2(vn.getUTCHours());
+  const mm = pad2(vn.getUTCMinutes());
+  const ss = pad2(vn.getUTCSeconds());
+  const timeStr = `${hh}:${mm}`;
+  const stamp = `${dateStr}_${hh}-${mm}-${ss}`;
   return {
     dateStr,
     timeStr,
     stamp,
     dayOfWeek: vn.getUTCDay(),
-    fullText: `${dateStr} ${timeStr}:${pad2(vn.getUTCSeconds())}`,
+    fullText: `${dateStr} ${timeStr}:${ss}`,
   };
 }
 
@@ -149,15 +136,33 @@ export async function saveBackupConfig(patch) {
 }
 
 export async function createBackup() {
+  const dbUrl = process.env.DATABASE_URL;
+  if (!dbUrl) {
+    throw new Error('Thiếu biến môi trường DATABASE_URL để chạy pg_dump');
+  }
   fs.mkdirSync(BACKUP_DIR, { recursive: true });
   const { stamp } = vnNowParts();
-  const name = `mtdd_${stamp}.json`;
+  const name = `mtdd_${stamp}.dump`;
+  const outPath = path.join(BACKUP_DIR, name);
 
-  const snapshot = { exportedAt: new Date().toISOString(), tables: {} };
-  for (const { name: table, orderBy } of BACKUP_TABLES) {
-    snapshot.tables[table] = await queryAll(`SELECT * FROM ${table} ORDER BY ${orderBy}`);
+  try {
+    await execFileAsync(
+      'pg_dump',
+      [
+        '--format=custom',
+        '--clean',
+        '--if-exists',
+        '--no-owner',
+        '--no-privileges',
+        `--file=${outPath}`,
+        dbUrl,
+      ],
+      { timeout: 120000 },
+    );
+  } catch (err) {
+    if (fs.existsSync(outPath)) fs.unlinkSync(outPath);
+    throw new Error(`Lỗi chạy pg_dump: ${err.stderr?.trim() || err.message}`);
   }
-  fs.writeFileSync(path.join(BACKUP_DIR, name), JSON.stringify(snapshot, null, 2), 'utf8');
 
   const { _mtime, ...info } = describe(name);
   return info;
@@ -181,6 +186,7 @@ async function uploadBackupToDrive(fileName, folderName, retentionCount) {
   const rootId = getRootFolderId();
   const folderId = await ensureDriveFolder(drive, rootId, folderName || '_MTDD_DB_Backups');
   const fullPath = path.join(BACKUP_DIR, fileName);
+  const mimeType = fileName.endsWith('.json') ? 'application/json' : 'application/octet-stream';
 
   const created = await drive.files.create({
     requestBody: {
@@ -188,14 +194,13 @@ async function uploadBackupToDrive(fileName, folderName, retentionCount) {
       parents: [folderId],
     },
     media: {
-      mimeType: 'application/json',
+      mimeType,
       body: Readable.from(fs.createReadStream(fullPath)),
     },
     fields: 'id, name',
     supportsAllDrives: true,
   });
 
-  // Dọn các bản backup cũ trên Google Drive vượt quá retentionCount
   const listRes = await drive.files.list({
     q: `'${escapeQuery(folderId)}' in parents and trashed = false`,
     orderBy: 'createdTime desc',
@@ -228,7 +233,7 @@ export async function runBackupJob({ forceUploadDrive } = {}) {
     const info = await createBackup();
     pruneLocalBackups(cfg.retention_count || 30);
 
-    let msg = `Đã sao lưu local (${(info.kich_thuoc / 1024).toFixed(1)} KB)`;
+    let msg = `Đã sao lưu pg_dump (${(info.kich_thuoc / 1024).toFixed(1)} KB)`;
     if (useDrive) {
       try {
         await uploadBackupToDrive(info.ten, cfg.drive_folder_name, cfg.retention_count || 30);

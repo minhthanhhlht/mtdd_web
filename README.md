@@ -870,3 +870,13 @@ npm run preview  # Xem trước bản production đã build
    - Thêm giao diện **Cấu hình Backup tự động** và nút **Backup ngay** trên trang `/task/settings` (admin).
 3. **Kiểm tra, GitHub & Coolify:**
    - `node --check` & `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và test trực tiếp trên `https://mtdd.io.vn/task/settings`.
+
+
+### Phiên 71 — 2026-12-29 (01:05)
+**Mục tiêu:** Chuyển backup tự động sang chuẩn `pg_dump -Fc` (`.dump` restore full 100%) với tên file đầy đủ giờ-phút-giây (`mtdd_YYYY-MM-DD_HH-mm-ss.dump`).
+
+1. **Chỉnh sửa `Dockerfile` & `Web/backend/backups.js`:**
+   - Cài `postgresql-client` vào container Alpine để dùng `pg_dump --format=custom --clean --if-exists --no-owner --no-privileges`.
+   - Đổi định dạng tên file sang `mtdd_YYYY-MM-DD_HH-mm-ss.dump` (giờ Việt Nam UTC+7), tự động upload Google Drive và dọn bản cũ theo `retention_count`.
+2. **Kiểm tra, GitHub & Coolify:**
+   - `node --check backups.js` & `npm run build` pass, push lên `origin/main`, deploy lên Coolify và test chạy **Backup ngay** trên `https://mtdd.io.vn/task/settings`.

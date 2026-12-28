@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Activity, Cpu, HardDrive, Network, Pause, Play, Power, RotateCw } from 'lucide-react';
 import {
   Alert,
@@ -12,7 +12,6 @@ import {
   PageHeader,
   Progress,
   SearchInput,
-  StatCard,
   Table,
   TableBody,
   TableEmpty,
@@ -26,7 +25,11 @@ import {
 import { useAuth } from '../../components/AuthContext';
 import { wifiApi } from '../../wifi/api';
 import { formatBytes, formatDuration } from '../../wifi/format';
+import MetricChartCard from '../../wifi/MetricChartCard';
 import { useWifiEventSource } from '../../wifi/useEventSource';
+
+const MAX_POINTS = 30;
+const emptySeries = () => Array.from({ length: MAX_POINTS }, () => 0);
 
 function formatBps(bps: unknown) {
   const num = Number(bps || 0);
@@ -46,9 +49,26 @@ export default function WifiSystemPerformancePage() {
   const [search, setSearch] = useState('');
   const [powerModal, setPowerModal] = useState<'reboot' | 'shutdown' | null>(null);
 
+  const [cpuHistory, setCpuHistory] = useState<number[]>(emptySeries);
+  const [ramHistory, setRamHistory] = useState<number[]>(emptySeries);
+  const [rxHistory, setRxHistory] = useState<number[]>(emptySeries);
+  const [txHistory, setTxHistory] = useState<number[]>(emptySeries);
+
   const { data, connected } = useWifiEventSource<Record<string, any>>(
-    paused ? '/system/performance/events?interval=60000' : '/system/performance/events?interval=2000',
+    paused ? '/system/performance/events?interval=60000' : '/system/performance/events?interval=1500',
   );
+
+  useEffect(() => {
+    if (!data || paused) return;
+    const cpuVal = Number(data.resource?.cpuLoad ?? 0);
+    const ramVal = Number(data.resource?.memoryUsagePercent ?? 0);
+    const rxMbps = Number(data.traffic?.totalRxRateBps ?? 0) / 1_000_000;
+    const txMbps = Number(data.traffic?.totalTxRateBps ?? 0) / 1_000_000;
+    setCpuHistory((prev) => [...prev.slice(1), cpuVal]);
+    setRamHistory((prev) => [...prev.slice(1), ramVal]);
+    setRxHistory((prev) => [...prev.slice(1), rxMbps]);
+    setTxHistory((prev) => [...prev.slice(1), txMbps]);
+  }, [data, paused]);
 
   const res = data?.resource || {};
   const traffic = data?.traffic || {};
@@ -94,21 +114,39 @@ export default function WifiSystemPerformancePage() {
       {data?.error && <Alert tone="warning" title="Lỗi lấy dữ liệu RouterOS">{data.error}</Alert>}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="CPU Load" value={`${res.cpuLoad ?? 0}%`} icon={<Cpu className="size-4" />} />
-        <StatCard
+        <MetricChartCard
+          label="CPU Load"
+          value={`${res.cpuLoad ?? 0}%`}
+          subValue={`${res.cpuCount || 1} core`}
+          icon={<Cpu className="size-4" />}
+          data={cpuHistory}
+          max={100}
+          tone="primary"
+        />
+        <MetricChartCard
           label="RAM đã dùng"
           value={`${res.memoryUsagePercent ?? 0}%`}
+          subValue={res.totalMemory ? `${formatBytes(res.usedMemory)} / ${formatBytes(res.totalMemory)}` : undefined}
           icon={<HardDrive className="size-4" />}
+          data={ramHistory}
+          max={100}
+          tone="info"
         />
-        <StatCard
+        <MetricChartCard
           label="Tải xuống (RX)"
           value={formatBps(traffic.totalRxRateBps)}
+          subValue={`Tổng ${formatBytes(traffic.totalRxBytes)}`}
           icon={<Activity className="size-4" />}
+          data={rxHistory}
+          tone="success"
         />
-        <StatCard
+        <MetricChartCard
           label="Tải lên (TX)"
           value={formatBps(traffic.totalTxRateBps)}
+          subValue={`Tổng ${formatBytes(traffic.totalTxBytes)}`}
           icon={<Network className="size-4" />}
+          data={txHistory}
+          tone="warning"
         />
       </div>
 

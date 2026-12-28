@@ -679,3 +679,16 @@ npm run preview  # Xem trước bản production đã build
 2. **Kiểm tra & Đẩy GitHub:**
    - Khởi động lại server trên cổng `608` và kiểm tra thực tế trên trình duyệt: MikroTik `192.168.20.1` (`hEX`, 13 cổng mạng, CPU `8%`), Proxmox (`5` guests) kết nối thành công.
    - Commit & push lên `origin/main`.
+
+
+### Phiên 55 — 2026-12-28 (23:25)
+**Mục tiêu:** Chuyển các thẻ chỉ số hiệu năng (CPU, RAM, RX, TX) trên phân hệ Hạ tầng & WiFi sang dạng **card kèm biểu đồ đường real-time**.
+
+1. **Tạo `Web/frontend/src/wifi/MetricChartCard.tsx`:**
+   - Card hiển thị chỉ số + biểu đồ SVG Area/Line theo chuỗi 30 điểm real-time dùng biến màu chuẩn MTDD Design System (`--primary`, `--info`, `--success`, `--warning`).
+2. **Cập nhật `WifiSystemPerformancePage.tsx`, `WifiProxmoxPage.tsx`, `WifiHassPage.tsx`:**
+   - Lưu lịch sử 30 điểm từ SSE stream cho CPU, RAM, RX, TX và hiển thị bằng `MetricChartCard`.
+3. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Kiểm tra trực tiếp trên trình duyệt: các biểu đồ SVG real-time hiển thị đầy đủ trên cả 3 trang, `0` lỗi console.
+   - Commit & push lên `origin/main`.

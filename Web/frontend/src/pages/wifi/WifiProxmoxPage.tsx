@@ -12,7 +12,6 @@ import {
   PageHeader,
   Progress,
   Select,
-  StatCard,
   Table,
   TableBody,
   TableEmpty,
@@ -26,19 +25,27 @@ import {
 import { useAuth } from '../../components/AuthContext';
 import { wifiApi } from '../../wifi/api';
 import { formatBitrate, formatBytes, formatDuration } from '../../wifi/format';
+import MetricChartCard from '../../wifi/MetricChartCard';
 import { useWifiEventSource } from '../../wifi/useEventSource';
+
+const MAX_POINTS = 30;
+const emptySeries = () => Array.from({ length: MAX_POINTS }, () => 0);
 
 export default function WifiProxmoxPage({ onNavigate }: { onNavigate: (path: string) => void }) {
   const { user } = useAuth();
   const toast = useToast();
   const isAdmin = user?.vai_tro === 'admin';
 
-  const { data: liveData } = useWifiEventSource<Record<string, any>>('/proxmox/events?interval=2500');
+  const { data: liveData } = useWifiEventSource<Record<string, any>>('/proxmox/events?interval=2000');
   const [fallback, setFallback] = useState<Record<string, any> | null>(null);
   const [mode, setMode] = useState('auto');
   const [guestTab, setGuestTab] = useState('all');
   const [tasks, setTasks] = useState<any[]>([]);
   const [nodeAction, setNodeAction] = useState<'reboot' | 'shutdown' | null>(null);
+  const [cpuHistory, setCpuHistory] = useState<number[]>(emptySeries);
+  const [memHistory, setMemHistory] = useState<number[]>(emptySeries);
+  const [rxHistory, setRxHistory] = useState<number[]>(emptySeries);
+  const [txHistory, setTxHistory] = useState<number[]>(emptySeries);
 
   const load = useCallback(async () => {
     try {
@@ -63,6 +70,14 @@ export default function WifiProxmoxPage({ onNavigate }: { onNavigate: (path: str
   const node = data?.node || {};
   const mem = node?.memory || {};
   const disk = node?.rootfs || {};
+
+  useEffect(() => {
+    if (!data) return;
+    setCpuHistory((prev) => [...prev.slice(1), Number(data.node?.cpuPercentage ?? 0)]);
+    setMemHistory((prev) => [...prev.slice(1), Number(data.node?.memory?.percentage ?? 0)]);
+    setRxHistory((prev) => [...prev.slice(1), Number(data.traffic?.rxMbps ?? 0)]);
+    setTxHistory((prev) => [...prev.slice(1), Number(data.traffic?.txMbps ?? 0)]);
+  }, [data]);
   const guests: any[] = Array.isArray(data?.guests) ? data.guests : [];
   const filteredGuests = guests.filter((g) => guestTab === 'all' || g.type === guestTab);
 
@@ -122,13 +137,37 @@ export default function WifiProxmoxPage({ onNavigate }: { onNavigate: (path: str
       {data?.error && <Alert tone="warning" title="Thông báo Proxmox">{data.error}</Alert>}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="CPU Node" value={`${node.cpuPercentage ?? 0}%`} icon={<Cpu className="size-4" />} />
-        <StatCard label="RAM Node" value={`${mem.percentage ?? 0}%`} icon={<HardDrive className="size-4" />} />
-        <StatCard label="Máy ảo & Container" value={`${guests.filter((g) => g.status === 'running').length} / ${guests.length}`} icon={<Server className="size-4" />} />
-        <StatCard
-          label="Lưu lượng RX / TX"
-          value={`${formatBitrate(data?.traffic?.rxMbps)}`}
+        <MetricChartCard
+          label="CPU Node"
+          value={`${node.cpuPercentage ?? 0}%`}
+          icon={<Cpu className="size-4" />}
+          data={cpuHistory}
+          max={100}
+          tone="primary"
+        />
+        <MetricChartCard
+          label="RAM Node"
+          value={`${mem.percentage ?? 0}%`}
+          subValue={mem.total ? `${formatBytes(mem.used)} / ${formatBytes(mem.total)}` : undefined}
+          icon={<HardDrive className="size-4" />}
+          data={memHistory}
+          max={100}
+          tone="info"
+        />
+        <MetricChartCard
+          label="Lưu lượng RX"
+          value={formatBitrate(data?.traffic?.rxMbps)}
           icon={<Server className="size-4" />}
+          data={rxHistory}
+          tone="success"
+        />
+        <MetricChartCard
+          label="Lưu lượng TX"
+          value={formatBitrate(data?.traffic?.txMbps)}
+          subValue={`${guests.filter((g) => g.status === 'running').length}/${guests.length} đang chạy`}
+          icon={<Server className="size-4" />}
+          data={txHistory}
+          tone="warning"
         />
       </div>
 

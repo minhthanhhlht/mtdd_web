@@ -25,15 +25,21 @@ import {
 } from '../../components/ui';
 import { wifiApi } from '../../wifi/api';
 import { formatBytes } from '../../wifi/format';
+import MetricChartCard from '../../wifi/MetricChartCard';
 import { useWifiEventSource } from '../../wifi/useEventSource';
+
+const MAX_POINTS = 30;
+const emptySeries = () => Array.from({ length: MAX_POINTS }, () => 0);
 
 export default function WifiHassPage({ onNavigate }: { onNavigate: (path: string) => void }) {
   const toast = useToast();
-  const { data: liveData } = useWifiEventSource<Record<string, any>>('/hass/events?interval=2500');
+  const { data: liveData } = useWifiEventSource<Record<string, any>>('/hass/events?interval=2000');
   const [fallback, setFallback] = useState<Record<string, any> | null>(null);
   const [mode, setMode] = useState('auto');
   const [search, setSearch] = useState('');
   const [coreAction, setCoreAction] = useState<string | null>(null);
+  const [cpuHistory, setCpuHistory] = useState<number[]>(emptySeries);
+  const [memHistory, setMemHistory] = useState<number[]>(emptySeries);
 
   const load = useCallback(async () => {
     try {
@@ -55,6 +61,12 @@ export default function WifiHassPage({ onNavigate }: { onNavigate: (path: string
   const data = liveData || fallback;
   const host = data?.host || {};
   const core = data?.core || {};
+
+  useEffect(() => {
+    if (!data) return;
+    setCpuHistory((prev) => [...prev.slice(1), Number(data.host?.cpuPercent ?? data.core?.cpuPercent ?? 0)]);
+    setMemHistory((prev) => [...prev.slice(1), Number(data.host?.memoryPercent ?? data.core?.memoryPercent ?? 0)]);
+  }, [data]);
   const addons: any[] = Array.isArray(data?.addons) ? data.addons : [];
   const filteredAddons = addons.filter((a) =>
     !search.trim() ? true : `${a.name || ''} ${a.slug || ''}`.toLowerCase().includes(search.toLowerCase()),
@@ -102,8 +114,22 @@ export default function WifiHassPage({ onNavigate }: { onNavigate: (path: string
       {data?.error && <Alert tone="warning" title="Thông báo Home Assistant">{data.error}</Alert>}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="CPU" value={`${host.cpuPercent ?? core.cpuPercent ?? 0}%`} icon={<Cpu className="size-4" />} />
-        <StatCard label="RAM" value={`${host.memoryPercent ?? core.memoryPercent ?? 0}%`} icon={<HardDrive className="size-4" />} />
+        <MetricChartCard
+          label="CPU"
+          value={`${host.cpuPercent ?? core.cpuPercent ?? 0}%`}
+          icon={<Cpu className="size-4" />}
+          data={cpuHistory}
+          max={100}
+          tone="primary"
+        />
+        <MetricChartCard
+          label="RAM"
+          value={`${host.memoryPercent ?? core.memoryPercent ?? 0}%`}
+          icon={<HardDrive className="size-4" />}
+          data={memHistory}
+          max={100}
+          tone="info"
+        />
         <StatCard label="Core Version" value={core.version || '—'} icon={<Home className="size-4" />} />
         <StatCard
           label="Add-ons hoạt động"

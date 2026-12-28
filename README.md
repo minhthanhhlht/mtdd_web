@@ -457,3 +457,12 @@ npm run preview  # Xem trước bản production đã build
 2. **Kiểm tra & Đẩy GitHub:**
    - `npm run build` (`tsc && vite build`): kiểm tra TypeScript & bundle.
    - Commit & push lên `origin/main`.
+
+### Phiên 35 — 2026-12-28 (13:25)
+**Mục tiêu:** Đổi icon nút Sáng/Tối (`ThemeToggle`) từ emoji màu sang icon đơn sắc `Sun`/`Moon` của `lucide-react` giống trong trang Cài đặt.
+
+1. **Chỉnh sửa `Web/frontend/src/components/ui/ThemeToggle.tsx`:**
+   - Thay `"☀️"` / `"🌙"` bằng `<Sun className="size-3.5" />` và `<Moon className="size-3.5" />`.
+2. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Commit & push lên `origin/main`.

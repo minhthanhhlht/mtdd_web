@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Moon, Sun } from "lucide-react";
 import { cn } from "./cn";
 
 export type ThemeMode = "light" | "dark" | "system";
@@ -71,7 +72,11 @@ export function ThemeToggle({ className }: { className?: string }) {
         className
       )}
     >
-      <span aria-hidden="true">{isDark ? "☀️" : "🌙"}</span>
+      {isDark ? (
+        <Sun aria-hidden="true" className="size-3.5" />
+      ) : (
+        <Moon aria-hidden="true" className="size-3.5" />
+      )}
       <span>{isDark ? "Sáng" : "Tối"}</span>
     </button>
   );

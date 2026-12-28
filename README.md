@@ -536,3 +536,22 @@ npm run preview  # Xem trước bản production đã build
    - Thiết kế `AppSwitcher` + slot `sidebarHeader` trong `AppShell.tsx`, cấu hình phân hệ `src/config/apps.tsx`, lộ trình chuyển giao diện web Task cũ sang MTDD Design System và phương án kết nối backend/phân quyền.
 2. **Đẩy GitHub:**
    - Commit & push lên `origin/main`.
+
+
+### Phiên 43 — 2026-12-28 (14:20)
+**Mục tiêu:** Chuyển đổi toàn bộ giao diện từ `D:\AI\web_task_mtdd` sang **MTDD Design System** và tích hợp vào MTDD Web theo kiến trúc **App Switcher + Contextual Sidebar** (`PLAN_APP_SWITCHER.md`).
+
+1. **Tích hợp Backend (`Web/backend/`):**
+   - Bổ sung vào `schema.sql` toàn bộ bảng Task, Checklist, Vấn đề (`issues`), Tiến độ (`progress_log`), Trạng thái (`task_statuses`), Danh mục (`data_items`), Nhật ký (`task_history`), Chấm công (`cham_cong`, `ngay_nghi`, `api_keys`).
+   - Thêm `taskStore.js`, `tasksRouter.js`, `attendance.js`, `backups.js`, `seed.js`, `noteHtml.js`; bổ sung `enforceTaskRoles`, `getOwnerScope`, `assertTaskAccess` trong `auth.js`; gộp vào `server.js` trên cổng `608`.
+2. **Dựng App Switcher & Contextual Sidebar (`Web/frontend/`):**
+   - Thêm slot `sidebarHeader` vào `src/components/ui/AppShell.tsx`.
+   - Tạo `src/config/apps.tsx` và `src/components/AppSwitcher.tsx` (điều hướng theo URL path `/overview`, `/task/*`, `/storage`, `/ai`, `/components`, `/settings/*`, không cần tạo subdomain).
+   - Cập nhật `src/App.tsx` hỗ trợ chuyển đổi mượt mà giữa **MTDD Workspace** và **Quản lý Task** (kèm badge nhắc cập nhật tiến độ cuối ngày).
+3. **Chuyển đổi 100% UI Task sang MTDD Design System:**
+   - Tạo bộ API/helpers TypeScript trong `src/api.ts` và `src/task/` (`constants.ts`, `noteHtml.ts`, `reportStatus.ts`, `useReportSummary.ts`, `useDataItems.ts`, `usePageSize.ts`).
+   - Chuyển đổi toàn bộ components (`TaskForm`, `RichNoteEditor`, `ChecklistBox`, `IssueForm`, `IssueRow`, `TaskHistory`, `PicTransfer`, `StatusBadge`, `StatusContext`, `PwireLink`, `AttendanceCalendar`, `ApiKeysPanel`) và 9 trang Task (`TaskListPage`, `TaskNewPage`, `TaskDetailPage`, `EndOfDayPage`, `ChecklistPage`, `AttendancePage`, `StatusManagerPage`, `DataManagerPage`, `DeletedTasksPage`, `TaskSettingsPage`).
+4. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi, 2342 modules).
+   - `node --check` toàn bộ file backend: pass; test CRUD `taskStore` (18 trạng thái, 11 checklist mẫu, tạo/sửa/EOD/vấn đề/xóa mềm/khôi phục/xóa vĩnh viễn): pass.
+   - Khởi động lại server trên cổng `608`; commit & push lên `origin/main`.

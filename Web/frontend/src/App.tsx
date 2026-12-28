@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react';
 import {
-  Blocks,
-  Bot,
   Download,
   FolderKanban,
   HardDrive,
-  LayoutDashboard,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
 } from 'lucide-react';
+import { EXPORT_URL } from './api';
+import AppSwitcher from './components/AppSwitcher';
 import { useAuth } from './components/AuthContext';
 import Logo from './components/Logo';
 import UserChip from './components/UserChip';
@@ -20,88 +19,243 @@ import {
   Button,
   Card,
   CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
   PageHeader,
   ThemeToggle,
   type NavItem,
 } from './components/ui';
+import { APPS, resolveRoute, type AppId } from './config/apps';
+import Accounts from './pages/Accounts';
 import ComponentUI from './pages/ComponentUI';
 import SettingsPage from './pages/Settings';
 import Storage from './pages/Storage';
-
-const MENU = [
-  { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
-  { id: 'projects', label: 'Dự án', icon: FolderKanban },
-  { id: 'storage', label: 'Lưu trữ', icon: HardDrive },
-  { id: 'ai', label: 'Trợ lý AI', icon: Bot },
-  { id: 'components', label: 'Component UI', icon: Blocks },
-] as const;
-
-const VALID_PAGES = ['overview', 'projects', 'storage', 'ai', 'components', 'settings'] as const;
-
-function getPageFromPath(pathname: string): string {
-  const seg = pathname.split('/').filter(Boolean)[0];
-  if (seg && (VALID_PAGES as readonly string[]).includes(seg)) {
-    return seg;
-  }
-  return 'storage';
-}
+import AttendancePage from './pages/task/AttendancePage';
+import ChecklistPage from './pages/task/ChecklistPage';
+import DataManagerPage from './pages/task/DataManagerPage';
+import DeletedTasksPage from './pages/task/DeletedTasksPage';
+import EndOfDayPage from './pages/task/EndOfDayPage';
+import StatusManagerPage from './pages/task/StatusManagerPage';
+import TaskDetailPage from './pages/task/TaskDetailPage';
+import TaskListPage from './pages/task/TaskListPage';
+import TaskNewPage from './pages/task/TaskNewPage';
+import TaskSettingsPage from './pages/task/TaskSettingsPage';
+import { StatusProvider } from './task/components/StatusContext';
+import useReportSummary from './task/useReportSummary';
 
 export default function App() {
   const { user, logout } = useAuth();
-  const [activeId, setActiveId] = useState(() => getPageFromPath(window.location.pathname));
+  const [route, setRoute] = useState(() => resolveRoute(window.location.pathname));
   const [collapsed, setCollapsed] = useState(false);
 
-  const navigateTo = (id: string) => {
-    setActiveId(id);
-    const nextPath = id === 'settings' ? '/settings/accounts' : `/${id}`;
+  const navigateToPath = (nextPath: string) => {
+    const resolved = resolveRoute(nextPath);
+    setRoute(resolved);
     if (window.location.pathname !== nextPath) {
       window.history.pushState(null, '', nextPath);
     }
   };
 
+  const handleSelectApp = (appId: AppId) => {
+    const target = APPS.find((a) => a.id === appId);
+    if (target) navigateToPath(target.defaultPath);
+  };
+
   useEffect(() => {
-    const onPopState = () => setActiveId(getPageFromPath(window.location.pathname));
+    const onPopState = () => setRoute(resolveRoute(window.location.pathname));
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   const isAdmin = user?.vai_tro === 'admin';
-  const activeItem = MENU.find((m) => m.id === activeId);
+  const report = useReportSummary(route.path);
+  const currentApp = APPS.find((a) => a.id === route.appId) ?? APPS[0];
 
-  const navItems: NavItem[] = MENU.map((item) => {
+  const visibleNavConfigs = currentApp.navItems.filter((item) => !item.adminOnly || isAdmin);
+
+  const isNavItemActive = (itemPath: string) => {
+    if (itemPath === '/task') {
+      return route.path === '/task' || /^\/task\/\d+$/.test(route.path);
+    }
+    if (itemPath === '/settings') {
+      return route.path.startsWith('/settings');
+    }
+    return route.path === itemPath;
+  };
+
+  const navItems: NavItem[] = visibleNavConfigs.map((item) => {
     const IconComp = item.icon;
     return {
       id: item.id,
       label: item.label,
       icon: <IconComp className="size-4" />,
-      active: activeId === item.id,
-      onClick: () => navigateTo(item.id),
+      active: isNavItemActive(item.path),
+      badge: item.badgeKey === 'eod' && report.total > 0 ? report.total : undefined,
+      onClick: () => navigateToPath(item.path),
     };
   });
 
   const mobileTabItems: NavItem[] = [
-    ...navItems,
+    ...navItems.slice(0, 4),
     {
       id: 'settings',
       label: 'Cài đặt',
       icon: <Settings className="size-4" />,
-      active: activeId === 'settings',
-      onClick: () => navigateTo('settings'),
+      active: route.path.startsWith('/settings'),
+      onClick: () => navigateToPath('/settings/accounts'),
     },
   ];
+
+  const activeNavLabel =
+    route.path.startsWith('/settings')
+      ? 'Cài đặt'
+      : /^\/task\/\d+$/.test(route.path)
+        ? 'Chi tiết Task'
+        : visibleNavConfigs.find((item) => isNavItemActive(item.path))?.label ?? currentApp.name;
+
+  const renderTaskContent = () => {
+    const taskIdMatch = /^\/task\/(\d+)$/.exec(route.path);
+    if (taskIdMatch) {
+      return <TaskDetailPage taskId={Number(taskIdMatch[1])} onNavigate={navigateToPath} />;
+    }
+    switch (route.path) {
+      case '/task':
+        return <TaskListPage onNavigate={navigateToPath} />;
+      case '/task/new':
+        return <TaskNewPage onNavigate={navigateToPath} />;
+      case '/task/eod':
+        return <EndOfDayPage onNavigate={navigateToPath} />;
+      case '/task/checklist':
+        return <ChecklistPage onNavigate={navigateToPath} />;
+      case '/task/archive':
+        return <TaskListPage archived onNavigate={navigateToPath} />;
+      case '/task/attendance':
+        return <AttendancePage />;
+      case '/task/statuses':
+        return isAdmin ? <StatusManagerPage /> : <TaskListPage onNavigate={navigateToPath} />;
+      case '/task/data':
+        return isAdmin ? <DataManagerPage /> : <TaskListPage onNavigate={navigateToPath} />;
+      case '/task/deleted':
+        return isAdmin ? <DeletedTasksPage onNavigate={navigateToPath} /> : <TaskListPage onNavigate={navigateToPath} />;
+      case '/task/settings':
+        return <TaskSettingsPage />;
+      case '/task/accounts':
+        return <Accounts />;
+      default:
+        return <TaskListPage onNavigate={navigateToPath} />;
+    }
+  };
+
+  const renderMainContent = () => {
+    if (route.appId === 'task') {
+      return <StatusProvider>{renderTaskContent()}</StatusProvider>;
+    }
+    if (route.path.startsWith('/settings')) {
+      return <SettingsPage />;
+    }
+    if (route.path === '/storage') {
+      return <Storage />;
+    }
+    if (route.path === '/components') {
+      return <ComponentUI />;
+    }
+    if (route.path === '/overview') {
+      return (
+        <div className="flex flex-col gap-5">
+          <PageHeader
+            title="Tổng quan MTDD Workspace"
+            description="Chọn nhanh phân hệ làm việc trong cùng một nền tảng thống nhất."
+          />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <Card className="hover:border-primary/50 transition-colors">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FolderKanban className="size-5 text-primary" />
+                  Quản lý Task
+                </CardTitle>
+                <CardDescription>
+                  Theo dõi tiến độ, checklist, vấn đề QnA/Process, báo cáo cuối ngày và chấm công.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button type="button" onClick={() => navigateToPath('/task')}>
+                  Mở Quản lý Task
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card className="hover:border-primary/50 transition-colors">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <HardDrive className="size-5 text-primary" />
+                  Lưu trữ NAS
+                </CardTitle>
+                <CardDescription>
+                  Quản lý tệp tin và thư mục Google Drive tập trung theo phân quyền tài khoản.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button type="button" variant="secondary" onClick={() => navigateToPath('/storage')}>
+                  Mở Lưu trữ
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card className="hover:border-primary/50 transition-colors">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Settings className="size-5 text-primary" />
+                  Cài đặt & Tài khoản
+                </CardTitle>
+                <CardDescription>
+                  Cập nhật hồ sơ cá nhân, quản lý người dùng, hạn mức dung lượng và giao diện.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button type="button" variant="secondary" onClick={() => navigateToPath('/settings/accounts')}>
+                  Mở Cài đặt
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex flex-col gap-5">
+        <PageHeader
+          title={activeNavLabel}
+          description="Không gian làm việc MTDD xây dựng trên MTDD Design System."
+        />
+        <Card>
+          <CardContent className="pt-4">
+            <p className="text-sm text-fg-muted">
+              Phân hệ <strong className="text-fg">{activeNavLabel}</strong> đang sẵn sàng để phát triển tiếp.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
 
   return (
     <AppShell
       collapsed={collapsed}
+      wide={route.appId === 'task'}
       brand={
         <button
           type="button"
-          onClick={() => navigateTo('overview')}
+          onClick={() => navigateToPath('/overview')}
           aria-label="Về trang chủ"
           className="flex w-full items-center justify-center cursor-pointer"
         >
           <Logo height={30} collapsed={collapsed} />
         </button>
+      }
+      sidebarHeader={
+        <AppSwitcher activeAppId={route.appId} collapsed={collapsed} onSelectApp={handleSelectApp} />
       }
       navItems={navItems}
       mobileTabItems={mobileTabItems}
@@ -109,8 +263,8 @@ export default function App() {
         <div className="flex flex-col gap-1">
           <button
             type="button"
-            onClick={() => {}}
-            title={collapsed ? 'Xuất dữ liệu' : undefined}
+            onClick={() => window.location.assign(EXPORT_URL)}
+            title={collapsed ? 'Xuất dữ liệu CSV' : undefined}
             className="flex w-full items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium text-fg-muted hover:bg-surface-2 hover:text-fg transition-colors cursor-pointer overflow-hidden whitespace-nowrap"
           >
             <Download className="size-4 shrink-0" />
@@ -120,11 +274,11 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={() => navigateTo('settings')}
+            onClick={() => navigateToPath('/settings/accounts')}
             title={collapsed ? 'Cài đặt' : undefined}
-            aria-current={activeId === 'settings' ? 'page' : undefined}
+            aria-current={route.path.startsWith('/settings') ? 'page' : undefined}
             className={`flex w-full items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium transition-colors cursor-pointer overflow-hidden whitespace-nowrap ${
-              activeId === 'settings'
+              route.path.startsWith('/settings')
                 ? 'bg-[var(--info-soft)] text-[var(--info-fg)]'
                 : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
             }`}
@@ -150,7 +304,7 @@ export default function App() {
       }
       topbarLeft={
         <span className="text-sm font-semibold text-fg">
-          {activeId === 'settings' ? 'Cài đặt' : activeItem?.label ?? 'MTDD'}
+          {activeNavLabel}
         </span>
       }
       topbarRight={
@@ -173,29 +327,7 @@ export default function App() {
         </div>
       }
     >
-      {activeId === 'settings' ? (
-        <SettingsPage />
-      ) : activeId === 'storage' ? (
-        <Storage />
-      ) : activeId === 'components' ? (
-        <ComponentUI />
-      ) : (
-        <div className="flex flex-col gap-5">
-          <PageHeader
-            title={activeItem?.label ?? 'Tổng quan'}
-            description="Không gian làm việc MTDD xây dựng trên MTDD Design System."
-          />
-          <Card>
-            <CardContent className="pt-4">
-              <p className="text-sm text-fg-muted">
-                Phần khung cho mục <strong className="text-fg">{activeItem?.label}</strong>. Bạn có
-                thể chọn <strong className="text-fg">Lưu trữ</strong> để quản lý tệp Google Drive NAS
-                hoặc <strong className="text-fg">Cài đặt</strong> ở cuối sidebar để quản lý tài khoản.
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      {renderMainContent()}
     </AppShell>
   );
 }

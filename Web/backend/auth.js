@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { db } from './db.js';
 import { getDriveStorageLimit } from './drive.js';
+import { getTaskOwnerInfo } from './taskStore.js';
 
 const COOKIE_NAME = 'phien_dang_nhap';
 const USERNAME_PATTERN = /^[A-Za-z0-9._-]{3,50}$/;
@@ -531,3 +532,39 @@ usersRouter.delete(
     res.status(204).end();
   }),
 );
+
+// ===== Phân quyền Task & Attendance =====
+
+const WRITE_METHODS = ['POST', 'PUT', 'DELETE'];
+const ADMIN_ONLY_TASK_RULES = [
+  [['PUT'], /^\/tasks\/\d+\/owner$/],
+  [null, /^\/deleted-tasks(\/|$)/],
+  [null, /^\/backups(\/|$)/],
+  [WRITE_METHODS, /^\/statuses(\/|$)/],
+  [WRITE_METHODS, /^\/data-items(\/|$)/],
+  [['PUT'], /^\/checklist-templates$/],
+  [['POST'], /^\/checklist-templates\/apply$/],
+  [['GET'], /^\/api-keys\/all$/],
+];
+
+export function enforceTaskRoles(req, res, next) {
+  const adminOnly = ADMIN_ONLY_TASK_RULES.some(
+    ([methods, pattern]) => (!methods || methods.includes(req.method)) && pattern.test(req.path),
+  );
+  if (adminOnly && req.user.vai_tro !== 'admin') {
+    return next(fail(403, 'Bạn không có quyền thực hiện thao tác này (cần quản trị viên)'));
+  }
+  return next();
+}
+
+export function getOwnerScope(req) {
+  return req.user.vai_tro === 'admin' ? undefined : req.user.id;
+}
+
+export function assertTaskAccess(req, taskId) {
+  const info = getTaskOwnerInfo(taskId);
+  if (!info || (req.user.vai_tro !== 'admin' && info.nguoi_tao_id !== req.user.id)) {
+    throw fail(404, 'Không tìm thấy task');
+  }
+  return info;
+}

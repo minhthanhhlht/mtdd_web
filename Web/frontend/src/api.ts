@@ -213,3 +213,274 @@ export const deleteDriveFile = (id: string) =>
 
 export const driveDownloadUrl = (id: string, inline = false) =>
   `/api/drive/download/${encodeURIComponent(id)}${inline ? '?inline=1' : ''}`;
+
+
+// ===== Phân hệ Quản lý Task & Chấm công =====
+
+export interface TaskQueryParams {
+  status?: string;
+  q?: string;
+  page?: number;
+  limit?: number;
+  archived?: boolean;
+  notUpdated?: boolean;
+  sort?: string;
+  dir?: 'asc' | 'desc';
+}
+
+export interface TaskItem {
+  id: number;
+  ma_task: string;
+  ten: string;
+  ngay_nhan: string;
+  deadline: string | null;
+  nguoi_giao: string;
+  tien_do: number;
+  trang_thai: string;
+  ghi_chu: string;
+  ghi_chu_rich?: boolean;
+  link_test_case: string;
+  dev_hoan_thanh_thuc_te: string | null;
+  dev_cross_check: string;
+  tao_luc: string;
+  cap_nhat_luc: string;
+  nguoi_tao_id: number | null;
+  chu_so_huu?: string | null;
+  checklist_da_xong: number;
+  checklist_tong: number;
+  ngay_cap_nhat_cuoi: string | null;
+  gio_cap_nhat_cuoi: string | null;
+  xoa_luc?: string | null;
+  nguoi_xoa?: string | null;
+}
+
+export interface ChecklistItem {
+  id: number;
+  task_id: number;
+  ten_muc: string;
+  da_xong: number;
+  xong_luc: string | null;
+}
+
+export interface IssueItem {
+  id: number;
+  task_id: number;
+  loai: 'QnA' | 'Process';
+  ngay_gio: string;
+  ly_do: string;
+  nguoi_lien_quan: string;
+  trang_thai: 'Mở' | 'Đã xử lý';
+}
+
+export interface ProgressLogItem {
+  id: number;
+  task_id: number;
+  ngay: string;
+  tien_do: number;
+  trang_thai: string;
+  ghi_chu: string;
+  cap_nhat_luc: string | null;
+}
+
+export interface TaskDetailData extends TaskItem {
+  checklist_items: ChecklistItem[];
+  issues: IssueItem[];
+  progress_log: ProgressLogItem[];
+}
+
+export interface TaskHistoryItem {
+  id: number;
+  thoi_gian: string;
+  loai: 'task' | 'tien_do' | 'checklist' | 'van_de';
+  truong: string | null;
+  gia_tri_cu: string | null;
+  gia_tri_moi: string | null;
+  mo_ta: string;
+  nguoi_thay_doi: string | null;
+}
+
+export interface TaskStatusItem {
+  id: number;
+  ten: string;
+  mau: string;
+  la_hoan_thanh: number;
+  yeu_cau_hoan_tat: number;
+  thu_tu: number;
+  so_task: number;
+}
+
+export interface ChecklistTemplateItem {
+  id: number;
+  ten_muc: string;
+  thu_tu: number;
+}
+
+export interface DataGroupItem {
+  id: number;
+  nhom: string;
+  ten: string;
+  thu_tu: number;
+  so_task?: number;
+}
+
+export interface DataGroup {
+  key: string;
+  label: string;
+  items: DataGroupItem[];
+}
+
+export interface BackupItem {
+  ten: string;
+  kich_thuoc: number;
+  tao_luc: string;
+}
+
+export interface AttendanceRecord {
+  id: number;
+  loai: 'vao' | 'ra';
+  thoi_gian: string;
+  nguon: 'web' | 'api';
+  ghi_chu: string;
+  tao_luc: string;
+}
+
+export interface AttendanceSummaryDay {
+  ngay: string;
+  phut_lam: number;
+  du_gio: boolean;
+  dang_o_cong_ty: boolean;
+  nghi_loai: 'ca_ngay' | 'sang' | 'chieu' | null;
+  yeu_cau_phut: number;
+  cac_lan: Array<{ vao: string; ra: string | null; phut: number }>;
+}
+
+export interface LeaveDayItem {
+  id: number;
+  ngay: string;
+  loai: 'ca_ngay' | 'sang' | 'chieu';
+}
+
+export interface ApiKeyItem {
+  id: number;
+  ten: string;
+  tien_to: string;
+  tao_luc: string;
+  dung_lan_cuoi: string | null;
+  ten_dang_nhap?: string;
+  khoa?: string | null;
+}
+
+export function buildTaskQuery({ status, q, page, limit, archived, notUpdated, sort, dir }: TaskQueryParams = {}) {
+  const params = new URLSearchParams();
+  if (status) params.set('trang_thai', status);
+  if (q) params.set('q', q);
+  if (page) params.set('page', String(page));
+  if (limit) params.set('limit', String(limit));
+  if (archived) params.set('archived', '1');
+  if (notUpdated) params.set('chua_cap_nhat', '1');
+  if (sort) {
+    params.set('sort', sort);
+    params.set('dir', dir === 'desc' ? 'desc' : 'asc');
+  }
+  const text = params.toString();
+  return text ? `?${text}` : '';
+}
+
+export const EXPORT_URL = '/api/export';
+
+export const listTasks = (params?: TaskQueryParams) =>
+  request<{ items: TaskItem[]; total: number }>('GET', `/api/tasks${buildTaskQuery(params)}`);
+
+export const listChecklists = (params?: TaskQueryParams) =>
+  request<{ items: Array<TaskItem & { checklist_items: ChecklistItem[] }>; total: number }>(
+    'GET',
+    `/api/checklists${buildTaskQuery(params)}`,
+  );
+
+export const createTask = (body: Record<string, unknown>) => request<TaskItem>('POST', '/api/tasks', body);
+export const getTask = (id: number | string) => request<TaskDetailData>('GET', `/api/tasks/${id}`);
+export const updateTask = (id: number | string, body: Record<string, unknown>) =>
+  request<TaskItem>('PUT', `/api/tasks/${id}`, body);
+export const deleteTask = (id: number | string) => request<null>('DELETE', `/api/tasks/${id}`);
+export const deleteTasks = (ids: number[]) => request<{ deleted: number }>('POST', '/api/tasks/delete', { ids });
+export const getTaskHistory = (id: number | string, { page = 1, limit = 50 } = {}) =>
+  request<{ items: TaskHistoryItem[]; total: number }>('GET', `/api/tasks/${id}/history?page=${page}&limit=${limit}`);
+export const listDeletedTasks = (params?: TaskQueryParams) =>
+  request<{ items: TaskItem[]; total: number }>('GET', `/api/deleted-tasks${buildTaskQuery(params)}`);
+export const restoreDeletedTask = (id: number) => request<TaskItem>('POST', `/api/deleted-tasks/${id}/restore`);
+export const purgeDeletedTask = (id: number) => request<null>('DELETE', `/api/deleted-tasks/${id}`);
+export const transferTask = (id: number | string, userId: number) =>
+  request<TaskItem>('PUT', `/api/tasks/${id}/owner`, { user_id: userId });
+export const saveEod = (items: Array<{ task_id: number; tien_do: number; trang_thai: string; ghi_chu?: string }>) =>
+  request<{ saved: number }>('POST', '/api/eod', { items });
+
+export const setChecklistItem = (id: number, done: boolean) =>
+  request<ChecklistItem>('PUT', `/api/checklist/${id}`, { da_xong: done });
+export const setAllChecklist = (taskId: number, done: boolean) =>
+  request<{ items: ChecklistItem[] }>('PUT', `/api/tasks/${taskId}/checklist`, { da_xong: done });
+export const addIssue = (taskId: number, body: { loai: 'QnA' | 'Process'; ly_do: string; nguoi_lien_quan?: string }) =>
+  request<IssueItem>('POST', `/api/tasks/${taskId}/issues`, body);
+export const updateIssue = (id: number, body: Partial<{ loai: 'QnA' | 'Process'; ly_do: string; nguoi_lien_quan: string; trang_thai: 'Mở' | 'Đã xử lý' }>) =>
+  request<IssueItem>('PUT', `/api/issues/${id}`, body);
+export const deleteIssue = (id: number) => request<null>('DELETE', `/api/issues/${id}`);
+
+export const getTemplates = () => request<{ items: ChecklistTemplateItem[] }>('GET', '/api/checklist-templates');
+export const saveTemplates = (items: Array<{ ten_muc: string }>) =>
+  request<{ items: ChecklistTemplateItem[] }>('PUT', '/api/checklist-templates', { items });
+export const applyTemplates = (body: { all?: boolean; task_ids?: number[] }) =>
+  request<{ tasks: number; tasks_thay_doi: number; muc_them: number; muc_xoa: number; tasks_bo_qua: number }>(
+    'POST',
+    '/api/checklist-templates/apply',
+    body,
+  );
+
+export const listStatuses = () => request<{ items: TaskStatusItem[] }>('GET', '/api/statuses');
+export const createStatus = (body: { ten: string; mau: string; la_hoan_thanh: boolean; yeu_cau_hoan_tat: boolean }) =>
+  request<TaskStatusItem>('POST', '/api/statuses', body);
+export const updateStatus = (
+  id: number,
+  body: Partial<{ ten: string; mau: string; la_hoan_thanh: boolean; yeu_cau_hoan_tat: boolean }>,
+) => request<TaskStatusItem>('PUT', `/api/statuses/${id}`, body);
+export const moveStatus = (id: number, direction: -1 | 1) =>
+  request<{ items: TaskStatusItem[] }>('PUT', `/api/statuses/${id}/move`, { huong: direction });
+export const deleteStatus = (id: number) => request<null>('DELETE', `/api/statuses/${id}`);
+
+export const listDataGroups = () => request<{ groups: DataGroup[] }>('GET', '/api/data-groups');
+export const createDataItem = (body: { nhom: string; ten: string }) =>
+  request<DataGroupItem>('POST', '/api/data-items', body);
+export const createDataItemsBulk = (body: { nhom: string; ten_list: string[] }) =>
+  request<{ added: number; skipped: number }>('POST', '/api/data-items/bulk', body);
+export const updateDataItem = (id: number, body: { ten: string }) =>
+  request<DataGroupItem>('PUT', `/api/data-items/${id}`, body);
+export const moveDataItem = (id: number, direction: -1 | 1) =>
+  request<{ groups: DataGroup[] }>('PUT', `/api/data-items/${id}/move`, { huong: direction });
+export const deleteDataItem = (id: number) => request<null>('DELETE', `/api/data-items/${id}`);
+
+export const listBackups = () => request<{ items: BackupItem[] }>('GET', '/api/backups');
+export const createBackup = () => request<BackupItem>('POST', '/api/backups');
+export const deleteBackup = (name: string) => request<null>('DELETE', `/api/backups/${encodeURIComponent(name)}`);
+export const backupDownloadUrl = (name: string) => `/api/backups/${encodeURIComponent(name)}`;
+
+export const getAttendanceStatus = () =>
+  request<{ dang_o_cong_ty: boolean; lan_cuoi: AttendanceRecord | null }>('GET', '/api/attendance/status');
+export const listAttendance = ({ from, to, page = 1, limit = 10 }: { from?: string; to?: string; page?: number; limit?: number } = {}) => {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (from) params.set('from', from);
+  if (to) params.set('to', to);
+  return request<{ items: AttendanceRecord[]; total: number }>('GET', `/api/attendance?${params}`);
+};
+export const getAttendanceSummary = ({ from, to }: { from?: string; to?: string } = {}) =>
+  request<{ days: AttendanceSummaryDay[] }>('GET', `/api/attendance/summary${from && to ? `?from=${from}&to=${to}` : ''}`);
+export const addAttendance = (body: { loai?: string; thoi_gian?: string; ghi_chu?: string }) =>
+  request<AttendanceRecord>('POST', '/api/attendance', body);
+export const deleteAttendance = (id: number) => request<null>('DELETE', `/api/attendance/${id}`);
+export const deleteAttendanceMany = (ids: number[]) => request<{ deleted: number }>('POST', '/api/attendance/delete', { ids });
+export const listLeaveDays = () => request<{ items: LeaveDayItem[] }>('GET', '/api/attendance/leave');
+export const saveLeaveDay = (body: { ngay: string; loai: 'ca_ngay' | 'sang' | 'chieu' }) =>
+  request<LeaveDayItem>('POST', '/api/attendance/leave', body);
+export const deleteLeaveDay = (id: number) => request<null>('DELETE', `/api/attendance/leave/${id}`);
+
+export const listApiKeys = () => request<{ items: ApiKeyItem[] }>('GET', '/api/api-keys');
+export const listAllApiKeys = () => request<{ items: ApiKeyItem[] }>('GET', '/api/api-keys/all');
+export const createApiKey = (ten: string) => request<ApiKeyItem & { khoa: string }>('POST', '/api/api-keys', { ten });
+export const deleteApiKey = (id: number) => request<null>('DELETE', `/api/api-keys/${id}`);

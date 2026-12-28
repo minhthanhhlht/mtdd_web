@@ -5,9 +5,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BACKEND_DIR = path.dirname(fileURLToPath(import.meta.url));
-const DB_PATH = process.env.DB_PATH || path.join(BACKEND_DIR, 'mtdd.db');
+export const DB_FILE = process.env.DB_PATH ? path.resolve(process.env.DB_PATH) : path.join(BACKEND_DIR, 'mtdd.db');
+fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
 
-export const db = new Database(DB_PATH);
+export const db = new Database(DB_FILE);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 

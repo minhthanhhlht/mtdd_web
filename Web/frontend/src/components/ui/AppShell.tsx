@@ -13,6 +13,7 @@ export interface NavItem {
 
 export interface AppShellProps {
   brand: React.ReactNode;
+  sidebarHeader?: React.ReactNode;
   navItems: NavItem[];
   mobileTabItems?: NavItem[];
   sidebarFooter?: React.ReactNode;
@@ -29,6 +30,7 @@ export interface AppShellProps {
  */
 export function AppShell({
   brand,
+  sidebarHeader,
   navItems,
   mobileTabItems,
   sidebarFooter,
@@ -53,6 +55,10 @@ export function AppShell({
         >
           {brand}
         </div>
+
+        {sidebarHeader && (
+          <div className="px-3 pt-3 pb-1 shrink-0 overflow-hidden">{sidebarHeader}</div>
+        )}
 
         <nav aria-label="Điều hướng chính" className="flex-1 overflow-y-auto overflow-x-hidden p-3 space-y-1">
           {navItems.map((item) => {

@@ -1,12 +1,4 @@
 import { useEffect, useState } from 'react';
-import { AppShell } from '@astryxdesign/core/AppShell';
-import { Badge } from '@astryxdesign/core/Badge';
-import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
-import { Heading } from '@astryxdesign/core/Heading';
-import { Icon } from '@astryxdesign/core/Icon';
-import { SideNav, SideNavItem } from '@astryxdesign/core/SideNav';
-import { Text } from '@astryxdesign/core/Text';
 import {
   Bot,
   Download,
@@ -14,31 +6,30 @@ import {
   HardDrive,
   LayoutDashboard,
   LogOut,
-  Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
   Settings,
-  Sun,
 } from 'lucide-react';
 import { useAuth } from './components/AuthContext';
 import Logo from './components/Logo';
-import { useThemeMode } from './components/ThemeModeContext';
 import UserChip from './components/UserChip';
+import {
+  AppShell,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  PageHeader,
+  ThemeToggle,
+  type NavItem,
+} from './components/ui';
 import SettingsPage from './pages/Settings';
 import Storage from './pages/Storage';
 
-interface MenuItem {
-  id: string;
-  label: string;
-  icon: typeof LayoutDashboard;
-}
-
-const MENU: MenuItem[] = [
+const MENU = [
   { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
   { id: 'projects', label: 'Dự án', icon: FolderKanban },
   { id: 'storage', label: 'Lưu trữ', icon: HardDrive },
   { id: 'ai', label: 'Trợ lý AI', icon: Bot },
-];
+] as const;
 
 const VALID_PAGES = ['overview', 'projects', 'storage', 'ai', 'settings'] as const;
 
@@ -53,7 +44,6 @@ function getPageFromPath(pathname: string): string {
 export default function App() {
   const { user, logout } = useAuth();
   const [activeId, setActiveId] = useState(() => getPageFromPath(window.location.pathname));
-  const [isCollapsed, setIsCollapsed] = useState(false);
 
   const navigateTo = (id: string) => {
     setActiveId(id);
@@ -68,120 +58,117 @@ export default function App() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
-  const { mode, setMode } = useThemeMode();
-  const isDark =
-    mode === 'dark' ||
-    (mode === 'system' &&
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   const isAdmin = user?.vai_tro === 'admin';
-  const activeItem = MENU.find((m) => m.id === activeId) ?? MENU[0];
+  const activeItem = MENU.find((m) => m.id === activeId);
 
-  const sideNav = (
-    <SideNav
-      aria-label="Menu chính"
-      collapsible={{
-        isCollapsed,
-        onCollapsedChange: setIsCollapsed,
-        hasButton: false,
-      }}
-      header={
+  const navItems: NavItem[] = MENU.map((item) => {
+    const IconComp = item.icon;
+    return {
+      id: item.id,
+      label: item.label,
+      icon: <IconComp className="size-4" />,
+      active: activeId === item.id,
+      onClick: () => navigateTo(item.id),
+    };
+  });
+
+  const mobileTabItems: NavItem[] = [
+    ...navItems,
+    {
+      id: 'settings',
+      label: 'Cài đặt',
+      icon: <Settings className="size-4" />,
+      active: activeId === 'settings',
+      onClick: () => navigateTo('settings'),
+    },
+  ];
+
+  return (
+    <AppShell
+      brand={
         <button
           type="button"
           onClick={() => navigateTo('overview')}
           aria-label="Về trang chủ"
-          className="flex min-w-0 w-full items-center justify-center px-2 py-2 bg-transparent border-0 text-inherit cursor-pointer"
+          className="flex w-full items-center justify-center cursor-pointer"
         >
-          <Logo height={34} collapsed={isCollapsed} />
+          <Logo height={30} />
         </button>
       }
-      footer={
-        <div className="flex flex-col gap-1 p-2">
-          <SideNavItem label="Xuất dữ liệu" icon={<Icon icon={Download} />} onClick={() => {}} />
-          <SideNavItem
-            label="Cài đặt"
-            icon={<Icon icon={Settings} />}
-            isSelected={activeId === 'settings'}
+      navItems={navItems}
+      mobileTabItems={mobileTabItems}
+      sidebarFooter={
+        <div className="flex flex-col gap-1">
+          <button
+            type="button"
+            onClick={() => {}}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-fg-muted hover:bg-surface-2 hover:text-fg transition-colors cursor-pointer"
+          >
+            <Download className="size-4 shrink-0" />
+            <span>Xuất dữ liệu</span>
+          </button>
+          <button
+            type="button"
             onClick={() => navigateTo('settings')}
+            aria-current={activeId === 'settings' ? 'page' : undefined}
+            className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
+              activeId === 'settings'
+                ? 'bg-primary-soft text-primary-soft-fg'
+                : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
+            }`}
+          >
+            <Settings className="size-4 shrink-0" />
+            <span>Cài đặt</span>
+          </button>
+        </div>
+      }
+      topbarLeft={
+        <span className="text-sm font-semibold text-fg">
+          {activeId === 'settings' ? 'Cài đặt' : activeItem?.label ?? 'MTDD'}
+        </span>
+      }
+      topbarRight={
+        <div className="flex items-center gap-2">
+          <UserChip
+            name={user?.ho_ten || user?.ten_dang_nhap || ''}
+            src={user?.anh_dai_dien || undefined}
           />
+          {isAdmin && <Badge tone="primary">admin</Badge>}
+          <ThemeToggle />
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label="Đăng xuất"
+            title="Đăng xuất"
+            onClick={logout}
+          >
+            <LogOut className="size-4" />
+          </Button>
         </div>
       }
     >
-      {MENU.map((item) => (
-        <SideNavItem
-          key={item.id}
-          label={item.label}
-          icon={<Icon icon={item.icon} />}
-          isSelected={activeId === item.id}
-          onClick={() => navigateTo(item.id)}
-        />
-      ))}
-    </SideNav>
-  );
-
-  return (
-    <AppShell variant="section" sideNav={sideNav} contentPadding={0}>
-      <div className="flex min-h-full flex-col">
-        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between border-b border-(--color-border) bg-(--color-background-surface) px-4">
-          <div className="flex items-center gap-2">
-            <Button
-              label={isCollapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
-              tooltip={isCollapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
-              size="sm"
-              variant="ghost"
-              isIconOnly
-              icon={<Icon icon={isCollapsed ? PanelLeftOpen : PanelLeftClose} />}
-              onClick={() => setIsCollapsed((c) => !c)}
-            />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <UserChip
-              name={user?.ho_ten || user?.ten_dang_nhap || ''}
-              src={user?.anh_dai_dien || undefined}
-            />
-            {isAdmin && <Badge variant="info" label="admin" />}
-            <Button
-              label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-              tooltip={isDark ? 'Giao diện sáng' : 'Giao diện tối'}
-              size="sm"
-              isIconOnly
-              icon={<Icon icon={isDark ? Sun : Moon} />}
-              onClick={() => setMode(isDark ? 'light' : 'dark')}
-            />
-            <Button
-              label="Đăng xuất"
-              tooltip="Đăng xuất"
-              size="sm"
-              isIconOnly
-              icon={<Icon icon={LogOut} />}
-              onClick={logout}
-            />
-          </div>
-        </header>
-
-        <div className="flex-1 p-4 md:p-6">
-          {activeId === 'settings' ? (
-            <SettingsPage />
-          ) : activeId === 'storage' ? (
-            <Storage />
-          ) : (
-            <div className="flex flex-col gap-4">
-              <Heading level={2}>{activeItem.label}</Heading>
-              <Card padding={4}>
-                <div className="flex flex-col gap-2">
-                  <Text weight="semibold">Khung giao diện UI</Text>
-                  <Text color="secondary">
-                    Phần khung cho mục {activeItem.label}. Bạn có thể chọn mục Lưu trữ để quản lý
-                    tệp hoặc Cài đặt ở cuối thanh bên để quản lý tài khoản.
-                  </Text>
-                </div>
-              </Card>
-            </div>
-          )}
+      {activeId === 'settings' ? (
+        <SettingsPage />
+      ) : activeId === 'storage' ? (
+        <Storage />
+      ) : (
+        <div className="flex flex-col gap-5">
+          <PageHeader
+            title={activeItem?.label ?? 'Tổng quan'}
+            description="Không gian làm việc MTDD xây dựng trên Clean SaaS Design System."
+          />
+          <Card>
+            <CardContent className="pt-4">
+              <p className="text-sm text-fg-muted">
+                Phần khung cho mục <strong className="text-fg">{activeItem?.label}</strong>. Bạn có
+                thể chọn <strong className="text-fg">Lưu trữ</strong> để quản lý tệp Google Drive NAS
+                hoặc <strong className="text-fg">Cài đặt</strong> ở cuối sidebar để quản lý tài khoản.
+              </p>
+            </CardContent>
+          </Card>
         </div>
-      </div>
+      )}
     </AppShell>
   );
 }

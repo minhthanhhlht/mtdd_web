@@ -1,16 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Avatar } from '@astryxdesign/core/Avatar';
-import { Badge } from '@astryxdesign/core/Badge';
-import { Banner } from '@astryxdesign/core/Banner';
-import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
-import { Heading } from '@astryxdesign/core/Heading';
-import { Icon } from '@astryxdesign/core/Icon';
-import { Selector } from '@astryxdesign/core/Selector';
-import { pixel, proportional } from '@astryxdesign/core/Table';
-import { Text } from '@astryxdesign/core/Text';
-import { TextArea } from '@astryxdesign/core/TextArea';
-import { TextInput } from '@astryxdesign/core/TextInput';
 import { Camera, Circle, CircleCheck, Trash2 } from 'lucide-react';
 import {
   changePassword,
@@ -24,15 +12,37 @@ import {
   type UserItem,
 } from '../api';
 import { useAuth } from '../components/AuthContext';
-import DataTable from '../components/DataTable';
 import { useDialog } from '../components/DialogContext';
 import PasswordField from '../components/PasswordField';
 import RowMenu from '../components/RowMenu';
 import { ErrorBox } from '../components/StateMessage';
-import { useToast } from '../components/Toast';
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Field,
+  Input,
+  Select,
+  Table,
+  TableBody,
+  TableHead,
+  TableRow,
+  TableTd,
+  TableTh,
+  Textarea,
+  useToast,
+} from '../components/ui';
 import { getPasswordRules, validateNewPassword } from '../utils/password-policy';
 
-const ROLE_OPTIONS: Array<'user' | 'admin'> = ['user', 'admin'];
+const ROLE_OPTIONS = [
+  { value: 'user', label: 'user' },
+  { value: 'admin', label: 'admin' },
+];
 const GB_BYTES = 1024 * 1024 * 1024;
 
 function formatDateTime(value?: string) {
@@ -154,86 +164,89 @@ function ProfileCard() {
 
   return (
     <Card>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-        <Heading level={2}>Thông tin cá nhân</Heading>
-
-        <div className="flex flex-wrap items-center gap-4 py-1">
-          <Avatar
-            name={form.ho_ten || me?.ten_dang_nhap || ''}
-            src={form.anh_dai_dien || undefined}
-            size={64}
-            tooltip={false}
-          />
-          <div className="flex flex-col gap-2">
-            <input ref={fileRef} type="file" accept="image/*" hidden onChange={handleAvatarChange} />
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                label="Chọn ảnh"
-                icon={<Icon icon={Camera} />}
-                onClick={() => fileRef.current?.click()}
-              />
-              {form.anh_dai_dien && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  label="Xóa ảnh"
-                  icon={<Icon icon={Trash2} />}
-                  onClick={() => setForm((f) => ({ ...f, anh_dai_dien: '' }))}
-                />
-              )}
+      <CardHeader>
+        <CardTitle>Thông tin cá nhân</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-4 py-1">
+            <Avatar
+              name={form.ho_ten || me?.ten_dang_nhap || ''}
+              src={form.anh_dai_dien || undefined}
+              size="xl"
+            />
+            <div className="flex flex-col gap-2">
+              <input ref={fileRef} type="file" accept="image/*" hidden onChange={handleAvatarChange} />
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="secondary" onClick={() => fileRef.current?.click()}>
+                  <Camera className="size-3.5" />
+                  <span>Chọn ảnh</span>
+                </Button>
+                {form.anh_dai_dien && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setForm((f) => ({ ...f, anh_dai_dien: '' }))}
+                  >
+                    <Trash2 className="size-3.5" />
+                    <span>Xóa ảnh</span>
+                  </Button>
+                )}
+              </div>
+              <p className="text-xs text-fg-muted">Hỗ trợ PNG, JPG, WebP (tự động thu gọn vừa khung).</p>
             </div>
-            <Text type="supporting">Hỗ trợ PNG, JPG, WebP (tự động thu gọn vừa khung).</Text>
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <TextInput
-            label="Họ và tên"
-            placeholder="Ví dụ: Nguyễn Văn A"
-            value={form.ho_ten}
-            onChange={(v) => setForm((f) => ({ ...f, ho_ten: v }))}
-          />
-          <TextInput
-            label="Chức vụ / Bộ phận"
-            placeholder="Ví dụ: Developer"
-            value={form.chuc_vu}
-            onChange={(v) => setForm((f) => ({ ...f, chuc_vu: v }))}
-          />
-          <TextInput
-            type="email"
-            label="Email"
-            placeholder="name@example.com"
-            value={form.email}
-            onChange={(v) => setForm((f) => ({ ...f, email: v }))}
-          />
-          <TextInput
-            type="tel"
-            label="Số điện thoại"
-            placeholder="09xx xxx xxx"
-            value={form.so_dien_thoai}
-            onChange={(v) => setForm((f) => ({ ...f, so_dien_thoai: v }))}
-          />
-        </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label="Họ và tên">
+              <Input
+                placeholder="Ví dụ: Nguyễn Văn A"
+                value={form.ho_ten}
+                onChange={(e) => setForm((f) => ({ ...f, ho_ten: e.target.value }))}
+              />
+            </Field>
+            <Field label="Chức vụ / Bộ phận">
+              <Input
+                placeholder="Ví dụ: Developer"
+                value={form.chuc_vu}
+                onChange={(e) => setForm((f) => ({ ...f, chuc_vu: e.target.value }))}
+              />
+            </Field>
+            <Field label="Email">
+              <Input
+                type="email"
+                placeholder="name@example.com"
+                value={form.email}
+                onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+              />
+            </Field>
+            <Field label="Số điện thoại">
+              <Input
+                type="tel"
+                placeholder="09xx xxx xxx"
+                value={form.so_dien_thoai}
+                onChange={(e) => setForm((f) => ({ ...f, so_dien_thoai: e.target.value }))}
+              />
+            </Field>
+          </div>
 
-        <TextArea
-          label="Giới thiệu"
-          placeholder="Ghi chú ngắn về bản thân..."
-          rows={3}
-          value={form.gioi_thieu}
-          onChange={(v) => setForm((f) => ({ ...f, gioi_thieu: v }))}
-        />
+          <Field label="Giới thiệu">
+            <Textarea
+              placeholder="Ghi chú ngắn về bản thân..."
+              rows={3}
+              value={form.gioi_thieu}
+              onChange={(e) => setForm((f) => ({ ...f, gioi_thieu: e.target.value }))}
+            />
+          </Field>
 
-        {error && <Banner status="error" title={error} />}
-        <div>
-          <Button
-            type="submit"
-            variant="primary"
-            label={saving ? 'Đang lưu...' : 'Lưu hồ sơ'}
-            isDisabled={saving}
-          />
-        </div>
-      </form>
+          {error && <Alert tone="danger">{error}</Alert>}
+          <div>
+            <Button type="submit" variant="primary" loading={saving}>
+              {saving ? 'Đang lưu...' : 'Lưu hồ sơ'}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
     </Card>
   );
 }
@@ -275,24 +288,13 @@ function ChangeOwnPassword() {
     }
   };
 
-  const field = (key: 'old' | 'next' | 'confirm', label: string) => (
-    <PasswordField
-      label={label}
-      htmlName={`mat_khau_${key}`}
-      autoComplete={key === 'old' ? 'current-password' : 'new-password'}
-      value={values[key]}
-      onChange={(v) => {
-        setValues({ ...values, [key]: v });
-        setErrors({});
-      }}
-      status={errors[key] ? { type: 'error', message: errors[key] } : undefined}
-    />
-  );
-
   return (
     <Card>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-          <Heading level={2}>Đổi mật khẩu của tôi</Heading>
+      <CardHeader>
+        <CardTitle>Đổi mật khẩu của tôi</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={submit} noValidate className="flex flex-col gap-3">
           <input
             type="text"
             name="username"
@@ -301,40 +303,68 @@ function ChangeOwnPassword() {
             readOnly
             hidden
           />
-          {field('old', 'Mật khẩu hiện tại')}
-          {field('next', 'Mật khẩu mới')}
-          {field('confirm', 'Nhập lại mật khẩu mới')}
-          <ul className="flex flex-col gap-1.5">
+          <PasswordField
+            label="Mật khẩu hiện tại"
+            name="mat_khau_old"
+            autoComplete="current-password"
+            value={values.old}
+            onChange={(v) => {
+              setValues({ ...values, old: v });
+              setErrors({});
+            }}
+            error={errors.old}
+          />
+          <PasswordField
+            label="Mật khẩu mới"
+            name="mat_khau_new"
+            autoComplete="new-password"
+            value={values.next}
+            onChange={(v) => {
+              setValues({ ...values, next: v });
+              setErrors({});
+            }}
+            error={errors.next}
+          />
+          <PasswordField
+            label="Nhập lại mật khẩu mới"
+            name="mat_khau_confirm"
+            autoComplete="new-password"
+            value={values.confirm}
+            onChange={(v) => {
+              setValues({ ...values, confirm: v });
+              setErrors({});
+            }}
+            error={errors.confirm}
+          />
+          <ul className="flex flex-col gap-1.5 text-sm">
             {getPasswordRules(values.next, values.old, values.confirm).map((rule) => (
               <li key={rule.text} className="flex items-center gap-2">
-                <span className={rule.ok ? 'text-(--color-text-success)' : 'text-(--color-text-secondary)'}>
-                  <Icon icon={rule.ok ? CircleCheck : Circle} size="sm" />
-                </span>
-                <Text color={rule.ok ? 'primary' : 'secondary'}>{rule.text}</Text>
+                {rule.ok ? (
+                  <CircleCheck className="size-4 text-success shrink-0" />
+                ) : (
+                  <Circle className="size-4 text-fg-subtle shrink-0" />
+                )}
+                <span className={rule.ok ? 'text-fg' : 'text-fg-muted'}>{rule.text}</span>
               </li>
             ))}
           </ul>
-          {errors.form && <Banner status="error" title={errors.form} />}
-        <div>
-          <Button
-            type="submit"
-            variant="primary"
-            label={saving ? 'Đang lưu...' : 'Đổi mật khẩu'}
-            isDisabled={saving}
-          />
-        </div>
-      </form>
+          {errors.form && <Alert tone="danger">{errors.form}</Alert>}
+          <div>
+            <Button type="submit" variant="primary" loading={saving}>
+              {saving ? 'Đang lưu...' : 'Đổi mật khẩu'}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
     </Card>
   );
 }
-
-type UserRow = UserItem & Record<string, unknown>;
 
 function ManageUsers() {
   const toast = useToast();
   const dialog = useDialog();
   const { user: me } = useAuth();
-  const [users, setUsers] = useState<UserRow[]>([]);
+  const [users, setUsers] = useState<UserItem[]>([]);
   const [summary, setSummary] = useState<StorageSummary | null>(null);
   const [error, setError] = useState('');
   const [form, setForm] = useState<{
@@ -352,7 +382,7 @@ function ManageUsers() {
   const load = useCallback(() => {
     listUsers()
       .then((data) => {
-        setUsers(data.items as UserRow[]);
+        setUsers(data.items);
         setSummary(data.storageSummary ?? null);
         setError('');
       })
@@ -401,8 +431,10 @@ function ManageUsers() {
     }
   };
 
-  const setQuota = async (u: UserRow) => {
-    const initial = u.han_muc_luu_tru ? String(Math.round((u.han_muc_luu_tru / GB_BYTES) * 10) / 10) : '';
+  const setQuota = async (u: UserItem) => {
+    const initial = u.han_muc_luu_tru
+      ? String(Math.round((u.han_muc_luu_tru / GB_BYTES) * 10) / 10)
+      : '';
     const availableForUser =
       summary?.remaining !== null && summary?.remaining !== undefined
         ? summary.remaining + (u.han_muc_luu_tru ?? 0)
@@ -431,7 +463,7 @@ function ManageUsers() {
     );
   };
 
-  const resetPassword = async (u: UserRow) => {
+  const resetPassword = async (u: UserItem) => {
     const password = await dialog.prompt({
       title: `Đặt lại mật khẩu cho ${u.ten_dang_nhap}`,
       inputLabel: 'Mật khẩu mới',
@@ -444,7 +476,7 @@ function ManageUsers() {
     }
   };
 
-  const remove = async (u: UserRow) => {
+  const remove = async (u: UserItem) => {
     const ok = await dialog.confirm({
       title: 'Xóa tài khoản',
       message: `Xóa tài khoản "${u.ten_dang_nhap}"?`,
@@ -454,137 +486,126 @@ function ManageUsers() {
     if (ok) run(() => deleteUser(u.id), 'Đã xóa tài khoản');
   };
 
-  const columns = [
-    {
-      key: 'ten_dang_nhap',
-      header: 'Tên đăng nhập',
-      width: proportional(1, { minWidth: 160 }),
-      renderCell: (u: UserRow) => (
-        <span>
-          {u.ten_dang_nhap}
-          {u.bat_buoc_doi_mat_khau ? (
-            <span className="ml-2">
-              <Badge variant="warning" label="chưa đổi mật khẩu" />
-            </span>
-          ) : null}
-        </span>
-      ),
-    },
-    {
-      key: 'vai_tro',
-      header: 'Vai trò',
-      width: pixel(135),
-      renderCell: (u: UserRow) => (
-        <Selector
-          label={`Vai trò của ${u.ten_dang_nhap}`}
-          isLabelHidden
-          width={110}
-          value={u.vai_tro}
-          options={ROLE_OPTIONS}
-          onChange={(v) => v && run(() => updateUser(u.id, { vai_tro: v as 'admin' | 'user' }), 'Đã đổi vai trò')}
-        />
-      ),
-    },
-    {
-      key: 'han_muc_luu_tru',
-      header: 'Hạn mức',
-      width: pixel(120),
-      renderCell: (u: UserRow) => (
-        <span className="tabular-nums text-(--color-text-secondary)">
-          {u.vai_tro === 'admin' ? 'Toàn kho' : formatQuotaGB(u.han_muc_luu_tru)}
-        </span>
-      ),
-    },
-    {
-      key: 'tao_luc',
-      header: 'Tạo lúc',
-      width: pixel(165),
-      renderCell: (u: UserRow) => <span className="tabular-nums">{formatDateTime(u.tao_luc)}</span>,
-    },
-    {
-      key: 'so_phien',
-      header: 'Số phiên',
-      width: pixel(85),
-      renderCell: (u: UserRow) => <span className="tabular-nums">{u.so_phien ?? 0}</span>,
-    },
-    {
-      key: 'thao_tac',
-      header: '',
-      width: pixel(55),
-      renderCell: (u: UserRow) => (
-        <RowMenu
-          items={[
-            ...(u.vai_tro !== 'admin'
-              ? [{ label: 'Đặt hạn mức (GB)', icon: 'edit' as const, onClick: () => setQuota(u) }]
-              : []),
-            { label: 'Đặt lại mật khẩu', icon: 'key', onClick: () => resetPassword(u) },
-            {
-              label: 'Xóa tài khoản',
-              icon: 'trash',
-              danger: true,
-              disabled: u.ten_dang_nhap === me?.ten_dang_nhap,
-              onClick: () => remove(u),
-            },
-          ]}
-        />
-      ),
-    },
-  ];
-
   return (
     <Card>
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Heading level={2}>Quản lý tài khoản</Heading>
-          {summary && (
-            <Text color="secondary">
-              Đã cấp: <Text weight="semibold">{formatQuotaSize(summary.allocatedTotal)}</Text>
-              {summary.totalLimit !== null && (
-                <>
-                  {' · '}Còn lại: <Text weight="semibold">{formatQuotaSize(summary.remaining)}</Text>
-                  {' / '}
-                  {formatQuotaSize(summary.totalLimit)}
-                </>
-              )}
-            </Text>
-          )}
-        </div>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+        <CardTitle>Quản lý tài khoản</CardTitle>
+        {summary && (
+          <p className="text-xs text-fg-muted">
+            Đã cấp: <span className="font-semibold text-fg">{formatQuotaSize(summary.allocatedTotal)}</span>
+            {summary.totalLimit !== null && (
+              <>
+                {' · '}Còn lại:{' '}
+                <span className="font-semibold text-fg">{formatQuotaSize(summary.remaining)}</span>
+                {' / '}
+                {formatQuotaSize(summary.totalLimit)}
+              </>
+            )}
+          </p>
+        )}
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
         <form onSubmit={add} noValidate className="flex flex-wrap items-end gap-3">
-          <TextInput
-            label="Tên đăng nhập"
-            htmlName="ten_dang_nhap"
-            autoComplete="off"
-            value={form.ten_dang_nhap}
-            onChange={(v) => setForm({ ...form, ten_dang_nhap: v })}
-          />
-          <TextInput
-            label="Mật khẩu"
-            htmlName="mat_khau"
-            autoComplete="off"
-            value={form.mat_khau}
-            onChange={(v) => setForm({ ...form, mat_khau: v })}
-          />
-          <Selector
-            label="Vai trò"
-            width={120}
-            value={form.vai_tro}
-            options={ROLE_OPTIONS}
-            onChange={(v) => setForm({ ...form, vai_tro: (v as 'admin' | 'user') ?? 'user' })}
-          />
-          <TextInput
-            label="Hạn mức (GB)"
-            htmlName="han_muc_gb"
-            placeholder="Không giới hạn"
-            value={form.han_muc_gb}
-            onChange={(v) => setForm({ ...form, han_muc_gb: v })}
-          />
-          <div className="flex h-8 items-center">
-            <Button type="submit" variant="primary" label="Thêm tài khoản" />
-          </div>
+          <Field label="Tên đăng nhập" className="w-full sm:w-48">
+            <Input
+              name="ten_dang_nhap"
+              autoComplete="off"
+              value={form.ten_dang_nhap}
+              onChange={(e) => setForm({ ...form, ten_dang_nhap: e.target.value })}
+            />
+          </Field>
+          <Field label="Mật khẩu" className="w-full sm:w-44">
+            <Input
+              name="mat_khau"
+              autoComplete="off"
+              value={form.mat_khau}
+              onChange={(e) => setForm({ ...form, mat_khau: e.target.value })}
+            />
+          </Field>
+          <Field label="Vai trò" className="w-28">
+            <Select
+              value={form.vai_tro}
+              options={ROLE_OPTIONS}
+              onChange={(v) => setForm({ ...form, vai_tro: (v as 'admin' | 'user') ?? 'user' })}
+            />
+          </Field>
+          <Field label="Hạn mức (GB)" className="w-full sm:w-36">
+            <Input
+              name="han_muc_gb"
+              placeholder="Không giới hạn"
+              value={form.han_muc_gb}
+              onChange={(e) => setForm({ ...form, han_muc_gb: e.target.value })}
+            />
+          </Field>
+          <Button type="submit" variant="primary">
+            Thêm tài khoản
+          </Button>
         </form>
+
         <ErrorBox message={error} onRetry={load} />
-        <DataTable<UserRow> minWidth={720} data={users} columns={columns} idKey="id" density="compact" />
-      </div>
+
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableTh>Tên đăng nhập</TableTh>
+              <TableTh>Vai trò</TableTh>
+              <TableTh>Hạn mức</TableTh>
+              <TableTh>Tạo lúc</TableTh>
+              <TableTh numeric>Số phiên</TableTh>
+              <TableTh className="w-14" />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {users.map((u) => (
+              <TableRow key={u.id}>
+                <TableTd>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-fg">{u.ten_dang_nhap}</span>
+                    {Boolean(u.bat_buoc_doi_mat_khau) && (
+                      <Badge tone="warning">chưa đổi mật khẩu</Badge>
+                    )}
+                  </div>
+                </TableTd>
+                <TableTd>
+                  <div className="w-28">
+                    <Select
+                      value={u.vai_tro}
+                      options={ROLE_OPTIONS}
+                      onChange={(v) =>
+                        v && run(() => updateUser(u.id, { vai_tro: v as 'admin' | 'user' }), 'Đã đổi vai trò')
+                      }
+                    />
+                  </div>
+                </TableTd>
+                <TableTd className="tabular-nums text-fg-muted">
+                  {u.vai_tro === 'admin' ? 'Toàn kho' : formatQuotaGB(u.han_muc_luu_tru)}
+                </TableTd>
+                <TableTd className="tabular-nums text-fg-muted">{formatDateTime(u.tao_luc)}</TableTd>
+                <TableTd numeric className="tabular-nums">
+                  {u.so_phien ?? 0}
+                </TableTd>
+                <TableTd>
+                  <RowMenu
+                    items={[
+                      ...(u.vai_tro !== 'admin'
+                        ? [{ label: 'Đặt hạn mức (GB)', icon: 'edit' as const, onClick: () => setQuota(u) }]
+                        : []),
+                      { label: 'Đặt lại mật khẩu', icon: 'key', onClick: () => resetPassword(u) },
+                      {
+                        label: 'Xóa tài khoản',
+                        icon: 'trash',
+                        danger: true,
+                        disabled: u.ten_dang_nhap === me?.ten_dang_nhap,
+                        onClick: () => remove(u),
+                      },
+                    ]}
+                  />
+                </TableTd>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
     </Card>
   );
 }
@@ -592,9 +613,9 @@ function ManageUsers() {
 export default function Accounts({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   return (
-    <div className="flex flex-col gap-4">
-      {!embedded && <Heading level={1}>Tài khoản</Heading>}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 items-start">
+    <div className="flex flex-col gap-5">
+      {!embedded && <h1 className="text-xl font-bold tracking-tight text-fg">Tài khoản</h1>}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 items-start">
         <ProfileCard />
         <ChangeOwnPassword />
       </div>

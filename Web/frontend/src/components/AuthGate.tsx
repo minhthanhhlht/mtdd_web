@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Banner } from '@astryxdesign/core/Banner';
-import { Spinner } from '@astryxdesign/core/Spinner';
 import { getMe, logout as apiLogout, type AuthUser } from '../api';
 import ForceChangePassword from '../pages/ForceChangePassword';
 import Login from '../pages/Login';
 import { AuthContext } from './AuthContext';
+import { Alert } from './ui';
 
 interface GateState {
   loading: boolean;
@@ -61,15 +60,20 @@ export default function AuthGate({ children }: { children: ReactNode }) {
 
   if (state.loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Spinner size="md" label="Đang tải..." />
+      <div className="flex min-h-screen items-center justify-center bg-bg text-fg-muted">
+        <div className="flex items-center gap-2 text-sm">
+          <span className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          <span>Đang tải...</span>
+        </div>
       </div>
     );
   }
   if (state.error && !state.user) {
     return (
       <div className="m-6">
-        <Banner status="error" title={state.error} />
+        <Alert tone="danger" title="Lỗi kết nối">
+          {state.error}
+        </Alert>
       </div>
     );
   }

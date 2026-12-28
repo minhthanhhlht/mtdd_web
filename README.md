@@ -423,3 +423,17 @@ npm run preview  # Xem trước bản production đã build
    - Loại trừ `node_modules/`, `**/dist/`, `**/.env`, `**/*.db*`, `.DS_Store`, `Thumbs.db`.
 3. **Khởi tạo Git & Đẩy code:**
    - `git init -b main`, thêm remote `origin`, commit toàn bộ mã nguồn và push lên `main`.
+
+### Phiên 32 — 2026-12-28 (13:07)
+**Mục tiêu:** Thay thế toàn bộ giao diện cũ (`@astryxdesign/core`) bằng bộ **Clean SaaS Design System** từ `D:\AI\MTDD\UI_UX\design-system` và cập nhật Rule bắt buộc dùng bộ UI mới.
+
+1. **Nạp bộ Design System vào `Web/frontend/src/`:**
+   - Copy toàn bộ `styles/` (`index.css`, `tokens.css`, `animations.css`, tích hợp font `Be Vietnam Pro` cục bộ) và `components/ui/` (47 module UI tự viết).
+2. **Chuyển đổi toàn bộ giao diện sang `components/ui`:**
+   - Cập nhật `main.tsx`, `App.tsx`, `AuthGate.tsx`, `AuthLayout.tsx`, `DialogContext.tsx`, `Logo.tsx`, `PasswordField.tsx`, `RowMenu.tsx`, `StateMessage.tsx`, `UserChip.tsx`, `Login.tsx`, `ForceChangePassword.tsx`, `Accounts.tsx`, `Settings.tsx`, `Storage.tsx`.
+   - Gỡ bỏ `astryx-themes.ts`, `index.css` cũ, `DataTable.tsx`, `ThemeModeContext.tsx`, `Toast.tsx` cũ và gỡ toàn bộ package `@astryxdesign/*`, `@stylexjs/*`, `antd` (giảm 230 packages, bundle JS giảm từ `1.25 MB` xuống `314 kB`).
+3. **Cập nhật Rule (`D:\AI\MTDD\GEMINI.md`):**
+   - Thêm Mục 3 bắt buộc mọi thiết kế mới và chỉnh sửa UI đều phải dùng `Web/frontend/src/components/ui/` và `src/styles/tokens.css` theo chuẩn `UI_UX/design-system/DESIGN.md` & `USAGE.md`, cấm dùng lại `@astryxdesign/*` hoặc `antd`.
+4. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass trong `1.18s` (0 lỗi, 0 cảnh báo).
+   - Commit & push lên `origin/main` (`https://github.com/minhthanhhlht/mtdd_web.git`).

@@ -1,0 +1,4 @@
+@import "../assets/fonts/Be_Vietnam_Pro/be-vietnam-pro.css";
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./animations.css";

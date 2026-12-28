@@ -1,0 +1,293 @@
+/* ==========================================================================
+   Clean SaaS Design System — Motion, AI Effects, Compact & Print Modes
+   ========================================================================== */
+
+@keyframes ds-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ds-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ds-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ds-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes ds-slide-left {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes ds-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ds-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes ds-chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ds-chat-flash {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  35% {
+    box-shadow: 0 0 0 4px var(--ring);
+  }
+}
+
+@keyframes ds-chat-typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes ds-focus-ring {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 6px var(--ring);
+  }
+}
+
+@keyframes ds-step-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+@keyframes ds-step-sheen {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -130% 0;
+  }
+}
+
+/* Core Overlay & Motion Classes */
+.anim-fade {
+  animation: 150ms ease-out ds-fade-in;
+}
+
+.anim-pop {
+  animation: 180ms cubic-bezier(0.2, 0.8, 0.2, 1) ds-pop-in;
+}
+
+.anim-reveal {
+  animation: 180ms cubic-bezier(0.2, 0.8, 0.2, 1) ds-reveal;
+}
+
+.anim-sheet {
+  animation: 240ms cubic-bezier(0.2, 0.8, 0.2, 1) ds-sheet-up;
+}
+
+.anim-slide {
+  animation: 240ms cubic-bezier(0.2, 0.8, 0.2, 1) ds-slide-left;
+}
+
+.anim-toast {
+  animation: 200ms ease-out ds-toast-in;
+}
+
+/* Chat, AI Assistant & Onboarding Coachmark Classes */
+.anim-chat-in {
+  animation: 220ms cubic-bezier(0.2, 0.8, 0.2, 1) ds-chat-in;
+}
+
+.anim-chat-flash {
+  animation: 2.2s ease-in-out ds-chat-flash;
+}
+
+.chat-typing-dot {
+  animation: 1.1s ease-in-out infinite ds-chat-typing;
+}
+
+.anim-focus-ring {
+  animation: 2s ease-in-out infinite ds-focus-ring;
+}
+
+.anim-focus-ring-slow {
+  animation: 3s ease-in-out infinite ds-focus-ring;
+}
+
+.ai-orb {
+  background-image: var(--brand-gradient);
+}
+
+.ai-step-pulse {
+  animation: 1.6s ease-out infinite ds-step-pulse;
+}
+
+.ai-step-sheen {
+  background-image: linear-gradient(
+    110deg,
+    transparent 25%,
+    color-mix(in srgb, var(--primary) 12%, transparent) 50%,
+    transparent 75%
+  );
+  background-size: 220% 100%;
+  animation: 2.2s linear infinite ds-step-sheen;
+}
+
+/* Skeleton Shimmer */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--surface-2);
+  border-radius: 0.5rem;
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--surface) 65%, transparent),
+    transparent
+  );
+  animation: 1.4s ease-in-out infinite ds-shimmer;
+}
+
+/* Utility Helpers */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.bg-brand-gradient {
+  background-image: var(--brand-gradient);
+}
+
+/* Compact Density Mode (add class="compact" to html, body, or a section) */
+.compact table th,
+.compact table td {
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+  font-size: 0.75rem;
+}
+
+.compact input:not([type="checkbox"]):not([type="radio"]),
+.compact select {
+  height: 2rem;
+  font-size: 0.75rem;
+}
+
+/* Print / Report Deck Mode */
+@media print {
+  aside,
+  header,
+  nav[aria-label="Điều hướng di động"],
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  html {
+    background: #ffffff !important;
+    color: #061a43 !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .deck-print {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+/* Respect User Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  .anim-fade,
+  .anim-pop,
+  .anim-reveal,
+  .anim-sheet,
+  .anim-slide,
+  .anim-toast,
+  .anim-chat-in,
+  .anim-chat-flash,
+  .chat-typing-dot,
+  .anim-focus-ring,
+  .anim-focus-ring-slow,
+  .ai-step-pulse,
+  .ai-step-sheen,
+  .skeleton::after {
+    animation: none !important;
+  }
+}

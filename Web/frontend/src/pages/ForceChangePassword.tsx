@@ -1,14 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Banner } from '@astryxdesign/core/Banner';
-import { Button } from '@astryxdesign/core/Button';
-import { Icon } from '@astryxdesign/core/Icon';
-import { Text } from '@astryxdesign/core/Text';
 import { Circle, CircleCheck, KeyRound } from 'lucide-react';
 import { changePassword } from '../api';
 import { useAuth } from '../components/AuthContext';
 import AuthLayout from '../components/AuthLayout';
 import PasswordField from '../components/PasswordField';
 import UserChip from '../components/UserChip';
+import { Alert, Button } from '../components/ui';
 import { getPasswordRules, validateNewPassword } from '../utils/password-policy';
 
 interface PasswordErrors {
@@ -50,9 +47,6 @@ export default function ForceChangePassword() {
 
   const rules = getPasswordRules(newPassword, oldPassword, confirm);
 
-  const status = (key: keyof PasswordErrors) =>
-    errors[key] ? ({ type: 'error', message: errors[key] } as const) : undefined;
-
   return (
     <AuthLayout
       title="Bạn cần đổi mật khẩu"
@@ -60,67 +54,64 @@ export default function ForceChangePassword() {
       subtitle="Tài khoản này đang dùng mật khẩu mặc định/do quản trị viên đặt. Hãy đặt mật khẩu mới để tiếp tục."
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <div className="flex items-center gap-2">
-          <Text color="secondary">Tài khoản:</Text>
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-fg-muted">Tài khoản:</span>
           <UserChip name={user?.ten_dang_nhap ?? ''} />
         </div>
         <input type="text" name="username" autoComplete="username" value={user?.ten_dang_nhap ?? ''} readOnly hidden />
         <PasswordField
           label="Mật khẩu hiện tại"
-          htmlName="mat_khau_old"
+          name="mat_khau_old"
           autoComplete="current-password"
-          size="lg"
           value={oldPassword}
           onChange={(v) => {
             setOldPassword(v);
             setErrors({});
           }}
-          status={status('old')}
+          error={errors.old}
         />
         <PasswordField
           label="Mật khẩu mới"
-          htmlName="mat_khau_new"
+          name="mat_khau_new"
           autoComplete="new-password"
-          size="lg"
           value={newPassword}
           onChange={(v) => {
             setNewPassword(v);
             setErrors({});
           }}
-          status={status('new')}
+          error={errors.new}
         />
         <PasswordField
           label="Nhập lại mật khẩu mới"
-          htmlName="mat_khau_confirm"
+          name="mat_khau_confirm"
           autoComplete="new-password"
-          size="lg"
           value={confirm}
           onChange={(v) => {
             setConfirm(v);
             setErrors({});
           }}
-          status={status('confirm')}
+          error={errors.confirm}
         />
-        <ul className="flex flex-col gap-1.5">
+        <ul className="flex flex-col gap-1.5 text-sm">
           {rules.map((rule) => (
             <li key={rule.text} className="flex items-center gap-2">
-              <span className={rule.ok ? 'text-(--color-text-success)' : 'text-(--color-text-secondary)'}>
-                <Icon icon={rule.ok ? CircleCheck : Circle} size="sm" />
-              </span>
-              <Text color={rule.ok ? 'primary' : 'secondary'}>{rule.text}</Text>
+              {rule.ok ? (
+                <CircleCheck className="size-4 text-success shrink-0" />
+              ) : (
+                <Circle className="size-4 text-fg-subtle shrink-0" />
+              )}
+              <span className={rule.ok ? 'text-fg' : 'text-fg-muted'}>{rule.text}</span>
             </li>
           ))}
         </ul>
-        {errors.form && <Banner status="error" title={errors.form} />}
+        {errors.form && <Alert tone="danger">{errors.form}</Alert>}
         <div className="flex gap-2">
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            label={saving ? 'Đang lưu...' : 'Đổi mật khẩu'}
-            isDisabled={saving}
-          />
-          <Button size="lg" label="Đăng xuất" onClick={logout} />
+          <Button type="submit" variant="primary" size="lg" loading={saving}>
+            {saving ? 'Đang lưu...' : 'Đổi mật khẩu'}
+          </Button>
+          <Button size="lg" variant="secondary" onClick={logout}>
+            Đăng xuất
+          </Button>
         </div>
       </form>
     </AuthLayout>

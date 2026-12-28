@@ -1,10 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { AlertDialog } from '@astryxdesign/core/AlertDialog';
-import { Button } from '@astryxdesign/core/Button';
-import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
-import { Layout, LayoutContent, LayoutFooter, LayoutHeader } from '@astryxdesign/core/Layout';
-import { Text } from '@astryxdesign/core/Text';
-import { TextInput } from '@astryxdesign/core/TextInput';
+import { Button, ConfirmDialog, Dialog, Field, Input } from './ui';
 import PasswordField from './PasswordField';
 
 interface ConfirmOptions {
@@ -41,7 +36,7 @@ const DialogContext = createContext<DialogContextValue>({
   prompt: async () => null,
 });
 
-function PromptDialog({
+function PromptDialogModal({
   dialog,
   onClose,
 }: {
@@ -60,53 +55,57 @@ function PromptDialog({
     onClose(value);
   };
 
-  const Input = dialog.inputType === 'password' ? PasswordField : TextInput;
-
   return (
     <Dialog
-      isOpen
-      onOpenChange={(open) => {
-        if (!open) onClose(null);
-      }}
-      purpose="form"
+      open
+      onClose={() => onClose(null)}
+      title={dialog.title}
+      description={dialog.message}
+      size="sm"
+      footer={
+        <>
+          <Button variant="secondary" size="sm" onClick={() => onClose(null)}>
+            {dialog.cancelLabel ?? 'Hủy'}
+          </Button>
+          <Button variant="primary" size="sm" onClick={submit}>
+            {dialog.confirmLabel ?? 'Đồng ý'}
+          </Button>
+        </>
+      }
     >
-      <Layout
-        header={
-          <LayoutHeader>
-            <DialogHeader
-              title={dialog.title}
-              onOpenChange={(open) => {
-                if (!open) onClose(null);
-              }}
-            />
-          </LayoutHeader>
-        }
-        content={
-          <LayoutContent>
-            {dialog.message && <Text display="block">{dialog.message}</Text>}
-            <Input
-              label={dialog.inputLabel ?? 'Giá trị'}
-              value={value}
-              placeholder={dialog.placeholder}
-              hasAutoFocus
-              onChange={(next) => {
-                setValue(next);
-                setError('');
-              }}
-              onEnter={submit}
-              status={error ? { type: 'error', message: error } : undefined}
-            />
-          </LayoutContent>
-        }
-        footer={
-          <LayoutFooter>
-            <div className="flex justify-end gap-2">
-              <Button label={dialog.cancelLabel ?? 'Hủy'} onClick={() => onClose(null)} />
-              <Button label={dialog.confirmLabel ?? 'Đồng ý'} variant="primary" onClick={submit} />
-            </div>
-          </LayoutFooter>
-        }
-      />
+      {dialog.inputType === 'password' ? (
+        <PasswordField
+          label={dialog.inputLabel ?? 'Giá trị'}
+          value={value}
+          placeholder={dialog.placeholder}
+          autoFocus
+          onChange={(next) => {
+            setValue(next);
+            setError('');
+          }}
+          onEnter={submit}
+          error={error || undefined}
+        />
+      ) : (
+        <Field label={dialog.inputLabel ?? 'Giá trị'} error={error || undefined}>
+          <Input
+            value={value}
+            placeholder={dialog.placeholder}
+            autoFocus
+            invalid={Boolean(error)}
+            onChange={(e) => {
+              setValue(e.target.value);
+              setError('');
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                submit();
+              }
+            }}
+          />
+        </Field>
+      )}
     </Dialog>
   );
 }
@@ -134,27 +133,25 @@ export function DialogProvider({ children }: { children: ReactNode }) {
     <DialogContext.Provider value={api}>
       {children}
       {dialog?.kind === 'confirm' && (
-        <AlertDialog
-          isOpen
-          onOpenChange={(isOpen) => {
-            if (!isOpen) {
-              dialog.resolve(false);
-              setDialog(null);
-            }
+        <ConfirmDialog
+          open
+          onClose={() => {
+            dialog.resolve(false);
+            setDialog(null);
           }}
-          title={dialog.title}
-          description={dialog.message ?? ''}
-          actionLabel={dialog.confirmLabel ?? 'Đồng ý'}
-          cancelLabel={dialog.cancelLabel ?? 'Hủy'}
-          actionVariant={dialog.danger ? 'destructive' : 'primary'}
-          onAction={() => {
+          onConfirm={() => {
             dialog.resolve(true);
             setDialog(null);
           }}
+          title={dialog.title}
+          description={dialog.message}
+          confirmLabel={dialog.confirmLabel ?? 'Đồng ý'}
+          cancelLabel={dialog.cancelLabel ?? 'Hủy'}
+          tone={dialog.danger ? 'danger' : 'primary'}
         />
       )}
       {dialog?.kind === 'prompt' && (
-        <PromptDialog
+        <PromptDialogModal
           key={dialog.title}
           dialog={dialog}
           onClose={(val) => {

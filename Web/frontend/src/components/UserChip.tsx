@@ -1,4 +1,4 @@
-import { Avatar } from '@astryxdesign/core/Avatar';
+import { Avatar } from './ui';
 
 export default function UserChip({
   name,
@@ -13,8 +13,8 @@ export default function UserChip({
 }) {
   return (
     <span className={`inline-flex min-w-0 items-center gap-2 ${className}`}>
-      <Avatar name={String(name ?? '')} src={src || undefined} size="xsm" tooltip={false} />
-      {showName && <span className="truncate">{name}</span>}
+      <Avatar name={String(name ?? '')} src={src || undefined} size="xs" />
+      {showName && <span className="truncate text-sm font-medium text-fg">{name}</span>}
     </span>
   );
 }

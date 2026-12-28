@@ -1,13 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { Banner } from '@astryxdesign/core/Banner';
-import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
-import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
-import { Text } from '@astryxdesign/core/Text';
-import { TextInput } from '@astryxdesign/core/TextInput';
 import { login, setupAccount } from '../api';
 import AuthLayout from '../components/AuthLayout';
 import PasswordField from '../components/PasswordField';
+import { Alert, Button, Card, CardContent, Checkbox, Field, Input } from '../components/ui';
 
 interface LoginProps {
   needsSetup: boolean;
@@ -34,7 +29,11 @@ export default function Login({ needsSetup, canSetup, onDone }: LoginProps) {
     return (
       <AuthLayout title="Chưa có tài khoản">
         <Card>
-          <Text>Hãy tạo tài khoản đầu tiên ngay trên máy chủ (mở http://127.0.0.1:608 trên máy chủ).</Text>
+          <CardContent className="pt-4">
+            <p className="text-sm text-fg">
+              Hãy tạo tài khoản đầu tiên ngay trên máy chủ (mở http://127.0.0.1:608 trên máy chủ).
+            </p>
+          </CardContent>
         </Card>
       </AuthLayout>
     );
@@ -62,9 +61,6 @@ export default function Login({ needsSetup, canSetup, onDone }: LoginProps) {
     }
   };
 
-  const status = (key: keyof LoginErrors) =>
-    errors[key] ? ({ type: 'error', message: errors[key] } as const) : undefined;
-
   return (
     <AuthLayout
       title={canSetup ? 'Tạo tài khoản đầu tiên' : 'Đăng nhập'}
@@ -75,46 +71,43 @@ export default function Login({ needsSetup, canSetup, onDone }: LoginProps) {
       }
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <TextInput
-          label="Tên đăng nhập"
-          htmlName="ten_dang_nhap"
-          autoComplete="username"
-          size="lg"
-          hasAutoFocus
-          value={name}
-          onChange={setName}
-          status={status('name')}
-        />
+        <Field label="Tên đăng nhập" error={errors.name}>
+          <Input
+            name="ten_dang_nhap"
+            autoComplete="username"
+            autoFocus
+            value={name}
+            invalid={Boolean(errors.name)}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </Field>
         <PasswordField
           label="Mật khẩu"
-          htmlName="mat_khau"
+          name="mat_khau"
           autoComplete={canSetup ? 'new-password' : 'current-password'}
-          size="lg"
           value={password}
           onChange={setPassword}
-          status={status('password')}
+          error={errors.password}
         />
         {canSetup && (
           <PasswordField
             label="Nhập lại mật khẩu"
-            htmlName="mat_khau_nhap_lai"
+            name="mat_khau_nhap_lai"
             autoComplete="new-password"
-            size="lg"
             value={confirm}
             onChange={setConfirm}
-            status={status('confirm')}
+            error={errors.confirm}
           />
         )}
-        <CheckboxInput label="Ghi nhớ đăng nhập" value={remember} onChange={setRemember} htmlName="ghi_nho" />
-        {errors.form && <Banner status="error" title={errors.form} />}
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          width="100%"
-          label={saving ? 'Đang xử lý...' : canSetup ? 'Tạo tài khoản' : 'Đăng nhập'}
-          isDisabled={saving}
+        <Checkbox
+          label="Ghi nhớ đăng nhập"
+          checked={remember}
+          onChange={setRemember}
         />
+        {errors.form && <Alert tone="danger">{errors.form}</Alert>}
+        <Button type="submit" variant="primary" size="lg" loading={saving} className="w-full">
+          {saving ? 'Đang xử lý...' : canSetup ? 'Tạo tài khoản' : 'Đăng nhập'}
+        </Button>
       </form>
     </AuthLayout>
   );

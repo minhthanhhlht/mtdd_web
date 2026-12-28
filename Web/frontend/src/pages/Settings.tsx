@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
-import { Heading } from '@astryxdesign/core/Heading';
-import { Icon } from '@astryxdesign/core/Icon';
-import { Tab, TabList } from '@astryxdesign/core/TabList';
-import { Text } from '@astryxdesign/core/Text';
-import type { ThemeMode } from '@astryxdesign/core/theme';
 import { Monitor, Moon, SlidersHorizontal, Sun, Users } from 'lucide-react';
-import { useThemeMode } from '../components/ThemeModeContext';
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  PageHeader,
+  Tabs,
+  useTheme,
+  type ThemeMode,
+} from '../components/ui';
 import Accounts from './Accounts';
 
 const THEME_OPTIONS: Array<{ mode: ThemeMode; label: string; icon: typeof Sun }> = [
@@ -22,7 +26,7 @@ function getTabFromPath(pathname: string): string {
 
 export default function Settings() {
   const [tab, setTab] = useState(() => getTabFromPath(window.location.pathname));
-  const { mode, setMode } = useThemeMode();
+  const { mode, setMode } = useTheme();
 
   const handleTabChange = (nextTab: string) => {
     setTab(nextTab);
@@ -39,36 +43,63 @@ export default function Settings() {
   }, []);
 
   return (
-    <div className="flex flex-col gap-4">
-      <Heading level={1}>Cài đặt</Heading>
+    <div className="flex flex-col gap-5">
+      <PageHeader title="Cài đặt" description="Quản lý tài khoản cá nhân, phân quyền và giao diện." />
 
-      <TabList value={tab} onChange={handleTabChange} hasDivider role="tablist" aria-label="Danh mục cài đặt">
-        <Tab value="accounts" label="Tài khoản" icon={<Icon icon={Users} />} />
-        <Tab value="general" label="Giao diện" icon={<Icon icon={SlidersHorizontal} />} />
-      </TabList>
+      <Tabs
+        variant="underline"
+        value={tab}
+        onChange={handleTabChange}
+        items={[
+          {
+            value: 'accounts',
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                <Users className="size-4" />
+                <span>Tài khoản</span>
+              </span>
+            ),
+          },
+          {
+            value: 'general',
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                <SlidersHorizontal className="size-4" />
+                <span>Giao diện</span>
+              </span>
+            ),
+          },
+        ]}
+      />
 
       {tab === 'accounts' ? (
         <Accounts embedded />
       ) : (
         <div className="max-w-xl">
-          <Card padding={4}>
-            <div className="flex flex-col gap-3">
-              <Heading level={2}>Chế độ hiển thị</Heading>
-              <Text color="secondary">
+          <Card>
+            <CardHeader>
+              <CardTitle>Chế độ hiển thị</CardTitle>
+              <CardDescription>
                 Chọn giao diện sáng, tối hoặc tự động theo cài đặt của hệ điều hành.
-              </Text>
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
               <div className="flex flex-wrap gap-2">
-                {THEME_OPTIONS.map((opt) => (
-                  <Button
-                    key={opt.mode}
-                    label={opt.label}
-                    variant={mode === opt.mode ? 'primary' : 'secondary'}
-                    icon={<Icon icon={opt.icon} />}
-                    onClick={() => setMode(opt.mode)}
-                  />
-                ))}
+                {THEME_OPTIONS.map((opt) => {
+                  const IconComp = opt.icon;
+                  return (
+                    <Button
+                      key={opt.mode}
+                      variant={mode === opt.mode ? 'primary' : 'secondary'}
+                      onClick={() => setMode(opt.mode)}
+                    >
+                      <IconComp className="size-4" />
+                      <span>{opt.label}</span>
+                    </Button>
+                  );
+                })}
               </div>
-            </div>
+            </CardContent>
           </Card>
         </div>
       )}

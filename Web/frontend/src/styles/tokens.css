@@ -1,0 +1,329 @@
+/* ==========================================================================
+   Clean SaaS Design System — Tokens (Light & Dark + Tailwind CSS v4 @theme)
+   ========================================================================== */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+
+  /* Typography */
+  --font-sans: "Be Vietnam Pro", "Inter", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+
+  /* Surfaces & Borders */
+  --bg: #f4f7fc;
+  --surface: #ffffff;
+  --surface-2: #eaf0f9;
+  --surface-3: #dde7f5;
+  --border: #dfe7f2;
+  --border-strong: #c3cfe2;
+
+  /* Foreground / Text */
+  --fg: #061a43;
+  --fg-muted: #4a5c80;
+  --fg-subtle: #5a6b8c;
+
+  /* Brand & Accent */
+  --primary: #1b49ff;
+  --primary-hover: #1038cc;
+  --primary-fg: #ffffff;
+  --primary-soft: #e7edff;
+  --primary-soft-fg: #10327a;
+
+  --accent: #f97316;
+  --accent-soft: #fff1e6;
+  --accent-soft-fg: #9a3c06;
+
+  --brand-gradient: linear-gradient(135deg, #10327a 0%, #1b49ff 48%, #22d3ee 100%);
+
+  /* Semantic Status */
+  --success: #0f9f6e;
+  --success-soft: #eafaf3;
+  --success-fg: #047857;
+
+  --warning: #e0901a;
+  --warning-soft: #fdf4e4;
+  --warning-fg: #9a5b06;
+
+  --danger: #dc2f3c;
+  --danger-soft: #fef1f2;
+  --danger-fg: #c42430;
+
+  --info: #0e9bc4;
+  --info-soft: #e7f8fd;
+  --info-fg: #0d6f8c;
+
+  /* Category / Tag Palette (7 colors) */
+  --tag-amber-bg: #fdf0d2;
+  --tag-amber-fg: #8a5208;
+  --tag-amber-border: #f8dca1;
+
+  --tag-orange-bg: #ffe9d8;
+  --tag-orange-fg: #9a3c06;
+  --tag-orange-border: #fed0ae;
+
+  --tag-violet-bg: #e5e8ff;
+  --tag-violet-fg: #36339e;
+  --tag-violet-border: #ccd2ff;
+
+  --tag-sky-bg: #d9f4fb;
+  --tag-sky-fg: #0d6274;
+  --tag-sky-border: #aae6f5;
+
+  --tag-emerald-bg: #d1fae5;
+  --tag-emerald-fg: #065f46;
+  --tag-emerald-border: #a7f3d0;
+
+  --tag-rose-bg: #ffe4e6;
+  --tag-rose-fg: #9f1239;
+  --tag-rose-border: #fecdd3;
+
+  --tag-slate-bg: #e8eef7;
+  --tag-slate-fg: #31415f;
+  --tag-slate-border: #d4dfee;
+
+  /* Focus, Overlay & Elevation */
+  --ring: #1b49ff73;
+  --overlay: #061a4373;
+  --shadow-sm: 0 1px 2px #061a430d;
+  --shadow-md: 0 1px 3px #061a430f, 0 4px 12px #061a430f;
+  --shadow-lg: 0 12px 32px -8px #061a4333, 0 4px 8px -4px #061a430f;
+
+  /* Chart Series (9 colors) */
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
+  --series-6: #008300;
+  --series-7: #4a3aa7;
+  --series-8: #e34948;
+  --series-9: #0f9fb0;
+  --chart-grid: #e4ebf5;
+  --chart-axis: #7d8fae;
+
+  /* App Shell Layout */
+  --sidebar-w: 252px;
+  --topbar-h: 56px;
+  --tabbar-h: 60px;
+  --page-max: 1360px;
+  --page-max-wide: 1600px;
+
+  /* Z-Index Scale */
+  --z-focus: 45;
+  --z-greeter: 50;
+  --z-drawer: 55;
+  --z-modal: 60;
+  --z-viewer: 65;
+  --z-dropdown: 70;
+  --z-popover: 75;
+  --z-toast: 80;
+  --z-banner: 85;
+  --z-palette: 90;
+}
+
+/* Ultrawide Responsive Page Max */
+@media (min-width: 1920px) {
+  :root {
+    --page-max: 1680px;
+    --page-max-wide: 1840px;
+  }
+}
+
+@media (min-width: 2400px) {
+  :root {
+    --page-max: 2040px;
+    --page-max-wide: 2200px;
+  }
+}
+
+/* Dark Mode Tokens */
+.dark {
+  color-scheme: dark;
+
+  --bg: #060d1e;
+  --surface: #0c1830;
+  --surface-2: #13213d;
+  --surface-3: #1b2c4d;
+  --border: #1e3057;
+  --border-strong: #2c4473;
+
+  --fg: #e9f0ff;
+  --fg-muted: #9fb2d6;
+  --fg-subtle: #8c9fc6;
+
+  --primary: #6e93ff;
+  --primary-hover: #89a7ff;
+  --primary-fg: #04102b;
+  --primary-soft: #6e93ff26;
+  --primary-soft-fg: #b9ccff;
+
+  --accent: #fb923c;
+  --accent-soft: #fb923c21;
+  --accent-soft-fg: #fdba74;
+
+  --brand-gradient: linear-gradient(135deg, #1b49ff 0%, #3a6bff 48%, #22d3ee 100%);
+
+  --success: #34d399;
+  --success-soft: #34d3991f;
+  --success-fg: #34d399;
+
+  --warning: #f5b544;
+  --warning-soft: #f5b5441f;
+  --warning-fg: #f5b544;
+
+  --danger: #f87171;
+  --danger-soft: #f871711f;
+  --danger-fg: #f87171;
+
+  --info: #22d3ee;
+  --info-soft: #22d3ee1f;
+  --info-fg: #22d3ee;
+
+  --tag-amber-bg: #f5b54424;
+  --tag-amber-fg: #fbd38d;
+  --tag-amber-border: #f5b54452;
+
+  --tag-orange-bg: #f9731624;
+  --tag-orange-fg: #fdba74;
+  --tag-orange-border: #f9731652;
+
+  --tag-violet-bg: #818cf829;
+  --tag-violet-fg: #b4bdff;
+  --tag-violet-border: #818cf857;
+
+  --tag-sky-bg: #22d3ee24;
+  --tag-sky-fg: #7fe3f5;
+  --tag-sky-border: #22d3ee52;
+
+  --tag-emerald-bg: #34d39924;
+  --tag-emerald-fg: #6ee7b7;
+  --tag-emerald-border: #34d39952;
+
+  --tag-rose-bg: #fb718524;
+  --tag-rose-fg: #fda4af;
+  --tag-rose-border: #fb718552;
+
+  --tag-slate-bg: #94aac824;
+  --tag-slate-fg: #c6d4e8;
+  --tag-slate-border: #94aac84d;
+
+  --ring: #6e93ff8c;
+  --overlay: #00000099;
+  --shadow-sm: 0 1px 2px #00000066;
+  --shadow-md: 0 1px 3px #00000066, 0 4px 12px #0000004d;
+  --shadow-lg: 0 16px 40px -8px #000000b3;
+
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
+  --series-6: #008300;
+  --series-7: #9085e9;
+  --series-8: #f26b6b;
+  --series-9: #22b8cf;
+  --chart-grid: #1a2b4d;
+  --chart-axis: #7a8fb8;
+}
+
+/* Tailwind CSS v4 Theme Mapping */
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-fg: var(--primary-soft-fg);
+
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-fg: var(--accent-soft-fg);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-fg: var(--success-fg);
+
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-fg: var(--warning-fg);
+
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-fg: var(--danger-fg);
+
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-fg: var(--info-fg);
+
+  --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-pop: var(--shadow-lg);
+}
+
+/* Base Document Defaults */
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    color: var(--fg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--fg);
+  }
+
+  * {
+    border-color: var(--border);
+  }
+}
+
+/* Recharts Theme Integration (auto-applies when recharts is installed) */
+.recharts-cartesian-grid line {
+  stroke: var(--chart-grid);
+}
+
+.recharts-text,
+.recharts-cartesian-axis-tick-value {
+  fill: var(--chart-axis);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.recharts-legend-item-text {
+  color: var(--fg-muted) !important;
+  font-size: 12px;
+}
+
+.recharts-default-tooltip {
+  background-color: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--shadow-lg) !important;
+  color: var(--fg) !important;
+  font-size: 12px !important;
+}
+

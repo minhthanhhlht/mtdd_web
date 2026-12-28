@@ -1,17 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Badge } from '@astryxdesign/core/Badge';
-import { Banner } from '@astryxdesign/core/Banner';
-import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
-import { EmptyState } from '@astryxdesign/core/EmptyState';
-import { Heading } from '@astryxdesign/core/Heading';
-import { Icon } from '@astryxdesign/core/Icon';
-import { ProgressBar } from '@astryxdesign/core/ProgressBar';
-import { pixel, proportional } from '@astryxdesign/core/Table';
-import { Text } from '@astryxdesign/core/Text';
-import { TextInput } from '@astryxdesign/core/TextInput';
 import {
-  ChevronRight,
   Download,
   File as FileIcon,
   Folder,
@@ -38,14 +26,30 @@ import {
   type DriveQuota,
   type DriveStatus,
 } from '../api';
-import DataTable from '../components/DataTable';
 import { useDialog } from '../components/DialogContext';
 import RowMenu from '../components/RowMenu';
 import { ErrorBox, Loading } from '../components/StateMessage';
-import { useToast } from '../components/Toast';
+import {
+  Alert,
+  Badge,
+  Breadcrumb,
+  Button,
+  Card,
+  CardContent,
+  EmptyState,
+  PageHeader,
+  Progress,
+  SearchInput,
+  Table,
+  TableBody,
+  TableHead,
+  TableRow,
+  TableTd,
+  TableTh,
+  useToast,
+} from '../components/ui';
 import { readDroppedItems, type DroppedUploadItem } from '../utils/drop-files';
 
-type DriveRow = DriveFile & Record<string, unknown>;
 type ViewMode = 'table' | 'compact' | 'grid';
 
 const VIEW_STORAGE_KEY = 'storageViewMode';
@@ -122,33 +126,35 @@ export default function Storage() {
 
   const [status, setStatus] = useState<DriveStatus | null>(null);
   const [quota, setQuota] = useState<DriveQuota | null>(null);
-  const [files, setFiles] = useState<DriveRow[]>([]);
+  const [files, setFiles] = useState<DriveFile[]>([]);
   const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbNode[]>([{ id: 'root', name: 'Kho lưu trữ' }]);
   const [search, setSearch] = useState('');
   const [viewMode, setViewModeState] = useState<ViewMode>(readViewMode);
   const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgressState | null>(null);
+  const [error, setError] = useState('');
 
   const setViewMode = (next: ViewMode) => {
     setViewModeState(next);
     try {
       localStorage.setItem(VIEW_STORAGE_KEY, next);
     } catch {
-      /* ignore storage errors */
+      /* ignore */
     }
   };
-  const [uploading, setUploading] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<UploadProgressState | null>(null);
-  const [error, setError] = useState('');
 
   const currentFolder = breadcrumbs[breadcrumbs.length - 1];
+  const currentFolderRef = useRef(currentFolder);
+  currentFolderRef.current = currentFolder;
 
   const loadFiles = useCallback(async (folderId: string, query: string) => {
     setLoading(true);
     setError('');
     try {
       const data = await listDriveFiles({ folderId, q: query || undefined });
-      setFiles(data.files as DriveRow[]);
+      setFiles(data.files);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không tải được danh sách tệp');
     } finally {
@@ -185,7 +191,7 @@ export default function Storage() {
     init();
   }, [init]);
 
-  const openFolder = (folder: DriveRow) => {
+  const openFolder = (folder: DriveFile) => {
     if (!folder.isFolder) return;
     setSearch('');
     const next = [...breadcrumbs, { id: folder.id, name: folder.name }];
@@ -219,8 +225,6 @@ export default function Storage() {
   };
 
   const uploadItemsRef = useRef<(items: DroppedUploadItem[]) => Promise<void>>(async () => {});
-  const currentFolderRef = useRef(currentFolder);
-  currentFolderRef.current = currentFolder;
 
   const uploadItems = async (items: DroppedUploadItem[]) => {
     if (items.length === 0) return;
@@ -358,7 +362,7 @@ export default function Storage() {
     };
   }, [status?.configured, uploading, dialog]);
 
-  const handleRename = async (item: DriveRow) => {
+  const handleRename = async (item: DriveFile) => {
     const name = await dialog.prompt({
       title: 'Đổi tên',
       inputLabel: 'Tên mới',
@@ -376,7 +380,7 @@ export default function Storage() {
     }
   };
 
-  const handleDelete = async (item: DriveRow) => {
+  const handleDelete = async (item: DriveFile) => {
     const ok = await dialog.confirm({
       title: 'Chuyển vào thùng rác',
       message: `Chuyển "${item.name}" vào thùng rác Google Drive?`,
@@ -394,248 +398,163 @@ export default function Storage() {
     }
   };
 
-  const columns = [
-    {
-      key: 'name',
-      header: 'Tên',
-      width: proportional(1, { minWidth: 280 }),
-      renderCell: (item: DriveRow) => (
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className={item.isFolder ? 'text-(--color-accent)' : 'text-(--color-text-secondary)'}>
-            <Icon icon={item.isFolder ? Folder : FileIcon} size="sm" />
-          </span>
-          {item.isFolder ? (
-            <button
-              type="button"
-              onClick={() => openFolder(item)}
-              className="truncate border-0 bg-transparent p-0 font-medium text-inherit hover:underline cursor-pointer text-left"
-            >
-              {item.name}
-            </button>
-          ) : (
-            <a
-              href={driveDownloadUrl(item.id, true)}
-              target="_blank"
-              rel="noreferrer"
-              className="truncate text-inherit no-underline hover:underline"
-            >
-              {item.name}
-            </a>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: 'type',
-      header: 'Loại',
-      width: pixel(130),
-      renderCell: (item: DriveRow) => (
-        <Badge variant={item.isFolder ? 'info' : 'neutral'} label={simplifyType(item)} />
-      ),
-    },
-    {
-      key: 'size',
-      header: 'Kích thước',
-      width: pixel(120),
-      renderCell: (item: DriveRow) => (
-        <span className="tabular-nums text-(--color-text-secondary)">{formatBytes(item.size)}</span>
-      ),
-    },
-    {
-      key: 'modifiedTime',
-      header: 'Cập nhật',
-      width: pixel(180),
-      renderCell: (item: DriveRow) => (
-        <span className="tabular-nums text-(--color-text-secondary)">{formatDate(item.modifiedTime)}</span>
-      ),
-    },
-    {
-      key: 'actions',
-      header: '',
-      width: pixel(80),
-      renderCell: (item: DriveRow) => (
-        <div className="flex items-center justify-end gap-1">
-          {!item.isFolder && (
-            <Button
-              label="Tải xuống"
-              tooltip="Tải xuống"
-              size="sm"
-              variant="ghost"
-              isIconOnly
-              icon={<Icon icon={Download} />}
-              onClick={() => window.location.assign(driveDownloadUrl(item.id, false))}
-            />
-          )}
-          <RowMenu
-            items={[
-              { label: 'Đổi tên', icon: 'edit', onClick: () => handleRename(item) },
-              { label: 'Xóa', icon: 'trash', danger: true, onClick: () => handleDelete(item) },
-            ]}
-          />
-        </div>
-      ),
-    },
-  ];
-
   return (
     <div className="relative flex flex-col gap-4">
       {isDragging && (
-        <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-[color-mix(in_srgb,var(--color-background-body)_70%,transparent)] backdrop-blur-[2px]">
-          <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-(--color-accent) bg-(--color-background-surface) px-10 py-8 shadow-lg">
-            <Icon icon={Upload} size="lg" />
-            <Text weight="semibold">Thả tệp hoặc thư mục vào đây để tải lên</Text>
-            <Text color="secondary">Sẽ hiện xác nhận trước khi tải lên "{currentFolder.name}"</Text>
+        <div
+          style={{ zIndex: 'var(--z-modal)' }}
+          className="pointer-events-none fixed inset-0 flex items-center justify-center bg-[var(--overlay)] backdrop-blur-[2px]"
+        >
+          <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-primary bg-surface px-10 py-8 shadow-pop">
+            <Upload className="size-8 text-primary" />
+            <p className="text-sm font-semibold text-fg">Thả tệp hoặc thư mục vào đây để tải lên</p>
+            <p className="text-xs text-fg-muted">
+              Sẽ hiện xác nhận trước khi tải lên "{currentFolder.name}"
+            </p>
           </div>
         </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Heading level={1}>Lưu trữ</Heading>
-        {status?.configured && (
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              hidden
-              onChange={handleUploadChange}
-            />
-            <input
-              ref={folderInputRef}
-              type="file"
-              multiple
-              hidden
-              {...({ webkitdirectory: '', directory: '' } as Record<string, string>)}
-              onChange={handleUploadChange}
-            />
-            <Button
-              label="Tạo thư mục"
-              icon={<Icon icon={FolderPlus} />}
-              onClick={handleCreateFolder}
-            />
-            <Button
-              label="Tải thư mục"
-              icon={<Icon icon={FolderUp} />}
-              isDisabled={uploading}
-              onClick={() => folderInputRef.current?.click()}
-            />
-            <Button
-              label={uploading ? 'Đang tải lên...' : 'Tải tệp'}
-              variant="primary"
-              icon={<Icon icon={Upload} />}
-              isDisabled={uploading}
-              onClick={() => fileInputRef.current?.click()}
-            />
-            <Button
-              label="Làm mới"
-              tooltip="Làm mới"
-              isIconOnly
-              icon={<Icon icon={RefreshCw} />}
-              onClick={() => loadFiles(currentFolder.id, search)}
-            />
-          </div>
-        )}
-      </div>
+
+      <PageHeader
+        title="Lưu trữ"
+        description="Kho lưu trữ Google Drive NAS — kéo-thả tệp hoặc thư mục để tải lên nhanh."
+        actions={
+          status?.configured && (
+            <>
+              <input ref={fileInputRef} type="file" multiple hidden onChange={handleUploadChange} />
+              <input
+                ref={folderInputRef}
+                type="file"
+                multiple
+                hidden
+                {...({ webkitdirectory: '', directory: '' } as Record<string, string>)}
+                onChange={handleUploadChange}
+              />
+              <Button variant="secondary" onClick={handleCreateFolder}>
+                <FolderPlus className="size-4" />
+                <span>Tạo thư mục</span>
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={uploading}
+                onClick={() => folderInputRef.current?.click()}
+              >
+                <FolderUp className="size-4" />
+                <span>Tải thư mục</span>
+              </Button>
+              <Button
+                variant="primary"
+                loading={uploading}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {!uploading && <Upload className="size-4" />}
+                <span>{uploading ? 'Đang tải lên...' : 'Tải tệp'}</span>
+              </Button>
+              <Button
+                size="icon"
+                variant="secondary"
+                aria-label="Làm mới"
+                onClick={() => loadFiles(currentFolder.id, search)}
+              >
+                <RefreshCw className="size-4" />
+              </Button>
+            </>
+          )
+        }
+      />
 
       {status && !status.configured ? (
-        <Card padding={5}>
-          <div className="flex flex-col gap-3">
-            <Banner
-              status="warning"
-              title="Chưa cấu hình kết nối Google Drive NAS"
-              description={`Thiếu biến môi trường trong Web/backend/.env: ${status.missing.join(', ')}`}
-            />
-            <Text weight="semibold">Hướng dẫn kích hoạt nhanh (Cách 1 — OAuth2 Refresh Token):</Text>
-            <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm text-(--color-text-secondary)">
-              <li>Tạo OAuth 2.0 Client ID (Web application) trong Google Cloud Console và bật Google Drive API.</li>
-              <li>Lấy <code>refresh_token</code> với quyền <code>https://www.googleapis.com/auth/drive</code> (qua OAuth Playground).</li>
+        <Card>
+          <CardContent className="flex flex-col gap-3 pt-4">
+            <Alert tone="warning" title="Chưa cấu hình kết nối Google Drive NAS">
+              Thiếu biến môi trường trong Web/backend/.env: {status.missing.join(', ')}
+            </Alert>
+            <p className="text-sm font-semibold text-fg">
+              Hướng dẫn kích hoạt nhanh (OAuth2 Refresh Token):
+            </p>
+            <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm text-fg-muted">
+              <li>Tạo OAuth 2.0 Client ID trong Google Cloud Console và bật Google Drive API.</li>
+              <li>Lấy <code>refresh_token</code> với quyền <code>https://www.googleapis.com/auth/drive</code>.</li>
               <li>
                 Điền <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>,{' '}
-                <code>GOOGLE_REFRESH_TOKEN</code> và tùy chọn <code>GOOGLE_DRIVE_ROOT_ID</code> vào{' '}
-                <code>Web/backend/.env</code> rồi khởi động lại server.
+                <code>GOOGLE_REFRESH_TOKEN</code> vào <code>Web/backend/.env</code> rồi khởi động lại server.
               </li>
             </ol>
-          </div>
+          </CardContent>
         </Card>
       ) : (
         <>
           {quota && (
-            <Card padding={4}>
-              <div className="flex flex-col gap-2">
+            <Card>
+              <CardContent className="flex flex-col gap-2 pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                   <div className="flex items-center gap-2">
-                    <Icon icon={HardDrive} size="sm" />
-                    <span className="font-medium">
+                    <HardDrive className="size-4 text-primary" />
+                    <span className="font-medium text-fg">
                       {quota.isUserFolder ? 'Thư mục lưu trữ cá nhân' : 'Dung lượng Google Drive'}
                     </span>
-                    {quota.email && (
-                      <span className="text-xs text-(--color-text-secondary)">({quota.email})</span>
-                    )}
+                    {quota.email && <span className="text-xs text-fg-muted">({quota.email})</span>}
                   </div>
-                  <span className="tabular-nums text-(--color-text-secondary)">
+                  <span className="tabular-nums text-fg-muted">
                     Đã dùng {formatBytes(quota.usage)}
-                    {quota.limit ? ` / ${formatBytes(quota.limit)}` : quota.isUserFolder ? '' : ' (Không giới hạn)'}
+                    {quota.limit
+                      ? ` / ${formatBytes(quota.limit)}`
+                      : quota.isUserFolder
+                        ? ''
+                        : ' (Không giới hạn)'}
                   </span>
                 </div>
                 {quota.limit ? (
-                  <ProgressBar
+                  <Progress
                     label="Dung lượng lưu trữ"
-                    isLabelHidden
-                    hasValueLabel
-                    value={Math.min(100, Math.round((quota.usage / quota.limit) * 100))}
+                    showValue
+                    value={quota.usage}
+                    max={quota.limit}
                   />
                 ) : null}
-              </div>
+              </CardContent>
             </Card>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <nav aria-label="Đường dẫn thư mục" className="flex flex-wrap items-center gap-1">
-              {breadcrumbs.map((node, idx) => (
-                <div key={`${node.id}-${idx}`} className="flex items-center gap-1">
-                  {idx > 0 && (
-                    <span className="text-(--color-text-secondary)">
-                      <Icon icon={ChevronRight} size="sm" />
-                    </span>
-                  )}
-                  <Button
-                    size="sm"
-                    variant={idx === breadcrumbs.length - 1 ? 'secondary' : 'ghost'}
-                    label={node.name}
-                    onClick={() => jumpToBreadcrumb(idx)}
-                  />
-                </div>
-              ))}
-            </nav>
+            <Breadcrumb
+              items={breadcrumbs.map((node, idx) => ({
+                label: node.name,
+                onClick: idx < breadcrumbs.length - 1 ? () => jumpToBreadcrumb(idx) : undefined,
+              }))}
+            />
 
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-              <div className="flex-1 sm:w-64">
-                <TextInput
-                  type="search"
-                  label="Tìm kiếm"
-                  isLabelHidden
-                  placeholder="Tìm tệp hoặc thư mục..."
-                  value={search}
-                  onChange={setSearch}
-                  onEnter={() => loadFiles(currentFolder.id, search)}
-                />
-              </div>
+              <SearchInput
+                placeholder="Tìm tệp hoặc thư mục..."
+                value={search}
+                onChange={setSearch}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') loadFiles(currentFolder.id, search);
+                }}
+                className="flex-1 sm:w-64"
+              />
               <div
                 role="group"
                 aria-label="Kiểu hiển thị"
-                className="inline-flex items-center rounded-lg border border-(--color-border) bg-(--color-background-surface) p-0.5"
+                className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-surface p-0.5"
               >
-                {VIEW_MODES.map((m) => (
-                  <Button
-                    key={m.id}
-                    label={m.label}
-                    tooltip={m.label}
-                    size="sm"
-                    variant={viewMode === m.id ? 'secondary' : 'ghost'}
-                    isIconOnly
-                    icon={<Icon icon={m.icon} />}
-                    onClick={() => setViewMode(m.id)}
-                  />
-                ))}
+                {VIEW_MODES.map((m) => {
+                  const IconComp = m.icon;
+                  return (
+                    <Button
+                      key={m.id}
+                      size="icon"
+                      variant={viewMode === m.id ? 'soft' : 'ghost'}
+                      aria-label={m.label}
+                      title={m.label}
+                      onClick={() => setViewMode(m.id)}
+                      className="size-8"
+                    >
+                      <IconComp className="size-4" />
+                    </Button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -643,50 +562,45 @@ export default function Storage() {
           <ErrorBox message={error} onRetry={() => loadFiles(currentFolder.id, search)} />
 
           {uploadProgress && (
-            <Card padding={4}>
-              <div className="flex flex-col gap-2">
+            <Card>
+              <CardContent className="flex flex-col gap-2 pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span className="truncate font-medium">
+                  <span className="truncate font-medium text-fg">
                     Đang tải ({uploadProgress.currentIndex}/{uploadProgress.totalCount}):{' '}
                     {uploadProgress.currentName}
                   </span>
                   <div className="flex shrink-0 items-center gap-3">
-                    <span className="tabular-nums text-(--color-text-secondary)">
+                    <span className="tabular-nums text-fg-muted">
                       {formatBytes(uploadProgress.loadedBytes)} / {formatBytes(uploadProgress.totalBytes)}
                     </span>
                     <Button
                       size="sm"
                       variant="secondary"
-                      label="Hủy"
-                      icon={<Icon icon={X} />}
                       onClick={() => uploadAbortRef.current?.abort()}
-                    />
+                    >
+                      <X className="size-3.5" />
+                      <span>Hủy</span>
+                    </Button>
                   </div>
                 </div>
-                <ProgressBar
+                <Progress
                   label="Tiến trình tải lên"
-                  isLabelHidden
-                  hasValueLabel
-                  value={
-                    uploadProgress.totalBytes > 0
-                      ? Math.round((uploadProgress.loadedBytes / uploadProgress.totalBytes) * 100)
-                      : 0
-                  }
+                  showValue
+                  value={uploadProgress.loadedBytes}
+                  max={uploadProgress.totalBytes || 1}
                 />
-              </div>
+              </CardContent>
             </Card>
           )}
 
           {loading && files.length === 0 ? (
             <Loading />
           ) : files.length === 0 ? (
-            <Card>
-              <EmptyState
-                icon={<Icon icon={HardDrive} size="lg" />}
-                title="Thư mục đang trống"
-                description="Tạo thư mục mới hoặc tải tệp lên để bắt đầu lưu trữ trên Google Drive NAS."
-              />
-            </Card>
+            <EmptyState
+              icon={<HardDrive className="size-6" />}
+              title="Thư mục đang trống"
+              description="Tạo thư mục mới hoặc kéo-thả tệp/thư mục vào đây để bắt đầu lưu trữ."
+            />
           ) : viewMode === 'grid' ? (
             <div
               className={`grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 transition-opacity duration-200 ${
@@ -694,8 +608,8 @@ export default function Storage() {
               }`}
             >
               {files.map((item) => (
-                <Card key={item.id} padding={3}>
-                  <div className="flex flex-col gap-2.5">
+                <Card key={item.id} className="hover:border-border-strong transition-colors">
+                  <CardContent className="flex flex-col gap-2.5 pt-3.5">
                     <div className="flex items-start justify-between gap-2">
                       <button
                         type="button"
@@ -703,11 +617,9 @@ export default function Storage() {
                           if (item.isFolder) openFolder(item);
                           else window.open(driveDownloadUrl(item.id, true), '_blank', 'noreferrer');
                         }}
-                        className="flex size-10 items-center justify-center rounded-lg border-0 bg-[color-mix(in_srgb,var(--color-accent)_10%,transparent)] cursor-pointer"
+                        className="flex size-10 items-center justify-center rounded-lg bg-primary-soft text-primary cursor-pointer"
                       >
-                        <span className={item.isFolder ? 'text-(--color-accent)' : 'text-(--color-text-secondary)'}>
-                          <Icon icon={item.isFolder ? Folder : FileIcon} size="md" />
-                        </span>
+                        {item.isFolder ? <Folder className="size-5" /> : <FileIcon className="size-5" />}
                       </button>
                       <RowMenu
                         items={[
@@ -732,38 +644,40 @@ export default function Storage() {
                         else window.open(driveDownloadUrl(item.id, true), '_blank', 'noreferrer');
                       }}
                       title={item.name}
-                      className="truncate border-0 bg-transparent p-0 text-left font-medium text-inherit hover:underline cursor-pointer"
+                      className="truncate text-left text-sm font-medium text-fg hover:underline cursor-pointer"
                     >
                       {item.name}
                     </button>
-                    <div className="flex items-center justify-between gap-2 text-xs text-(--color-text-secondary)">
+                    <div className="flex items-center justify-between gap-2 text-xs text-fg-muted">
                       <span>{simplifyType(item)}</span>
                       <span className="tabular-nums">{formatBytes(item.size)}</span>
                     </div>
-                  </div>
+                  </CardContent>
                 </Card>
               ))}
             </div>
           ) : viewMode === 'compact' ? (
             <div
-              className={`divide-y divide-(--color-border) overflow-hidden rounded-[8px] border border-(--color-border) bg-(--color-background-surface) transition-opacity duration-200 ${
+              className={`divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-opacity duration-200 ${
                 loading ? 'opacity-60' : 'opacity-100'
               }`}
             >
               {files.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-(--color-background-muted) transition-colors"
+                  className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-surface-2/40 transition-colors"
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                    <span className={item.isFolder ? 'text-(--color-accent)' : 'text-(--color-text-secondary)'}>
-                      <Icon icon={item.isFolder ? Folder : FileIcon} size="sm" />
-                    </span>
+                    {item.isFolder ? (
+                      <Folder className="size-4 text-primary shrink-0" />
+                    ) : (
+                      <FileIcon className="size-4 text-fg-muted shrink-0" />
+                    )}
                     {item.isFolder ? (
                       <button
                         type="button"
                         onClick={() => openFolder(item)}
-                        className="truncate border-0 bg-transparent p-0 font-medium text-inherit hover:underline cursor-pointer text-left"
+                        className="truncate text-left text-sm font-medium text-fg hover:underline cursor-pointer"
                       >
                         {item.name}
                       </button>
@@ -772,26 +686,27 @@ export default function Storage() {
                         href={driveDownloadUrl(item.id, true)}
                         target="_blank"
                         rel="noreferrer"
-                        className="truncate text-inherit no-underline hover:underline"
+                        className="truncate text-sm text-fg hover:underline"
                       >
                         {item.name}
                       </a>
                     )}
                   </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    <span className="hidden text-xs text-(--color-text-secondary) sm:inline tabular-nums">
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="hidden text-xs text-fg-muted sm:inline tabular-nums">
                       {formatBytes(item.size)}
                     </span>
                     {!item.isFolder && (
                       <Button
-                        label="Tải xuống"
-                        tooltip="Tải xuống"
-                        size="sm"
+                        size="icon"
                         variant="ghost"
-                        isIconOnly
-                        icon={<Icon icon={Download} />}
+                        aria-label="Tải xuống"
+                        title="Tải xuống"
                         onClick={() => window.location.assign(driveDownloadUrl(item.id, false))}
-                      />
+                        className="size-8"
+                      >
+                        <Download className="size-4" />
+                      </Button>
                     )}
                     <RowMenu
                       items={[
@@ -804,17 +719,80 @@ export default function Storage() {
               ))}
             </div>
           ) : (
-            <DataTable<DriveRow>
-              minWidth={760}
-              data={files}
-              columns={columns}
-              idKey="id"
-              density="compact"
-              isLoading={loading}
-              onRowClick={(item) => {
-                if (item.isFolder) openFolder(item);
-              }}
-            />
+            <Table className={loading ? 'opacity-60 transition-opacity' : undefined}>
+              <TableHead>
+                <TableRow>
+                  <TableTh>Tên</TableTh>
+                  <TableTh>Loại</TableTh>
+                  <TableTh>Kích thước</TableTh>
+                  <TableTh>Cập nhật</TableTh>
+                  <TableTh className="w-24" />
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {files.map((item) => (
+                  <TableRow
+                    key={item.id}
+                    clickable={item.isFolder}
+                    onClick={() => {
+                      if (item.isFolder) openFolder(item);
+                    }}
+                  >
+                    <TableTd>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {item.isFolder ? (
+                          <Folder className="size-4 text-primary shrink-0" />
+                        ) : (
+                          <FileIcon className="size-4 text-fg-muted shrink-0" />
+                        )}
+                        {item.isFolder ? (
+                          <span className="truncate font-medium text-fg">{item.name}</span>
+                        ) : (
+                          <a
+                            href={driveDownloadUrl(item.id, true)}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="truncate text-fg hover:underline"
+                          >
+                            {item.name}
+                          </a>
+                        )}
+                      </div>
+                    </TableTd>
+                    <TableTd>
+                      <Badge tone={item.isFolder ? 'info' : 'slate'}>{simplifyType(item)}</Badge>
+                    </TableTd>
+                    <TableTd className="tabular-nums text-fg-muted">{formatBytes(item.size)}</TableTd>
+                    <TableTd className="tabular-nums text-fg-muted">
+                      {formatDate(item.modifiedTime)}
+                    </TableTd>
+                    <TableTd onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center justify-end gap-1">
+                        {!item.isFolder && (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label="Tải xuống"
+                            title="Tải xuống"
+                            onClick={() => window.location.assign(driveDownloadUrl(item.id, false))}
+                            className="size-8"
+                          >
+                            <Download className="size-4" />
+                          </Button>
+                        )}
+                        <RowMenu
+                          items={[
+                            { label: 'Đổi tên', icon: 'edit', onClick: () => handleRename(item) },
+                            { label: 'Xóa', icon: 'trash', danger: true, onClick: () => handleDelete(item) },
+                          ]}
+                        />
+                      </div>
+                    </TableTd>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
         </>
       )}

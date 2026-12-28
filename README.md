@@ -599,3 +599,13 @@ npm run preview  # Xem trước bản production đã build
 2. **Kiểm tra & Đẩy GitHub:**
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Commit & push lên `origin/main`.
+
+
+### Phiên 48 — 2026-12-28 (15:04)
+**Mục tiêu:** Đồng bộ màu viền của từng ô ngày trên lịch Chấm công theo đúng tông màu của ô đó.
+
+1. **Chỉnh sửa `Web/frontend/src/task/components/AttendanceCalendar.tsx`:**
+   - Thêm thuộc tính `border` và `ring` cùng tông màu (`success`, `danger`, `warning`, `info`, `border-strong`) cho từng trạng thái trong `TONES`, thay cho viền xám/ring xanh dương cố định.
+2. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Commit & push lên `origin/main`.

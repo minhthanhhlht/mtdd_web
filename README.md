@@ -669,3 +669,13 @@ npm run preview  # Xem trước bản production đã build
    - `npm run build` (`tsc && vite build`): pass (0 lỗi, 2357 modules).
    - Kiểm tra trên trình duyệt qua Playwright MCP (do `chrome-devtools` MCP bị `ECONNREFUSED 127.0.0.1:9222`): 13/13 trang WiFi + AppSwitcher hoạt động bình thường, `0` lỗi console, `0` lỗi API 500.
    - Commit & push lên `origin/main`.
+
+
+### Phiên 54 — 2026-12-28 (23:20)
+**Mục tiêu:** Sửa lỗi nạp `.env` muộn khiến phân hệ Hạ tầng & WiFi không kết nối được RouterOS/Proxmox khi khởi động.
+
+1. **Tạo `Web/backend/loadEnv.js` & cập nhật `Web/backend/server.js`:**
+   - Import `./loadEnv.js` ở dòng đầu tiên của `server.js` (trước mọi `import` khác) để `MTIK_*`, `PROXMOX_*`, `HASS_*` trong `.env` có hiệu lực ngay lúc `wifiRouter.js` khởi tạo.
+2. **Kiểm tra & Đẩy GitHub:**
+   - Khởi động lại server trên cổng `608` và kiểm tra thực tế trên trình duyệt: MikroTik `192.168.20.1` (`hEX`, 13 cổng mạng, CPU `8%`), Proxmox (`5` guests) kết nối thành công.
+   - Commit & push lên `origin/main`.

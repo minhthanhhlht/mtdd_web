@@ -1,4 +1,5 @@
 // Máy chủ Express: API tài khoản, Drive, Task, Chấm công & phục vụ giao diện đã build (frontend/dist) trên cùng một cổng.
+import './loadEnv.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

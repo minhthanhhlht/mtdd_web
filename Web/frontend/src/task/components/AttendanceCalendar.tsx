@@ -23,30 +23,40 @@ const TONES = {
   done: {
     label: 'Đủ 8 giờ trong văn phòng',
     dot: 'bg-success/80',
+    border: 'border-success/35',
+    ring: 'ring-2 ring-success/50 border-success/60',
     head: 'bg-[var(--success-soft)] text-[var(--success-fg)] border-b border-success/20',
     body: 'bg-[var(--success-soft)]/35 text-fg',
   },
   short: {
     label: 'Vào muộn (sau 08:30)',
     dot: 'bg-danger/80',
+    border: 'border-danger/35',
+    ring: 'ring-2 ring-danger/50 border-danger/60',
     head: 'bg-[var(--danger-soft)] text-[var(--danger-fg)] border-b border-danger/20',
     body: 'bg-[var(--danger-soft)]/35 text-fg',
   },
   leave: {
     label: 'Nghỉ cả ngày',
     dot: 'bg-surface-3',
+    border: 'border-border-strong/70',
+    ring: 'ring-2 ring-border-strong',
     head: 'bg-surface-2 text-fg-muted border-b border-border',
     body: 'bg-surface-2/45 text-fg-muted',
   },
   warn: {
     label: 'Chưa đủ 8 giờ',
     dot: 'bg-warning/80',
+    border: 'border-warning/35',
+    ring: 'ring-2 ring-warning/50 border-warning/60',
     head: 'bg-[var(--warning-soft)] text-[var(--warning-fg)] border-b border-warning/20',
     body: 'bg-[var(--warning-soft)]/35 text-fg',
   },
   inside: {
     label: 'Hôm nay chưa đủ giờ (đang ở công ty hoặc chưa tới 16:30)',
     dot: 'bg-primary/80',
+    border: 'border-info/35',
+    ring: 'ring-2 ring-info/50 border-info/60',
     head: 'bg-[var(--info-soft)] text-[var(--info-fg)] border-b border-info/20',
     body: 'bg-[var(--info-soft)]/35 text-fg',
   },
@@ -149,9 +159,10 @@ function DayCell({
             : undefined
         }
         className={cn(
-          'flex w-full h-full min-h-[104px] flex-col overflow-hidden rounded-lg border border-border outline-none transition-shadow',
-          onSelect ? 'cursor-pointer' : 'cursor-default',
-          (isToday || selected) && 'ring-2 ring-primary',
+          'flex w-full h-full min-h-[104px] flex-col overflow-hidden rounded-lg border outline-none transition-all',
+          tone.border,
+          onSelect ? 'cursor-pointer hover:brightness-[0.98]' : 'cursor-default',
+          (isToday || selected) && tone.ring,
         )}
       >
         <div className={cn('flex items-center justify-between gap-1 px-2 py-1 text-[11px] font-semibold tabular-nums', tone.head)}>
@@ -337,8 +348,7 @@ export default function AttendanceCalendar({
                           setTooltipDay(tooltipDay === key ? null : key);
                         }}
                         className={cn(
-                          'flex min-h-[56px] h-full w-full flex-col overflow-hidden rounded-md border border-border p-0 cursor-pointer',
-                          (isToday || isSelected) && 'ring-2 ring-primary',
+                          'flex min-h-[56px] h-full w-full flex-col overflow-hidden rounded-md border p-0 cursor-pointer transition-all', tone.border, (isToday || isSelected) && tone.ring,
                         )}
                       >
                         <span className={cn('px-1 py-0.5 text-center text-[11px] font-semibold tabular-nums', tone.head)}>

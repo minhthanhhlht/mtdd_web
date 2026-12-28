@@ -810,3 +810,10 @@ npm run preview  # Xem trước bản production đã build
    - Lưu `COOLIFY_API_TOKEN` vào `Web/backend/.env` (đã gitignore).
 3. **Kiểm tra, GitHub & Coolify:**
    - Commit `GEMINI.md` & `README.md`, push lên `origin/main`, deploy lên Coolify và kiểm tra trên `https://mtdd.io.vn/`.
+
+
+### Phiên 65 — 2026-12-29 (00:28)
+**Mục tiêu:** Chuẩn hóa quy trình bắt buộc cuối mỗi phiên trong `GEMINI.md`: Build local trước → Push GitHub & Deploy Coolify → Test trực tiếp trên `https://mtdd.io.vn/`.
+
+1. **Cập nhật `GEMINI.md` (Mục 9):** Ghi rõ thứ tự 3 bước bắt buộc sau mỗi phiên chỉnh sửa.
+2. **Kiểm tra, GitHub & Coolify:** `npm run build` local pass (`0` lỗi), commit & push lên `origin/main`, deploy lên Coolify và xác minh trên `https://mtdd.io.vn/`.

@@ -47,6 +47,8 @@
 - Sau mỗi phiên chỉnh sửa và cập nhật `README.md`, luôn thực hiện `git add` → `git commit` → `git push` lên GitHub.
 - **Bảo mật bắt buộc:** Luôn đảm bảo `.gitignore` loại trừ `.env`, `*.db`, `*.db-shm`, `*.db-wal`, `node_modules/`, `dist/` — tuyệt đối không đẩy khóa bí mật hay file database lên GitHub.
 
-## 9. BẮT BUỘC — Tự động Deploy lên Coolify và Test trên `https://mtdd.io.vn/`
-- Sau khi `git push` lên `origin/main` ở cuối mỗi phiên chỉnh sửa, **bắt buộc** kích hoạt deploy lên Coolify (`POST http://192.168.20.24:8001/api/v1/applications/tpjszp8bvwjqqdoz49puu5qf/start`, dùng `COOLIFY_API_TOKEN` lưu trong `Web/backend/.env`) và đợi deployment chuyển sang `finished`.
-- Sau khi deploy xong, **bắt buộc** kiểm tra `https://mtdd.io.vn/api/health` (`{"ok":true,"db":"postgresql"}`) và test trực tiếp các trang/chức năng vừa thay đổi trên **`https://mtdd.io.vn/`** bằng trình duyệt (Chrome DevTools MCP hoặc Playwright, đảm bảo `0` lỗi console/API).
+## 9. BẮT BUỘC — Build Local, Tự động Deploy lên Coolify và Test trên `https://mtdd.io.vn/`
+- Sau khi chỉnh sửa xong mỗi phiên, **bắt buộc** thực hiện đúng thứ tự:
+  1. **Build trên local trước:** Chạy `npm run build` (`tsc && vite build`) trong `Web/frontend/` (và `node --check` với file backend nếu có sửa backend) đảm bảo `0` lỗi trước khi đẩy code.
+  2. **Push GitHub & Deploy lên Coolify:** Cập nhật `README.md`, `git push` lên `origin/main`, sau đó gọi API Coolify (`POST http://192.168.20.24:8001/api/v1/applications/tpjszp8bvwjqqdoz49puu5qf/start`, dùng `COOLIFY_API_TOKEN` trong `Web/backend/.env`) và đợi trạng thái `finished`.
+  3. **Test trực tiếp trên `https://mtdd.io.vn/`:** Kiểm tra `https://mtdd.io.vn/api/health` (`{"ok":true,"db":"postgresql"}`) và test trực tiếp các trang/chức năng vừa thay đổi trên **`https://mtdd.io.vn/`** bằng trình duyệt (Chrome DevTools MCP hoặc Playwright, đảm bảo `0` lỗi console/API).

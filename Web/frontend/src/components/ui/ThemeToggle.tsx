@@ -66,18 +66,18 @@ export function ThemeToggle({ className }: { className?: string }) {
       type="button"
       onClick={toggle}
       aria-label={isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+      title={isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
       className={cn(
-        "inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-fg transition-colors hover:bg-surface-2 cursor-pointer",
+        "inline-flex size-9 items-center justify-center rounded-lg border border-border bg-surface text-fg transition-colors hover:bg-surface-2 cursor-pointer",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className
       )}
     >
       {isDark ? (
-        <Sun aria-hidden="true" className="size-3.5" />
+        <Sun aria-hidden="true" className="size-4" />
       ) : (
-        <Moon aria-hidden="true" className="size-3.5" />
+        <Moon aria-hidden="true" className="size-4" />
       )}
-      <span>{isDark ? "Sáng" : "Tối"}</span>
     </button>
   );
 }

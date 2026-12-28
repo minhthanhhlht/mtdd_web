@@ -466,3 +466,12 @@ npm run preview  # Xem trước bản production đã build
 2. **Kiểm tra & Đẩy GitHub:**
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Commit & push lên `origin/main`.
+
+### Phiên 36 — 2026-12-28 (13:26)
+**Mục tiêu:** Đổi nút Sáng/Tối (`ThemeToggle`) thành nút chỉ có icon (bỏ chữ label).
+
+1. **Chỉnh sửa `Web/frontend/src/components/ui/ThemeToggle.tsx`:**
+   - Bỏ `<span>{isDark ? "Sáng" : "Tối"}</span>`, chỉnh nút thành `size-9` cân đối kèm `title` và icon `Sun`/`Moon` (`size-4`).
+2. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Commit & push lên `origin/main`.

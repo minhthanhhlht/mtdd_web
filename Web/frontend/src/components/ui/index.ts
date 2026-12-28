@@ -10,6 +10,7 @@ export { Kbd } from "./Kbd";
 export { AppShell, PageHeader, type AppShellProps, type NavItem } from "./AppShell";
 export { Breadcrumb, type BreadcrumbProps, type BreadcrumbItem } from "./Breadcrumb";
 export { Pagination, type PaginationProps } from "./Pagination";
+export { usePagination } from "./usePagination";
 export {
   Card,
   CardHeader,

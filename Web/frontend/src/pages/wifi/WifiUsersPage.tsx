@@ -12,6 +12,7 @@ import {
   Field,
   Input,
   PageHeader,
+  Pagination,
   SearchInput,
   Select,
   Table,
@@ -21,6 +22,7 @@ import {
   TableRow,
   TableTd,
   TableTh,
+  usePagination,
   useToast,
 } from '../../components/ui';
 import { useAuth } from '../../components/AuthContext';
@@ -91,6 +93,8 @@ export default function WifiUsersPage() {
       return `${u.name || ''} ${u.password || ''} ${u.comment || ''}`.toLowerCase().includes(q);
     });
   }, [users, search, profileFilter]);
+
+  const usersPaging = usePagination(filtered, 10);
 
   const openCreate = () => {
     setEditing(null);
@@ -205,7 +209,7 @@ export default function WifiUsersPage() {
               ) : filtered.length === 0 ? (
                 <TableEmpty colSpan={7} message="Không có tài khoản WiFi nào." />
               ) : (
-                filtered.map((u) => (
+                usersPaging.pagedItems.map((u) => (
                   <TableRow key={u['.id'] || u.name}>
                     <TableTd>
                       <div className="font-medium text-fg">{u.name}</div>
@@ -281,6 +285,13 @@ export default function WifiUsersPage() {
               )}
             </TableBody>
           </Table>
+          <Pagination
+            page={usersPaging.page}
+            totalPages={usersPaging.totalPages}
+            totalItems={usersPaging.totalItems}
+            pageSize={usersPaging.pageSize}
+            onChange={usersPaging.setPage}
+          />
         </CardContent>
       </Card>
 

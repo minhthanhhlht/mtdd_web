@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
   PageHeader,
+  Pagination,
   StatCard,
   Table,
   TableBody,
@@ -17,6 +18,7 @@ import {
   TableRow,
   TableTd,
   TableTh,
+  usePagination,
 } from '../../components/ui';
 import { wifiApi } from '../../wifi/api';
 import { formatBytes, formatDuration } from '../../wifi/format';
@@ -58,6 +60,7 @@ export default function WifiDashboardPage({ onNavigate }: { onNavigate: (path: s
   }, [load]);
 
   const s = sseStats || fallbackStats;
+  const activePaging = usePagination(activeList, 10);
   const errors: string[] = [...(error ? [error] : []), ...(Array.isArray(s?.errors) ? s.errors : [])];
 
   return (
@@ -133,7 +136,7 @@ export default function WifiDashboardPage({ onNavigate }: { onNavigate: (path: s
               {activeList.length === 0 ? (
                 <TableEmpty colSpan={5} message="Hiện chưa có phiên Hotspot nào đang hoạt động." />
               ) : (
-                activeList.slice(0, 10).map((item, idx) => (
+                activePaging.pagedItems.map((item, idx) => (
                   <TableRow key={item['.id'] || idx}>
                     <TableTd className="font-medium">{item.user || '—'}</TableTd>
                     <TableTd className="font-mono text-xs">{item.address || item.ip || '—'}</TableTd>
@@ -150,6 +153,14 @@ export default function WifiDashboardPage({ onNavigate }: { onNavigate: (path: s
               )}
             </TableBody>
           </Table>
+          <Pagination
+            page={activePaging.page}
+            totalPages={activePaging.totalPages}
+            totalItems={activePaging.totalItems}
+            pageSize={activePaging.pageSize}
+            onChange={activePaging.setPage}
+            className="mt-3"
+          />
         </CardContent>
       </Card>
     </div>

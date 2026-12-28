@@ -13,6 +13,7 @@ import {
   Field,
   Input,
   PageHeader,
+  Pagination,
   Table,
   TableBody,
   TableEmpty,
@@ -20,6 +21,7 @@ import {
   TableRow,
   TableTd,
   TableTh,
+  usePagination,
   useToast,
 } from '../../components/ui';
 import { useAuth } from '../../components/AuthContext';
@@ -35,6 +37,7 @@ export default function WifiSettingsPage() {
   const [proxmoxStatus, setProxmoxStatus] = useState<any>(null);
   const [hassStatus, setHassStatus] = useState<any>(null);
   const [backups, setBackups] = useState<any[]>([]);
+  const backupsPaging = usePagination(backups, 10);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -278,7 +281,7 @@ export default function WifiSettingsPage() {
               {backups.length === 0 ? (
                 <TableEmpty colSpan={5} message="Chưa có file backup nào trên Router." />
               ) : (
-                backups.map((b) => (
+                backupsPaging.pagedItems.map((b) => (
                   <TableRow key={b.id || b.name}>
                     <TableTd className="font-mono text-xs">{b.name}</TableTd>
                     <TableTd>
@@ -316,6 +319,14 @@ export default function WifiSettingsPage() {
               )}
             </TableBody>
           </Table>
+          <Pagination
+            page={backupsPaging.page}
+            totalPages={backupsPaging.totalPages}
+            totalItems={backupsPaging.totalItems}
+            pageSize={backupsPaging.pageSize}
+            onChange={backupsPaging.setPage}
+            className="mt-3"
+          />
         </CardContent>
       </Card>
 

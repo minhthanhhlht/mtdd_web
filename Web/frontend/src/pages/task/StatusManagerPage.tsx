@@ -12,6 +12,7 @@ import {
   Field,
   Input,
   PageHeader,
+  Pagination,
   Select,
   Table,
   TableBody,
@@ -20,6 +21,7 @@ import {
   TableRow,
   TableTd,
   TableTh,
+  usePagination,
   useToast,
 } from '../../components/ui';
 import { createStatus, deleteStatus, moveStatus, updateStatus, type TaskStatusItem } from '../../api';
@@ -29,6 +31,7 @@ import { useStatuses } from '../../task/components/StatusContext';
 export default function StatusManagerPage() {
   const toast = useToast();
   const { statuses, reload } = useStatuses();
+  const statusPaging = usePagination(statuses, 10);
 
   const [name, setName] = useState('');
   const [color, setColor] = useState('gray');
@@ -166,11 +169,12 @@ export default function StatusManagerPage() {
               {statuses.length === 0 ? (
                 <TableEmpty colSpan={6} message="Chưa có trạng thái nào." />
               ) : (
-                statuses.map((s, idx) => {
+                statusPaging.pagedItems.map((s, idx) => {
+                  const globalIdx = (statusPaging.page - 1) * statusPaging.pageSize + idx;
                   const tone = (STATUS_COLOR_OPTIONS[s.mau] ?? STATUS_COLOR_OPTIONS.gray).tone;
                   return (
                     <TableRow key={s.id}>
-                      <TableTd className="tabular-nums text-xs text-fg-muted">{idx + 1}</TableTd>
+                      <TableTd className="tabular-nums text-xs text-fg-muted">{globalIdx + 1}</TableTd>
                       <TableTd>
                         <Badge tone={tone}>{s.ten}</Badge>
                       </TableTd>
@@ -183,7 +187,7 @@ export default function StatusManagerPage() {
                             type="button"
                             size="icon"
                             variant="ghost"
-                            disabled={idx === 0}
+                            disabled={globalIdx === 0}
                             onClick={async () => {
                               await moveStatus(s.id, -1);
                               reload();
@@ -195,7 +199,7 @@ export default function StatusManagerPage() {
                             type="button"
                             size="icon"
                             variant="ghost"
-                            disabled={idx === statuses.length - 1}
+                            disabled={globalIdx === statuses.length - 1}
                             onClick={async () => {
                               await moveStatus(s.id, 1);
                               reload();
@@ -224,6 +228,14 @@ export default function StatusManagerPage() {
               )}
             </TableBody>
           </Table>
+          <Pagination
+            page={statusPaging.page}
+            totalPages={statusPaging.totalPages}
+            totalItems={statusPaging.totalItems}
+            pageSize={statusPaging.pageSize}
+            onChange={statusPaging.setPage}
+            className="mt-3"
+          />
         </CardContent>
       </Card>
 

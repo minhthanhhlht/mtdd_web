@@ -10,6 +10,7 @@ import {
   CardTitle,
   ConfirmDialog,
   PageHeader,
+  Pagination,
   Progress,
   SearchInput,
   Select,
@@ -20,6 +21,7 @@ import {
   TableRow,
   TableTd,
   TableTh,
+  usePagination,
   useToast,
 } from '../../components/ui';
 import { wifiApi } from '../../wifi/api';
@@ -81,6 +83,7 @@ export default function WifiHassPage({ onNavigate }: { onNavigate: (path: string
   const filteredAddons = addons.filter((a) =>
     !search.trim() ? true : `${a.name || ''} ${a.slug || ''}`.toLowerCase().includes(search.toLowerCase()),
   );
+  const addonsPaging = usePagination(filteredAddons, 10);
 
   return (
     <div className="space-y-5">
@@ -229,7 +232,7 @@ export default function WifiHassPage({ onNavigate }: { onNavigate: (path: string
               {filteredAddons.length === 0 ? (
                 <TableEmpty colSpan={4} message="Không có Add-on hoặc token HASS không dùng Supervisor Add-ons API." />
               ) : (
-                filteredAddons.map((a) => (
+                addonsPaging.pagedItems.map((a) => (
                   <TableRow key={a.slug || a.name}>
                     <TableTd className="font-medium">{a.name}</TableTd>
                     <TableTd className="font-mono text-xs">{a.version || '—'}</TableTd>
@@ -286,6 +289,14 @@ export default function WifiHassPage({ onNavigate }: { onNavigate: (path: string
               )}
             </TableBody>
           </Table>
+          <Pagination
+            page={addonsPaging.page}
+            totalPages={addonsPaging.totalPages}
+            totalItems={addonsPaging.totalItems}
+            pageSize={addonsPaging.pageSize}
+            onChange={addonsPaging.setPage}
+            className="mt-3"
+          />
         </CardContent>
       </Card>
 

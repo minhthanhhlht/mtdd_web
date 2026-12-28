@@ -13,6 +13,7 @@ import {
   Field,
   Input,
   PageHeader,
+  Pagination,
   SearchInput,
   Select,
   Table,
@@ -24,6 +25,7 @@ import {
   TableTh,
   Tabs,
   Textarea,
+  usePagination,
   useToast,
 } from '../../components/ui';
 import { wifiApi } from '../../wifi/api';
@@ -86,6 +88,8 @@ export default function WifiIpamPage() {
       return JSON.stringify(item).toLowerCase().includes(q);
     });
   }, [items, search, zoneFilter]);
+
+  const ipamPaging = usePagination(filtered, 10);
 
   const openCreate = () => {
     setEditing(null);
@@ -193,7 +197,7 @@ export default function WifiIpamPage() {
                 ) : filtered.length === 0 ? (
                   <TableEmpty colSpan={7} message="Chưa có bản ghi IP nào." />
                 ) : (
-                  filtered.map((item) => (
+                  ipamPaging.pagedItems.map((item) => (
                     <TableRow key={item.id}>
                       <TableTd className="font-mono text-xs font-semibold">{item.ip}</TableTd>
                       <TableTd className="font-medium">{item.name}</TableTd>
@@ -222,6 +226,13 @@ export default function WifiIpamPage() {
                 )}
               </TableBody>
             </Table>
+            <Pagination
+              page={ipamPaging.page}
+              totalPages={ipamPaging.totalPages}
+              totalItems={ipamPaging.totalItems}
+              pageSize={ipamPaging.pageSize}
+              onChange={ipamPaging.setPage}
+            />
           </CardContent>
         </Card>
       ) : (

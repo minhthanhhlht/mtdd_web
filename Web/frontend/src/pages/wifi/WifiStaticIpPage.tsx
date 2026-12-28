@@ -11,6 +11,7 @@ import {
   Field,
   Input,
   PageHeader,
+  Pagination,
   SearchInput,
   Select,
   Table,
@@ -20,6 +21,7 @@ import {
   TableRow,
   TableTd,
   TableTh,
+  usePagination,
   useToast,
 } from '../../components/ui';
 import { wifiApi } from '../../wifi/api';
@@ -93,6 +95,8 @@ export default function WifiStaticIpPage() {
       return JSON.stringify(l).toLowerCase().includes(q);
     });
   }, [leases, search, filterType]);
+
+  const leasesPaging = usePagination(filtered, 10);
 
   const openCreate = () => {
     setEditing(null);
@@ -206,7 +210,7 @@ export default function WifiStaticIpPage() {
               ) : filtered.length === 0 ? (
                 <TableEmpty colSpan={6} message="Không có DHCP Lease nào." />
               ) : (
-                filtered.map((l) => {
+                leasesPaging.pagedItems.map((l) => {
                   const id = l.id || l['.id'];
                   const { tags, cleanComment } = parseTagsAndComment(l.comment || '');
                   return (
@@ -292,6 +296,13 @@ export default function WifiStaticIpPage() {
               )}
             </TableBody>
           </Table>
+          <Pagination
+            page={leasesPaging.page}
+            totalPages={leasesPaging.totalPages}
+            totalItems={leasesPaging.totalItems}
+            pageSize={leasesPaging.pageSize}
+            onChange={leasesPaging.setPage}
+          />
         </CardContent>
       </Card>
 

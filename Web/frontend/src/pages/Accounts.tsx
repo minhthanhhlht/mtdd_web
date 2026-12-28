@@ -27,6 +27,7 @@ import {
   CardTitle,
   Field,
   Input,
+  Pagination,
   Select,
   Table,
   TableBody,
@@ -35,6 +36,7 @@ import {
   TableTd,
   TableTh,
   Textarea,
+  usePagination,
   useToast,
 } from '../components/ui';
 import { getPasswordRules, validateNewPassword } from '../utils/password-policy';
@@ -486,6 +488,8 @@ function ManageUsers() {
     if (ok) run(() => deleteUser(u.id), 'Đã xóa tài khoản');
   };
 
+  const usersPaging = usePagination(users, 10);
+
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
@@ -556,7 +560,7 @@ function ManageUsers() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {users.map((u) => (
+            {usersPaging.pagedItems.map((u) => (
               <TableRow key={u.id}>
                 <TableTd>
                   <div className="flex items-center gap-2">
@@ -605,6 +609,13 @@ function ManageUsers() {
             ))}
           </TableBody>
         </Table>
+        <Pagination
+          page={usersPaging.page}
+          totalPages={usersPaging.totalPages}
+          totalItems={usersPaging.totalItems}
+          pageSize={usersPaging.pageSize}
+          onChange={usersPaging.setPage}
+        />
       </CardContent>
     </Card>
   );

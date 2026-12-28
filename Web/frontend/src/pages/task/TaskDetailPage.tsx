@@ -10,6 +10,7 @@ import {
   CardTitle,
   ConfirmDialog,
   PageHeader,
+  Pagination,
   Progress,
   Table,
   TableBody,
@@ -19,6 +20,7 @@ import {
   TableTd,
   TableTh,
   Tabs,
+  usePagination,
   useToast,
 } from '../../components/ui';
 import {
@@ -63,6 +65,7 @@ export default function TaskDetailPage({ taskId, onNavigate }: TaskDetailPagePro
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [historyVersion, setHistoryVersion] = useState(0);
   const [tab, setTab] = useState('checklist');
+  const progressPaging = usePagination(task?.progress_log ?? [], 10);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -329,36 +332,46 @@ export default function TaskDetailPage({ taskId, onNavigate }: TaskDetailPagePro
           )}
 
           {tab === 'progress' && (
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableTh>Ngày</TableTh>
-                  <TableTh>Trạng thái</TableTh>
-                  <TableTh>Tiến độ</TableTh>
-                  <TableTh>Ghi chú</TableTh>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {task.progress_log.length === 0 ? (
-                  <TableEmpty colSpan={4} message="Chưa có bản ghi tiến độ nào." />
-                ) : (
-                  task.progress_log.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableTd className="tabular-nums text-xs">
-                        {row.cap_nhat_luc ? formatDateTime(row.cap_nhat_luc) : row.ngay}
-                      </TableTd>
-                      <TableTd>
-                        <StatusBadge status={row.trang_thai} />
-                      </TableTd>
-                      <TableTd className="tabular-nums font-semibold">
-                        <Badge tone={row.tien_do === 100 ? 'success' : 'slate'}>{row.tien_do}%</Badge>
-                      </TableTd>
-                      <TableTd className="text-sm whitespace-pre-wrap">{row.ghi_chu || '—'}</TableTd>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+            <>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableTh>Ngày</TableTh>
+                    <TableTh>Trạng thái</TableTh>
+                    <TableTh>Tiến độ</TableTh>
+                    <TableTh>Ghi chú</TableTh>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {task.progress_log.length === 0 ? (
+                    <TableEmpty colSpan={4} message="Chưa có bản ghi tiến độ nào." />
+                  ) : (
+                    progressPaging.pagedItems.map((row) => (
+                      <TableRow key={row.id}>
+                        <TableTd className="tabular-nums text-xs">
+                          {row.cap_nhat_luc ? formatDateTime(row.cap_nhat_luc) : row.ngay}
+                        </TableTd>
+                        <TableTd>
+                          <StatusBadge status={row.trang_thai} />
+                        </TableTd>
+                        <TableTd className="tabular-nums font-semibold">
+                          <Badge tone={row.tien_do === 100 ? 'success' : 'slate'}>{row.tien_do}%</Badge>
+                        </TableTd>
+                        <TableTd className="text-sm whitespace-pre-wrap">{row.ghi_chu || '—'}</TableTd>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+              <Pagination
+                page={progressPaging.page}
+                totalPages={progressPaging.totalPages}
+                totalItems={progressPaging.totalItems}
+                pageSize={progressPaging.pageSize}
+                onChange={progressPaging.setPage}
+                className="mt-3"
+              />
+            </>
           )}
 
           {tab === 'history' && <TaskHistory taskId={task.id} reloadKey={historyVersion} />}

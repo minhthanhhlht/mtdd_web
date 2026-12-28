@@ -10,6 +10,7 @@ import {
   ConfirmDialog,
   Input,
   PageHeader,
+  Pagination,
   Table,
   TableBody,
   TableEmpty,
@@ -17,6 +18,7 @@ import {
   TableRow,
   TableTd,
   TableTh,
+  usePagination,
   useToast,
 } from '../../components/ui';
 import {
@@ -43,6 +45,7 @@ export default function TaskSettingsPage() {
   const [applyAllOpen, setApplyAllOpen] = useState(false);
 
   const [backups, setBackups] = useState<BackupItem[]>([]);
+  const backupsPaging = usePagination(backups, 10);
   const [creatingBackup, setCreatingBackup] = useState(false);
   const [deleteBackupName, setDeleteBackupName] = useState<string | null>(null);
 
@@ -243,7 +246,7 @@ export default function TaskSettingsPage() {
                 {backups.length === 0 ? (
                   <TableEmpty colSpan={4} message="Chưa có bản sao lưu nào." />
                 ) : (
-                  backups.map((b) => (
+                  backupsPaging.pagedItems.map((b) => (
                     <TableRow key={b.ten}>
                       <TableTd className="font-mono text-xs">{b.ten}</TableTd>
                       <TableTd className="tabular-nums text-xs">{(b.kich_thuoc / 1024).toFixed(1)} KB</TableTd>
@@ -274,6 +277,14 @@ export default function TaskSettingsPage() {
                 )}
               </TableBody>
             </Table>
+            <Pagination
+              page={backupsPaging.page}
+              totalPages={backupsPaging.totalPages}
+              totalItems={backupsPaging.totalItems}
+              pageSize={backupsPaging.pageSize}
+              onChange={backupsPaging.setPage}
+              className="mt-3"
+            />
           </CardContent>
         </Card>
       )}

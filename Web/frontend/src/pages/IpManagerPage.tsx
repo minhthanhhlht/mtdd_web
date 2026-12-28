@@ -13,6 +13,7 @@ import {
   Field,
   Input,
   PageHeader,
+  Pagination,
   SearchInput,
   Select,
   Table,
@@ -24,6 +25,7 @@ import {
   TableTh,
   Tabs,
   Textarea,
+  usePagination,
   useToast,
 } from '../components/ui';
 
@@ -189,6 +191,9 @@ export default function IpManagerPage() {
       );
     });
   }, [records, search, zoneFilter, statusFilter]);
+
+  const recordsPaging = usePagination(filteredRecords, 10);
+  const partitionsPaging = usePagination(partitions, 10);
 
   const stats = useMemo(() => {
     const online = records.filter((r) => r.trang_thai.toLowerCase() === 'online').length;
@@ -516,7 +521,7 @@ export default function IpManagerPage() {
                 ) : filteredRecords.length === 0 ? (
                   <TableEmpty colSpan={10} message="Không có địa chỉ IP nào khớp bộ lọc." />
                 ) : (
-                  filteredRecords.map((item) => (
+                  recordsPaging.pagedItems.map((item) => (
                     <TableRow key={item.id}>
                       <TableTd className="whitespace-nowrap">
                         <Badge tone={zoneTone(item.phan_vung)}>{item.phan_vung || '—'}</Badge>
@@ -552,6 +557,13 @@ export default function IpManagerPage() {
                 )}
               </TableBody>
             </Table>
+            <Pagination
+              page={recordsPaging.page}
+              totalPages={recordsPaging.totalPages}
+              totalItems={recordsPaging.totalItems}
+              pageSize={recordsPaging.pageSize}
+              onChange={recordsPaging.setPage}
+            />
           </CardContent>
         </Card>
       ) : (
@@ -580,7 +592,7 @@ export default function IpManagerPage() {
                   ) : partitions.length === 0 ? (
                     <TableEmpty colSpan={7} message="Chưa có phân vùng nào." />
                   ) : (
-                    partitions.map((p) => (
+                    partitionsPaging.pagedItems.map((p) => (
                       <TableRow key={p.id}>
                         <TableTd className="font-medium whitespace-nowrap">{p.ten_phan_vung}</TableTd>
                         <TableTd className="font-mono text-xs whitespace-nowrap">{p.dai_octet || '—'}</TableTd>
@@ -605,6 +617,14 @@ export default function IpManagerPage() {
                   )}
                 </TableBody>
               </Table>
+              <Pagination
+                page={partitionsPaging.page}
+                totalPages={partitionsPaging.totalPages}
+                totalItems={partitionsPaging.totalItems}
+                pageSize={partitionsPaging.pageSize}
+                onChange={partitionsPaging.setPage}
+                className="mt-3"
+              />
             </CardContent>
           </Card>
 

@@ -11,6 +11,7 @@ import {
   Field,
   Input,
   PageHeader,
+  Pagination,
   Table,
   TableBody,
   TableEmpty,
@@ -19,6 +20,7 @@ import {
   TableTd,
   TableTh,
   Textarea,
+  usePagination,
   useToast,
 } from '../../components/ui';
 import {
@@ -108,6 +110,8 @@ export default function DataManagerPage() {
     }
   };
 
+  const devPaging = usePagination(devGroup?.items ?? [], 10);
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -179,9 +183,11 @@ export default function DataManagerPage() {
               {!devGroup || devGroup.items.length === 0 ? (
                 <TableEmpty colSpan={4} message="Chưa có dữ liệu Dev nào." />
               ) : (
-                devGroup.items.map((item, idx) => (
+                devPaging.pagedItems.map((item, idx) => {
+                  const globalIdx = (devPaging.page - 1) * devPaging.pageSize + idx;
+                  return (
                   <TableRow key={item.id}>
-                    <TableTd className="tabular-nums text-xs text-fg-muted">{idx + 1}</TableTd>
+                    <TableTd className="tabular-nums text-xs text-fg-muted">{globalIdx + 1}</TableTd>
                     <TableTd>
                       {editing?.id === item.id ? (
                         <div className="flex items-center gap-2 max-w-xs">
@@ -206,7 +212,7 @@ export default function DataManagerPage() {
                           type="button"
                           size="icon"
                           variant="ghost"
-                          disabled={idx === 0}
+                          disabled={globalIdx === 0}
                           onClick={async () => {
                             await moveDataItem(item.id, -1);
                             load();
@@ -218,7 +224,7 @@ export default function DataManagerPage() {
                           type="button"
                           size="icon"
                           variant="ghost"
-                          disabled={idx === devGroup.items.length - 1}
+                          disabled={globalIdx === devGroup.items.length - 1}
                           onClick={async () => {
                             await moveDataItem(item.id, 1);
                             load();
@@ -249,10 +255,19 @@ export default function DataManagerPage() {
                       </div>
                     </TableTd>
                   </TableRow>
-                ))
+                  );
+                })
               )}
             </TableBody>
           </Table>
+          <Pagination
+            page={devPaging.page}
+            totalPages={devPaging.totalPages}
+            totalItems={devPaging.totalItems}
+            pageSize={devPaging.pageSize}
+            onChange={devPaging.setPage}
+            className="mt-3"
+          />
         </CardContent>
       </Card>
 

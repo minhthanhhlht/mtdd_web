@@ -7,6 +7,7 @@ import {
   CardContent,
   ConfirmDialog,
   PageHeader,
+  Pagination,
   SearchInput,
   Table,
   TableBody,
@@ -16,6 +17,7 @@ import {
   TableTd,
   TableTh,
   Tabs,
+  usePagination,
   useToast,
 } from '../../components/ui';
 import { wifiApi } from '../../wifi/api';
@@ -73,6 +75,9 @@ export default function WifiSessionsPage() {
     () => (needle ? leases.filter((l) => JSON.stringify(l).toLowerCase().includes(needle)) : leases),
     [leases, needle],
   );
+  const sessionsPaging = usePagination(filteredSessions, 10);
+  const hostsPaging = usePagination(filteredHosts, 10);
+  const leasesPaging = usePagination(filteredLeases, 10);
 
   return (
     <div className="space-y-5">
@@ -104,160 +109,187 @@ export default function WifiSessionsPage() {
           </div>
 
           {tab === 'active' && (
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableTh>Tài khoản</TableTh>
-                  <TableTh>IP</TableTh>
-                  <TableTh>MAC</TableTh>
-                  <TableTh>Uptime</TableTh>
-                  <TableTh>Lưu lượng</TableTh>
-                  <TableTh className="text-right">Thao tác</TableTh>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {filteredSessions.length === 0 ? (
-                  <TableEmpty colSpan={6} message="Không có phiên đăng nhập nào." />
-                ) : (
-                  filteredSessions.map((s) => (
-                    <TableRow key={s['.id']}>
-                      <TableTd className="font-medium">{s.user || '—'}</TableTd>
-                      <TableTd className="font-mono text-xs">{s.address || s.ip || '—'}</TableTd>
-                      <TableTd className="font-mono text-xs text-fg-muted">{s['mac-address'] || s.mac || '—'}</TableTd>
-                      <TableTd className="tabular-nums text-xs">{formatDuration(s.uptime)}</TableTd>
-                      <TableTd className="tabular-nums text-xs">
-                        {formatBytes(s['bytes-out'] ?? s.bytesOut)} / {formatBytes(s['bytes-in'] ?? s.bytesIn)}
-                      </TableTd>
-                      <TableTd className="text-right">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="danger"
-                          onClick={() =>
-                            setConfirmAction({
-                              title: 'Ngắt phiên đăng nhập?',
-                              description: `Ngắt kết nối của ${s.user} (${s.address || s.ip})?`,
-                              run: async () => {
-                                await wifiApi.disconnect(s['.id']);
-                                toast.success(`Đã ngắt phiên ${s.user}`);
-                                load();
-                              },
-                            })
-                          }
-                        >
-                          <Unlink className="size-3.5" />
-                          Ngắt phiên
-                        </Button>
-                      </TableTd>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+            <>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableTh>Tài khoản</TableTh>
+                    <TableTh>IP</TableTh>
+                    <TableTh>MAC</TableTh>
+                    <TableTh>Uptime</TableTh>
+                    <TableTh>Lưu lượng</TableTh>
+                    <TableTh className="text-right">Thao tác</TableTh>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {filteredSessions.length === 0 ? (
+                    <TableEmpty colSpan={6} message="Không có phiên đăng nhập nào." />
+                  ) : (
+                    sessionsPaging.pagedItems.map((s) => (
+                      <TableRow key={s['.id']}>
+                        <TableTd className="font-medium">{s.user || '—'}</TableTd>
+                        <TableTd className="font-mono text-xs">{s.address || s.ip || '—'}</TableTd>
+                        <TableTd className="font-mono text-xs text-fg-muted">{s['mac-address'] || s.mac || '—'}</TableTd>
+                        <TableTd className="tabular-nums text-xs">{formatDuration(s.uptime)}</TableTd>
+                        <TableTd className="tabular-nums text-xs">
+                          {formatBytes(s['bytes-out'] ?? s.bytesOut)} / {formatBytes(s['bytes-in'] ?? s.bytesIn)}
+                        </TableTd>
+                        <TableTd className="text-right">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="danger"
+                            onClick={() =>
+                              setConfirmAction({
+                                title: 'Ngắt phiên đăng nhập?',
+                                description: `Ngắt kết nối của ${s.user} (${s.address || s.ip})?`,
+                                run: async () => {
+                                  await wifiApi.disconnect(s['.id']);
+                                  toast.success(`Đã ngắt phiên ${s.user}`);
+                                  load();
+                                },
+                              })
+                            }
+                          >
+                            <Unlink className="size-3.5" />
+                            Ngắt phiên
+                          </Button>
+                        </TableTd>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+              <Pagination
+                page={sessionsPaging.page}
+                totalPages={sessionsPaging.totalPages}
+                totalItems={sessionsPaging.totalItems}
+                pageSize={sessionsPaging.pageSize}
+                onChange={sessionsPaging.setPage}
+              />
+            </>
           )}
 
           {tab === 'hosts' && (
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableTh>Tên thiết bị</TableTh>
-                  <TableTh>IP</TableTh>
-                  <TableTh>MAC</TableTh>
-                  <TableTh>Trạng thái</TableTh>
-                  <TableTh className="text-right">Thao tác</TableTh>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {filteredHosts.length === 0 ? (
-                  <TableEmpty colSpan={5} message="Không có thiết bị nào." />
-                ) : (
-                  filteredHosts.map((h) => (
-                    <TableRow key={h.id || h['.id']}>
-                      <TableTd className="font-medium">{h.hostName || h.comment || '—'}</TableTd>
-                      <TableTd className="font-mono text-xs">{h.ipAddress || h.address || '—'}</TableTd>
-                      <TableTd className="font-mono text-xs text-fg-muted">{h.macAddress || h['mac-address'] || '—'}</TableTd>
-                      <TableTd>
-                        <Badge tone={h.authorized ? 'success' : 'slate'}>
-                          {h.authorized ? 'Đã xác thực' : h.bypassed ? 'Bypassed' : 'Chờ xác thực'}
-                        </Badge>
-                      </TableTd>
-                      <TableTd className="text-right">
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          onClick={() =>
-                            setConfirmAction({
-                              title: 'Xóa Host?',
-                              description: `Xóa thiết bị ${h.hostName || h.macAddress}?`,
-                              run: async () => {
-                                await wifiApi.deleteHost(h.id || h['.id']);
-                                toast.success('Đã xóa thiết bị');
-                                load();
-                              },
-                            })
-                          }
-                        >
-                          <Trash2 className="size-4 text-[var(--danger-fg)]" />
-                        </Button>
-                      </TableTd>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+            <>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableTh>Tên thiết bị</TableTh>
+                    <TableTh>IP</TableTh>
+                    <TableTh>MAC</TableTh>
+                    <TableTh>Trạng thái</TableTh>
+                    <TableTh className="text-right">Thao tác</TableTh>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {filteredHosts.length === 0 ? (
+                    <TableEmpty colSpan={5} message="Không có thiết bị nào." />
+                  ) : (
+                    hostsPaging.pagedItems.map((h) => (
+                      <TableRow key={h.id || h['.id']}>
+                        <TableTd className="font-medium">{h.hostName || h.comment || '—'}</TableTd>
+                        <TableTd className="font-mono text-xs">{h.ipAddress || h.address || '—'}</TableTd>
+                        <TableTd className="font-mono text-xs text-fg-muted">{h.macAddress || h['mac-address'] || '—'}</TableTd>
+                        <TableTd>
+                          <Badge tone={h.authorized ? 'success' : 'slate'}>
+                            {h.authorized ? 'Đã xác thực' : h.bypassed ? 'Bypassed' : 'Chờ xác thực'}
+                          </Badge>
+                        </TableTd>
+                        <TableTd className="text-right">
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            onClick={() =>
+                              setConfirmAction({
+                                title: 'Xóa Host?',
+                                description: `Xóa thiết bị ${h.hostName || h.macAddress}?`,
+                                run: async () => {
+                                  await wifiApi.deleteHost(h.id || h['.id']);
+                                  toast.success('Đã xóa thiết bị');
+                                  load();
+                                },
+                              })
+                            }
+                          >
+                            <Trash2 className="size-4 text-[var(--danger-fg)]" />
+                          </Button>
+                        </TableTd>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+              <Pagination
+                page={hostsPaging.page}
+                totalPages={hostsPaging.totalPages}
+                totalItems={hostsPaging.totalItems}
+                pageSize={hostsPaging.pageSize}
+                onChange={hostsPaging.setPage}
+              />
+            </>
           )}
 
           {tab === 'leases' && (
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableTh>Tên thiết bị</TableTh>
-                  <TableTh>IP</TableTh>
-                  <TableTh>MAC</TableTh>
-                  <TableTh>Loại</TableTh>
-                  <TableTh>Trạng thái</TableTh>
-                  <TableTh className="text-right">Thao tác</TableTh>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {filteredLeases.length === 0 ? (
-                  <TableEmpty colSpan={6} message="Không có DHCP Lease nào." />
-                ) : (
-                  filteredLeases.map((l) => (
-                    <TableRow key={l.id || l['.id']}>
-                      <TableTd className="font-medium">{l.hostName || l.comment || '—'}</TableTd>
-                      <TableTd className="font-mono text-xs">{l.ipAddress || l.address || '—'}</TableTd>
-                      <TableTd className="font-mono text-xs text-fg-muted">{l.macAddress || l['mac-address'] || '—'}</TableTd>
-                      <TableTd>
-                        <Badge tone={l.dynamic ? 'slate' : 'info'}>{l.dynamic ? 'Dynamic' : 'Static'}</Badge>
-                      </TableTd>
-                      <TableTd className="text-xs">{l.status || 'bound'}</TableTd>
-                      <TableTd className="text-right">
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          onClick={() =>
-                            setConfirmAction({
-                              title: 'Thu hồi DHCP Lease?',
-                              description: `Thu hồi IP ${l.ipAddress || l.address}?`,
-                              run: async () => {
-                                await wifiApi.deleteDhcpLease(l.id || l['.id']);
-                                toast.success('Đã thu hồi IP');
-                                load();
-                              },
-                            })
-                          }
-                        >
-                          <Trash2 className="size-4 text-[var(--danger-fg)]" />
-                        </Button>
-                      </TableTd>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+            <>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableTh>Tên thiết bị</TableTh>
+                    <TableTh>IP</TableTh>
+                    <TableTh>MAC</TableTh>
+                    <TableTh>Loại</TableTh>
+                    <TableTh>Trạng thái</TableTh>
+                    <TableTh className="text-right">Thao tác</TableTh>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {filteredLeases.length === 0 ? (
+                    <TableEmpty colSpan={6} message="Không có DHCP Lease nào." />
+                  ) : (
+                    leasesPaging.pagedItems.map((l) => (
+                      <TableRow key={l.id || l['.id']}>
+                        <TableTd className="font-medium">{l.hostName || l.comment || '—'}</TableTd>
+                        <TableTd className="font-mono text-xs">{l.ipAddress || l.address || '—'}</TableTd>
+                        <TableTd className="font-mono text-xs text-fg-muted">{l.macAddress || l['mac-address'] || '—'}</TableTd>
+                        <TableTd>
+                          <Badge tone={l.dynamic ? 'slate' : 'info'}>{l.dynamic ? 'Dynamic' : 'Static'}</Badge>
+                        </TableTd>
+                        <TableTd className="text-xs">{l.status || 'bound'}</TableTd>
+                        <TableTd className="text-right">
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            onClick={() =>
+                              setConfirmAction({
+                                title: 'Thu hồi DHCP Lease?',
+                                description: `Thu hồi IP ${l.ipAddress || l.address}?`,
+                                run: async () => {
+                                  await wifiApi.deleteDhcpLease(l.id || l['.id']);
+                                  toast.success('Đã thu hồi IP');
+                                  load();
+                                },
+                              })
+                            }
+                          >
+                            <Trash2 className="size-4 text-[var(--danger-fg)]" />
+                          </Button>
+                        </TableTd>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+              <Pagination
+                page={leasesPaging.page}
+                totalPages={leasesPaging.totalPages}
+                totalItems={leasesPaging.totalItems}
+                pageSize={leasesPaging.pageSize}
+                onChange={leasesPaging.setPage}
+              />
+            </>
           )}
         </CardContent>
       </Card>

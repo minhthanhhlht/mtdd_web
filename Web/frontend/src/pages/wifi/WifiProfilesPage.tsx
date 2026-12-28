@@ -11,6 +11,7 @@ import {
   Field,
   Input,
   PageHeader,
+  Pagination,
   SearchInput,
   Select,
   Table,
@@ -20,6 +21,7 @@ import {
   TableRow,
   TableTd,
   TableTh,
+  usePagination,
   useToast,
 } from '../../components/ui';
 import { wifiApi } from '../../wifi/api';
@@ -69,6 +71,7 @@ export default function WifiProfilesPage() {
     const q = search.trim().toLowerCase();
     return q ? profiles.filter((p) => String(p.name || '').toLowerCase().includes(q)) : profiles;
   }, [profiles, search]);
+  const profilesPaging = usePagination(filtered, 10);
 
   const openCreate = () => {
     setEditing(null);
@@ -161,7 +164,7 @@ export default function WifiProfilesPage() {
               ) : filtered.length === 0 ? (
                 <TableEmpty colSpan={6} message="Chưa có gói cước nào." />
               ) : (
-                filtered.map((p) => (
+                profilesPaging.pagedItems.map((p) => (
                   <TableRow key={p['.id'] || p.name}>
                     <TableTd className="font-semibold">{p.name}</TableTd>
                     <TableTd className="font-mono text-xs">{p['rate-limit'] || 'Không giới hạn'}</TableTd>
@@ -189,6 +192,13 @@ export default function WifiProfilesPage() {
               )}
             </TableBody>
           </Table>
+          <Pagination
+            page={profilesPaging.page}
+            totalPages={profilesPaging.totalPages}
+            totalItems={profilesPaging.totalItems}
+            pageSize={profilesPaging.pageSize}
+            onChange={profilesPaging.setPage}
+          />
         </CardContent>
       </Card>
 

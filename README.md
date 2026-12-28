@@ -750,3 +750,18 @@ npm run preview  # Xem trước bản production đã build
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Kiểm tra trực tiếp bằng Playwright trên `/ip-manager`: hiển thị đầy đủ 24 bản ghi IP, 6 phân vùng, test CRUD `201/200/200`, `0` lỗi console/API.
    - Commit & push lên `origin/main`.
+
+
+### Phiên 60 — 2026-12-29 (00:12)
+**Mục tiêu:** Rà soát toàn bộ danh sách dạng bảng trong hệ thống và bổ sung phân trang đồng bộ bằng MTDD Design System.
+
+1. **Hook phân trang dùng chung:**
+   - Tạo `Web/frontend/src/components/ui/usePagination.ts` (tự động giới hạn trang hợp lệ khi lọc/xóa dữ liệu) và export từ `Web/frontend/src/components/ui/index.ts`.
+2. **Bổ sung `<Pagination />` cho toàn bộ các bảng còn thiếu:**
+   - **Workspace chính:** `IpManagerPage.tsx` (2 bảng), `Storage.tsx`, `Accounts.tsx`.
+   - **Quản lý Task:** `DataManagerPage.tsx`, `StatusManagerPage.tsx`, `TaskDetailPage.tsx`, `TaskSettingsPage.tsx`, `ApiKeysPanel.tsx`.
+   - **Hạ tầng & WiFi:** `WifiDashboardPage.tsx`, `WifiIpamPage.tsx`, `WifiProfilesPage.tsx`, `WifiUsersPage.tsx`, `WifiSessionsPage.tsx` (3 bảng), `WifiStaticIpPage.tsx`, `WifiProxmoxGuestsPage.tsx`, `WifiProxmoxPage.tsx` (2 bảng), `WifiHassPage.tsx`, `WifiSystemPerformancePage.tsx`, `WifiSettingsPage.tsx`.
+3. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Kiểm tra trực tiếp bằng Playwright trên `/ip-manager`, `/task/statuses`, `/wifi/proxmox`, `/wifi/performance`, `/storage`, `/settings/accounts`: phân trang chuyển trang chính xác, `0` lỗi console/API.
+   - Commit & push lên `origin/main`.

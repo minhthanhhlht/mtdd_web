@@ -10,6 +10,7 @@ import {
   CardTitle,
   ConfirmDialog,
   PageHeader,
+  Pagination,
   Progress,
   Select,
   Table,
@@ -20,6 +21,7 @@ import {
   TableTd,
   TableTh,
   Tabs,
+  usePagination,
   useToast,
 } from '../../components/ui';
 import { useAuth } from '../../components/AuthContext';
@@ -82,6 +84,8 @@ export default function WifiProxmoxPage({ onNavigate }: { onNavigate: (path: str
   }, [data]);
   const guests: any[] = Array.isArray(data?.guests) ? data.guests : [];
   const filteredGuests = guests.filter((g) => guestTab === 'all' || g.type === guestTab);
+  const guestsPaging = usePagination(filteredGuests, 10);
+  const tasksPaging = usePagination(tasks, 10);
 
   const handleGuestAction = async (g: any, action: string) => {
     try {
@@ -264,7 +268,7 @@ export default function WifiProxmoxPage({ onNavigate }: { onNavigate: (path: str
               {filteredGuests.length === 0 ? (
                 <TableEmpty colSpan={7} message="Chưa có máy ảo hoặc container nào." />
               ) : (
-                filteredGuests.map((g) => (
+                guestsPaging.pagedItems.map((g) => (
                   <TableRow key={`${g.type}-${g.vmid}`}>
                     <TableTd className="font-mono text-xs">{g.vmid}</TableTd>
                     <TableTd className="font-medium">{g.name || `Guest-${g.vmid}`}</TableTd>
@@ -303,6 +307,14 @@ export default function WifiProxmoxPage({ onNavigate }: { onNavigate: (path: str
               )}
             </TableBody>
           </Table>
+          <Pagination
+            page={guestsPaging.page}
+            totalPages={guestsPaging.totalPages}
+            totalItems={guestsPaging.totalItems}
+            pageSize={guestsPaging.pageSize}
+            onChange={guestsPaging.setPage}
+            className="mt-3"
+          />
         </CardContent>
       </Card>
 
@@ -324,7 +336,7 @@ export default function WifiProxmoxPage({ onNavigate }: { onNavigate: (path: str
               {tasks.length === 0 ? (
                 <TableEmpty colSpan={4} message="Chưa có tác vụ nào." />
               ) : (
-                tasks.slice(0, 10).map((t, idx) => (
+                tasksPaging.pagedItems.map((t, idx) => (
                   <TableRow key={t.upid || idx}>
                     <TableTd className="font-medium text-xs">{t.type || '—'}</TableTd>
                     <TableTd className="font-mono text-xs">{t.id || '—'}</TableTd>
@@ -337,6 +349,14 @@ export default function WifiProxmoxPage({ onNavigate }: { onNavigate: (path: str
               )}
             </TableBody>
           </Table>
+          <Pagination
+            page={tasksPaging.page}
+            totalPages={tasksPaging.totalPages}
+            totalItems={tasksPaging.totalItems}
+            pageSize={tasksPaging.pageSize}
+            onChange={tasksPaging.setPage}
+            className="mt-3"
+          />
         </CardContent>
       </Card>
 

@@ -13,6 +13,7 @@ import {
   CopyButton,
   Field,
   Input,
+  Pagination,
   Table,
   TableBody,
   TableEmpty,
@@ -20,6 +21,7 @@ import {
   TableRow,
   TableTd,
   TableTh,
+  usePagination,
   useToast,
 } from '../../components/ui';
 import { createApiKey, deleteApiKey, listAllApiKeys, listApiKeys, type ApiKeyItem } from '../../api';
@@ -28,6 +30,7 @@ import { formatDateTime } from '../constants';
 export default function ApiKeysPanel({ isAdmin }: { isAdmin: boolean }) {
   const toast = useToast();
   const [items, setItems] = useState<ApiKeyItem[]>([]);
+  const keysPaging = usePagination(items, 10);
   const [name, setName] = useState('');
   const [createdKey, setCreatedKey] = useState('');
   const [creating, setCreating] = useState(false);
@@ -129,7 +132,7 @@ export default function ApiKeysPanel({ isAdmin }: { isAdmin: boolean }) {
             {items.length === 0 ? (
               <TableEmpty colSpan={isAdmin ? 5 : 4} message="Chưa có API key nào." />
             ) : (
-              items.map((item) => (
+              keysPaging.pagedItems.map((item) => (
                 <TableRow key={item.id}>
                   <TableTd className="font-medium">{item.ten}</TableTd>
                   {isAdmin && (
@@ -164,6 +167,13 @@ export default function ApiKeysPanel({ isAdmin }: { isAdmin: boolean }) {
             )}
           </TableBody>
         </Table>
+        <Pagination
+          page={keysPaging.page}
+          totalPages={keysPaging.totalPages}
+          totalItems={keysPaging.totalItems}
+          pageSize={keysPaging.pageSize}
+          onChange={keysPaging.setPage}
+        />
       </CardContent>
 
       <ConfirmDialog

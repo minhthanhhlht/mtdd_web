@@ -10,6 +10,7 @@ import {
   Field,
   Input,
   PageHeader,
+  Pagination,
   SearchInput,
   Table,
   TableBody,
@@ -18,6 +19,7 @@ import {
   TableRow,
   TableTd,
   TableTh,
+  usePagination,
   useToast,
 } from '../../components/ui';
 import { wifiApi } from '../../wifi/api';
@@ -111,6 +113,7 @@ export default function WifiProxmoxGuestsPage({ kind }: { kind: 'vm' | 'lxc' }) 
   const filtered = items.filter((i) =>
     !search.trim() ? true : `${i.vmid} ${i.name || ''}`.toLowerCase().includes(search.toLowerCase()),
   );
+  const guestsPaging = usePagination(filtered, 10);
 
   return (
     <div className="space-y-5">
@@ -154,7 +157,7 @@ export default function WifiProxmoxGuestsPage({ kind }: { kind: 'vm' | 'lxc' }) 
               ) : filtered.length === 0 ? (
                 <TableEmpty colSpan={6} message={`Chưa có ${isVm ? 'VM' : 'LXC'} nào.`} />
               ) : (
-                filtered.map((g) => (
+                guestsPaging.pagedItems.map((g) => (
                   <TableRow key={g.vmid}>
                     <TableTd className="font-mono text-xs font-semibold">{g.vmid}</TableTd>
                     <TableTd className="font-medium">{g.name || '—'}</TableTd>
@@ -218,6 +221,13 @@ export default function WifiProxmoxGuestsPage({ kind }: { kind: 'vm' | 'lxc' }) 
               )}
             </TableBody>
           </Table>
+          <Pagination
+            page={guestsPaging.page}
+            totalPages={guestsPaging.totalPages}
+            totalItems={guestsPaging.totalItems}
+            pageSize={guestsPaging.pageSize}
+            onChange={guestsPaging.setPage}
+          />
         </CardContent>
       </Card>
 

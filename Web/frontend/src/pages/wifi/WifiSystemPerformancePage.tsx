@@ -10,6 +10,7 @@ import {
   CardTitle,
   ConfirmDialog,
   PageHeader,
+  Pagination,
   Progress,
   SearchInput,
   Table,
@@ -20,6 +21,7 @@ import {
   TableTd,
   TableTh,
   Tabs,
+  usePagination,
   useToast,
 } from '../../components/ui';
 import { useAuth } from '../../components/AuthContext';
@@ -80,6 +82,7 @@ export default function WifiSystemPerformancePage() {
     if (!search.trim()) return true;
     return `${i.name || ''} ${i.type || ''} ${i.comment || ''}`.toLowerCase().includes(search.toLowerCase());
   });
+  const ifacesPaging = usePagination(filteredIfaces, 10);
 
   return (
     <div className="space-y-5">
@@ -225,7 +228,7 @@ export default function WifiSystemPerformancePage() {
               {filteredIfaces.length === 0 ? (
                 <TableEmpty colSpan={6} message="Không có cổng mạng nào." />
               ) : (
-                filteredIfaces.map((i) => (
+                ifacesPaging.pagedItems.map((i) => (
                   <TableRow key={i.id || i.name}>
                     <TableTd className="font-medium">{i.name}</TableTd>
                     <TableTd className="text-xs text-fg-muted">{i.type || '—'}</TableTd>
@@ -240,6 +243,14 @@ export default function WifiSystemPerformancePage() {
               )}
             </TableBody>
           </Table>
+          <Pagination
+            page={ifacesPaging.page}
+            totalPages={ifacesPaging.totalPages}
+            totalItems={ifacesPaging.totalItems}
+            pageSize={ifacesPaging.pageSize}
+            onChange={ifacesPaging.setPage}
+            className="mt-3"
+          />
         </CardContent>
       </Card>
 

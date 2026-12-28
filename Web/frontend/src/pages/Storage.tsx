@@ -38,6 +38,7 @@ import {
   CardContent,
   EmptyState,
   PageHeader,
+  Pagination,
   Progress,
   SearchInput,
   Table,
@@ -46,6 +47,7 @@ import {
   TableRow,
   TableTd,
   TableTh,
+  usePagination,
   useToast,
 } from '../components/ui';
 import { readDroppedItems, type DroppedUploadItem } from '../utils/drop-files';
@@ -127,6 +129,7 @@ export default function Storage() {
   const [status, setStatus] = useState<DriveStatus | null>(null);
   const [quota, setQuota] = useState<DriveQuota | null>(null);
   const [files, setFiles] = useState<DriveFile[]>([]);
+  const filesPaging = usePagination(files, 12);
   const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbNode[]>([{ id: 'root', name: 'Kho lưu trữ' }]);
   const [search, setSearch] = useState('');
   const [viewMode, setViewModeState] = useState<ViewMode>(readViewMode);
@@ -719,6 +722,7 @@ export default function Storage() {
               ))}
             </div>
           ) : (
+            <>
             <Table className={loading ? 'opacity-60 transition-opacity' : undefined}>
               <TableHead>
                 <TableRow>
@@ -730,7 +734,7 @@ export default function Storage() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {files.map((item) => (
+                {filesPaging.pagedItems.map((item) => (
                   <TableRow
                     key={item.id}
                     clickable={item.isFolder}
@@ -793,6 +797,15 @@ export default function Storage() {
                 ))}
               </TableBody>
             </Table>
+            <Pagination
+              page={filesPaging.page}
+              totalPages={filesPaging.totalPages}
+              totalItems={filesPaging.totalItems}
+              pageSize={filesPaging.pageSize}
+              onChange={filesPaging.setPage}
+              className="mt-3"
+            />
+            </>
           )}
         </>
       )}

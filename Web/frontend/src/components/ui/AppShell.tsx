@@ -74,7 +74,7 @@ export function AppShell({
                 className={cn(
                   "flex w-full items-center justify-between rounded-lg px-4 py-2 text-sm font-medium transition-colors cursor-pointer overflow-hidden whitespace-nowrap",
                   item.active
-                    ? "bg-[var(--info-soft)] text-[var(--info-fg)]"
+                    ? "bg-primary-soft text-primary-soft-fg"
                     : "text-fg-muted hover:bg-surface-2 hover:text-fg"
                 )}
               >

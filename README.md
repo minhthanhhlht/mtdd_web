@@ -632,3 +632,13 @@ npm run preview  # Xem trước bản production đã build
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Kiểm tra trực tiếp bằng Playwright trên `/task/checklist` và `/task/eod`: 0 lỗi console, 0 lỗi API.
    - Commit & push lên `origin/main`.
+
+
+### Phiên 51 — 2026-12-28 (22:50)
+**Mục tiêu:** Đổi màu nền mục đang chọn trên sidebar sang xanh dương (blue) nhạt (`--primary-soft`).
+
+1. **Chỉnh sửa `Web/frontend/src/components/ui/AppShell.tsx` & `Web/frontend/src/App.tsx`:**
+   - Thay `bg-[var(--info-soft)] text-[var(--info-fg)]` bằng `bg-primary-soft text-primary-soft-fg` (`#e7edff` / `#10327a` ở chế độ sáng).
+2. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Commit & push lên `origin/main`.

@@ -10,7 +10,7 @@
 
 ## 2. Kiến trúc & Tech Stack (`Web/frontend/` & `Web/backend/`)
 - **Frontend (`Web/frontend/`):** React 19 + TypeScript + Vite + **Tailwind CSS v4** (`@tailwindcss/vite`) + **MTDD Design System** nội bộ (`src/components/ui/` và `src/styles/` đồng bộ từ `D:\AI\MTDD\UI_UX\design-system`).
-- **Backend (`Web/backend/`):** Node.js ESM + Express 5 + SQLite (`better-sqlite3`), phục vụ cả `/api/*` và `Web/frontend/dist` trên cổng `608`.
+- **Backend (`Web/backend/`):** Node.js ESM + Express 5 + PostgreSQL (`pg`, server `192.168.20.28:2410`), phục vụ cả `/api/*` và `Web/frontend/dist` trên cổng `608`.
 - **Theme & Font:** Dùng `useTheme()` / `ThemeToggle` từ `src/components/ui` (toggle class `.dark` trên `<html>`, lưu `ds-theme` trong `localStorage`), và font cục bộ `Be Vietnam Pro` nạp trong `src/styles/index.css`.
 
 ## 3. BẮT BUỘC — Quy chuẩn UI MTDD Design System (`UI_UX/design-system`)
@@ -46,3 +46,7 @@
 - **Repository:** `https://github.com/minhthanhhlht/mtdd_web.git` (remote `origin`).
 - Sau mỗi phiên chỉnh sửa và cập nhật `README.md`, luôn thực hiện `git add` → `git commit` → `git push` lên GitHub.
 - **Bảo mật bắt buộc:** Luôn đảm bảo `.gitignore` loại trừ `.env`, `*.db`, `*.db-shm`, `*.db-wal`, `node_modules/`, `dist/` — tuyệt đối không đẩy khóa bí mật hay file database lên GitHub.
+
+## 9. BẮT BUỘC — Tự động Deploy lên Coolify và Test trên `https://mtdd.io.vn/`
+- Sau khi `git push` lên `origin/main` ở cuối mỗi phiên chỉnh sửa, **bắt buộc** kích hoạt deploy lên Coolify (`POST http://192.168.20.24:8001/api/v1/applications/tpjszp8bvwjqqdoz49puu5qf/start`, dùng `COOLIFY_API_TOKEN` lưu trong `Web/backend/.env`) và đợi deployment chuyển sang `finished`.
+- Sau khi deploy xong, **bắt buộc** kiểm tra `https://mtdd.io.vn/api/health` (`{"ok":true,"db":"postgresql"}`) và test trực tiếp các trang/chức năng vừa thay đổi trên **`https://mtdd.io.vn/`** bằng trình duyệt (Chrome DevTools MCP hoặc Playwright, đảm bảo `0` lỗi console/API).

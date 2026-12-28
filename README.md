@@ -798,3 +798,15 @@ npm run preview  # Xem trước bản production đã build
 2. **Kiểm tra, GitHub & Coolify:**
    - `npm run build` pass (`0` lỗi).
    - Commit, push lên `origin/main` và deploy lại trên Coolify (`tpjszp8bvwjqqdoz49puu5qf`).
+
+
+### Phiên 64 — 2026-12-29 (00:27)
+**Mục tiêu:** Bổ sung quy tắc bắt buộc tự động deploy lên Coolify và test trực tiếp trên `https://mtdd.io.vn/` sau mỗi phiên.
+
+1. **Cập nhật `GEMINI.md`:**
+   - Cập nhật mục Backend sang PostgreSQL (`pg`).
+   - Thêm **Mục 9**: quy tắc bắt buộc tự động deploy lên Coolify (`tpjszp8bvwjqqdoz49puu5qf`) và test trực tiếp trên `https://mtdd.io.vn/` sau mỗi phiên.
+2. **Bảo mật:**
+   - Lưu `COOLIFY_API_TOKEN` vào `Web/backend/.env` (đã gitignore).
+3. **Kiểm tra, GitHub & Coolify:**
+   - Commit `GEMINI.md` & `README.md`, push lên `origin/main`, deploy lên Coolify và kiểm tra trên `https://mtdd.io.vn/`.

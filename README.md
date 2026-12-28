@@ -828,3 +828,14 @@ npm run preview  # Xem trước bản production đã build
    - Cài `tzdata` và thiết lập `ENV TZ=Asia/Ho_Chi_Minh` cho container production.
 3. **Kiểm tra, GitHub & Coolify:**
    - `node --check attendance.js` & `npm run build` pass, push lên `origin/main`, deploy lên Coolify và kiểm tra trên `https://mtdd.io.vn/`.
+
+
+### Phiên 67 — 2026-12-29 (00:40)
+**Mục tiêu:** Chuyển nốt 3 file JSON của phân hệ WiFi (`sessions.json`, `settings.json`, `ip-plan.json`) sang PostgreSQL để toàn bộ dữ liệu ứng dụng đều lưu tập trung trên PostgreSQL.
+
+1. **PostgreSQL & `wifiRouter.js`:**
+   - Thêm 2 bảng `wifi_settings` và `wifi_ipam` vào `Web/backend/schema.pg.sql`.
+   - Loại bỏ `sessions.json` (dùng chung bảng `sessions` của hệ thống), chuyển `/api/wifi/settings` sang bảng `wifi_settings` và `/api/wifi/ipam*` sang bảng `wifi_ipam` trong `Web/backend/wifi/wifiRouter.js`.
+2. **Kiểm tra, GitHub & Coolify:**
+   - `node --check wifi/wifiRouter.js` & `npm run build` pass (`0` lỗi).
+   - Commit, push lên `origin/main`, deploy lên Coolify và kiểm tra trực tiếp trên `https://mtdd.io.vn/`.

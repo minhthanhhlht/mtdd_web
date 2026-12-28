@@ -176,3 +176,17 @@ CREATE TABLE IF NOT EXISTS ip_records (
 );
 
 CREATE INDEX IF NOT EXISTS idx_ip_records_ip ON ip_records(dia_chi_ip);
+
+
+CREATE TABLE IF NOT EXISTS wifi_settings (
+  key TEXT PRIMARY KEY,
+  value JSONB NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS')
+);
+
+CREATE TABLE IF NOT EXISTS wifi_ipam (
+  id TEXT PRIMARY KEY,
+  payload JSONB NOT NULL,
+  sort_order SERIAL,
+  updated_at TEXT NOT NULL DEFAULT to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS')
+);

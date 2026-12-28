@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Writable } from 'node:stream';
 import ftp from 'basic-ftp';
+import { query, queryAll, queryOne, withTransaction } from '../db.js';
 import {
   getMockProxmoxSummary,
   executeMockProxmoxAction,
@@ -202,44 +203,6 @@ function mapRoleToGroup(role) {
   return 'write';
 }
 
-const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000; // 3 ngày (259,200,000 ms)
-const SESSIONS_FILE = path.join(__dirname, 'data', 'sessions.json');
-
-const tokens = new Map(); // token -> { id, username, group, role, fullName, createdAt, expiresAt }
-
-function loadSessions() {
-  try {
-    if (fs.existsSync(SESSIONS_FILE)) {
-      const raw = fs.readFileSync(SESSIONS_FILE, 'utf-8');
-      const list = JSON.parse(raw);
-      const now = Date.now();
-      if (Array.isArray(list)) {
-        list.forEach((item) => {
-          if (item.token && item.expiresAt && item.expiresAt > now) {
-            tokens.set(item.token, item);
-          }
-        });
-      }
-    }
-  } catch (err) {
-    console.warn('[sessions] Không thể đọc sessions.json:', err.message);
-  }
-}
-
-function saveSessions() {
-  try {
-    const list = Array.from(tokens.entries()).map(([token, session]) => ({
-      token,
-      ...session,
-    }));
-    fs.writeFileSync(SESSIONS_FILE, JSON.stringify(list, null, 2), 'utf-8');
-  } catch (err) {
-    console.warn('[sessions] Không thể lưu sessions.json:', err.message);
-  }
-}
-
-loadSessions();
-
 function requireAuth(_req, _res, next) { next(); }
 function requireRole(roles) {
   return (req, res, next) => {
@@ -250,7 +213,7 @@ function requireRole(roles) {
 }
 
 // ----------------------------------------------------------------------------
-// Quản lý Cài đặt hệ thống tập trung (JSON File Storage: backend/data/settings.json)
+// Quản lý Cài đặt hệ thống tập trung (PostgreSQL: wifi_settings)
 // ----------------------------------------------------------------------------
 const SETTINGS_FILE = path.join(__dirname, 'data', 'settings.json');
 const DEFAULT_SETTINGS = {
@@ -270,56 +233,60 @@ const DEFAULT_SETTINGS = {
   updatedAt: new Date().toISOString(),
 };
 
-function loadSettings() {
+async function loadSettings() {
+  const row = await queryOne('SELECT value FROM wifi_settings WHERE key = $1', ['app_settings']);
+  if (row?.value) return row.value;
+  let initial = DEFAULT_SETTINGS;
   try {
-    if (!fs.existsSync(SETTINGS_FILE)) {
-      const dir = path.dirname(SETTINGS_FILE);
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(SETTINGS_FILE, JSON.stringify(DEFAULT_SETTINGS, null, 2), 'utf8');
-      return DEFAULT_SETTINGS;
+    if (fs.existsSync(SETTINGS_FILE)) {
+      initial = { ...DEFAULT_SETTINGS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')) };
     }
-    const raw = fs.readFileSync(SETTINGS_FILE, 'utf8');
-    return JSON.parse(raw);
-  } catch (err) {
-    console.error('Lỗi đọc settings.json:', err.message);
-    return DEFAULT_SETTINGS;
-  }
+  } catch { /* fallback to default */ }
+  await query(
+    `INSERT INTO wifi_settings (key, value) VALUES ($1, $2::jsonb)
+     ON CONFLICT (key) DO NOTHING`,
+    ['app_settings', JSON.stringify(initial)],
+  );
+  return initial;
 }
 
-function saveSettings(data) {
+async function saveSettings(data) {
+  const current = await loadSettings();
+  const payload = {
+    ...current,
+    ...data,
+    voucher: {
+      ...(current.voucher || {}),
+      ...(data.voucher || {}),
+    },
+    system: {
+      ...(current.system || {}),
+      ...(data.system || {}),
+    },
+    updatedAt: new Date().toISOString(),
+  };
+  await query(
+    `INSERT INTO wifi_settings (key, value, updated_at)
+     VALUES ($1, $2::jsonb, to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS'))
+     ON CONFLICT (key) DO UPDATE SET
+       value = EXCLUDED.value,
+       updated_at = EXCLUDED.updated_at`,
+    ['app_settings', JSON.stringify(payload)],
+  );
+  return payload;
+}
+
+wifiRouter.get('/settings', requireAuth, async (_req, res) => {
   try {
-    const dir = path.dirname(SETTINGS_FILE);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    const current = loadSettings();
-    const payload = {
-      ...current,
-      ...data,
-      voucher: {
-        ...(current.voucher || {}),
-        ...(data.voucher || {}),
-      },
-      system: {
-        ...(current.system || {}),
-        ...(data.system || {}),
-      },
-      updatedAt: new Date().toISOString(),
-    };
-    fs.writeFileSync(SETTINGS_FILE, JSON.stringify(payload, null, 2), 'utf8');
-    console.log('[backend] Đã cập nhật file settings.json thành công');
-    return payload;
+    res.json(await loadSettings());
   } catch (err) {
-    console.error('Lỗi lưu settings.json:', err.message);
-    throw new Error(`Không thể lưu cấu hình: ${err.message}`);
+    res.status(500).json({ error: err.message });
   }
-}
-
-wifiRouter.get('/settings', requireAuth, (req, res) => {
-  res.json(loadSettings());
 });
 
-wifiRouter.put('/settings', requireAuth, requireRole(['admin', 'operator']), (req, res) => {
+wifiRouter.put('/settings', requireAuth, requireRole(['admin', 'operator']), async (req, res) => {
   try {
-    const updated = saveSettings(req.body || {});
+    const updated = await saveSettings(req.body || {});
     res.json({ ok: true, settings: updated });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -1803,152 +1770,168 @@ wifiRouter.post('/hass/services/:domain/:service', async (req, res) => {
 
 
 // ----------------------------------------------------------------------------
-// Sổ quản lý IP (IPAM - IP Address Management) - Lưu JSON tại backend/data/ip-plan.json
+// Sổ quản lý IP (IPAM - PostgreSQL: wifi_ipam)
 // ----------------------------------------------------------------------------
 const IPAM_FILE = path.join(__dirname, 'data', 'ip-plan.json');
 const IPAM_DEFAULT_FILE = path.join(__dirname, 'data', 'ip-plan.default.json');
 
-function loadIpamData() {
+function readJsonArray(filePath) {
   try {
-    if (fs.existsSync(IPAM_FILE)) {
-      const raw = fs.readFileSync(IPAM_FILE, 'utf-8');
-      const parsed = JSON.parse(raw);
+    if (fs.existsSync(filePath)) {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
       if (Array.isArray(parsed)) return parsed;
     }
-    if (fs.existsSync(IPAM_DEFAULT_FILE)) {
-      const raw = fs.readFileSync(IPAM_DEFAULT_FILE, 'utf-8');
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch (err) {
-    console.warn('[ipam] Không thể đọc ip-plan.json:', err.message);
-  }
+  } catch { /* ignore */ }
   return [];
 }
 
-function saveIpamData(list) {
-  try {
-    const dir = path.dirname(IPAM_FILE);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(IPAM_FILE, JSON.stringify(list, null, 2), 'utf-8');
-    return true;
-  } catch (err) {
-    console.error('[ipam] Không thể ghi ip-plan.json:', err.message);
-    throw new Error('Lỗi khi lưu dữ liệu sổ quản lý IP vào tệp tin');
-  }
+async function seedWifiIpamIfEmpty() {
+  const countRow = await queryOne('SELECT COUNT(*)::int AS n FROM wifi_ipam');
+  if ((countRow?.n ?? 0) > 0) return;
+  const seedList = readJsonArray(IPAM_FILE);
+  const source = seedList.length > 0 ? seedList : readJsonArray(IPAM_DEFAULT_FILE);
+  if (source.length === 0) return;
+  await withTransaction(async () => {
+    for (let i = 0; i < source.length; i += 1) {
+      const item = source[i];
+      const id = item?.id ? String(item.id) : `${Date.now()}_${i}`;
+      await query(
+        `INSERT INTO wifi_ipam (id, payload, sort_order) VALUES ($1, $2::jsonb, $3)
+         ON CONFLICT (id) DO NOTHING`,
+        [id, JSON.stringify({ ...item, id }), i + 1],
+      );
+    }
+  });
 }
 
-// Lấy danh sách IP logbook
-wifiRouter.get('/ipam', requireAuth, (_req, res) => {
-  const data = loadIpamData();
-  res.json({ ok: true, data });
-});
+async function loadIpamData() {
+  await seedWifiIpamIfEmpty();
+  const rows = await queryAll('SELECT payload FROM wifi_ipam ORDER BY sort_order ASC, id ASC');
+  return rows.map((r) => r.payload);
+}
 
-// Thêm mới mục IP logbook
-wifiRouter.post('/ipam', requireAuth, requireRole(['admin', 'operator']), (req, res) => {
-  const body = req.body || {};
-  if (!body.ip || !String(body.ip).trim()) {
-    return res.status(400).json({ error: 'Địa chỉ IP hoặc dải IP là bắt buộc' });
-  }
-  if (!body.name || !String(body.name).trim()) {
-    return res.status(400).json({ error: 'Tên thiết bị / dịch vụ là bắt buộc' });
-  }
-
-  const list = loadIpamData();
-  const nowIso = new Date().toISOString();
-  
-  const newItem = {
-    id: body.id ? String(body.id) : String(Date.now()),
-    zoneKey: body.zoneKey || 'infra',
-    zoneVi: body.zoneVi || 'Hạ tầng mạng',
-    zoneEn: body.zoneEn || 'Network Infrastructure',
-    ip: String(body.ip).trim(),
-    name: String(body.name).trim(),
-    mac: body.mac ? String(body.mac).trim() : '—',
-    os: body.os ? String(body.os).trim() : '—',
-    port: body.port ? String(body.port).trim() : '—',
-    webUrl: body.webUrl ? String(body.webUrl).trim() : '',
-    location: body.location ? String(body.location).trim() : '—',
-    status: body.status || 'Online',
-    notesVi: body.notesVi ? String(body.notesVi).trim() : '',
-    notesEn: body.notesEn ? String(body.notesEn).trim() : '',
-    createdAt: nowIso,
-    updatedAt: nowIso,
-  };
-
-  list.push(newItem);
-  saveIpamData(list);
-
-  res.status(201).json({ ok: true, item: newItem });
-});
-
-// Chỉnh sửa mục IP logbook
-wifiRouter.put('/ipam/:id', requireAuth, requireRole(['admin', 'operator']), (req, res) => {
-  const { id } = req.params;
-  const body = req.body || {};
-  const list = loadIpamData();
-  
-  const index = list.findIndex((item) => String(item.id) === String(id));
-  if (index === -1) {
-    return res.status(404).json({ error: 'Không tìm thấy mục IP cần chỉnh sửa' });
-  }
-
-  const existing = list[index];
-  const nowIso = new Date().toISOString();
-
-  const updatedItem = {
-    ...existing,
-    zoneKey: body.zoneKey !== undefined ? body.zoneKey : existing.zoneKey,
-    zoneVi: body.zoneVi !== undefined ? body.zoneVi : existing.zoneVi,
-    zoneEn: body.zoneEn !== undefined ? body.zoneEn : existing.zoneEn,
-    ip: body.ip !== undefined ? String(body.ip).trim() : existing.ip,
-    name: body.name !== undefined ? String(body.name).trim() : existing.name,
-    mac: body.mac !== undefined ? String(body.mac).trim() : existing.mac,
-    os: body.os !== undefined ? String(body.os).trim() : existing.os,
-    port: body.port !== undefined ? String(body.port).trim() : existing.port,
-    webUrl: body.webUrl !== undefined ? String(body.webUrl).trim() : existing.webUrl,
-    location: body.location !== undefined ? String(body.location).trim() : existing.location,
-    status: body.status !== undefined ? body.status : existing.status,
-    notesVi: body.notesVi !== undefined ? String(body.notesVi).trim() : existing.notesVi,
-    notesEn: body.notesEn !== undefined ? String(body.notesEn).trim() : existing.notesEn,
-    updatedAt: nowIso,
-  };
-
-  list[index] = updatedItem;
-  saveIpamData(list);
-
-  res.json({ ok: true, item: updatedItem });
-});
-
-// Xóa một mục IP logbook
-wifiRouter.delete('/ipam/:id', requireAuth, requireRole(['admin', 'operator']), (req, res) => {
-  const { id } = req.params;
-  const list = loadIpamData();
-  
-  const index = list.findIndex((item) => String(item.id) === String(id));
-  if (index === -1) {
-    return res.status(404).json({ error: 'Không tìm thấy mục IP cần xóa' });
-  }
-
-  const deleted = list.splice(index, 1)[0];
-  saveIpamData(list);
-
-  res.json({ ok: true, item: deleted });
-});
-
-// Khôi phục danh sách IP logbook về dữ liệu gốc mặc định
-wifiRouter.post('/ipam/reset-default', requireAuth, requireRole(['admin', 'operator']), (_req, res) => {
+wifiRouter.get('/ipam', requireAuth, async (_req, res) => {
   try {
-    let defaultList = [];
-    if (fs.existsSync(IPAM_DEFAULT_FILE)) {
-      const raw = fs.readFileSync(IPAM_DEFAULT_FILE, 'utf-8');
-      defaultList = JSON.parse(raw);
+    const data = await loadIpamData();
+    res.json({ ok: true, data });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+wifiRouter.post('/ipam', requireAuth, requireRole(['admin', 'operator']), async (req, res) => {
+  try {
+    const body = req.body || {};
+    if (!body.ip || !String(body.ip).trim()) {
+      return res.status(400).json({ error: 'Địa chỉ IP hoặc dải IP là bắt buộc' });
     }
-    saveIpamData(defaultList);
+    if (!body.name || !String(body.name).trim()) {
+      return res.status(400).json({ error: 'Tên thiết bị / dịch vụ là bắt buộc' });
+    }
+
+    await seedWifiIpamIfEmpty();
+    const nowIso = new Date().toISOString();
+    const id = body.id ? String(body.id) : String(Date.now());
+    const newItem = {
+      id,
+      zoneKey: body.zoneKey || 'infra',
+      zoneVi: body.zoneVi || 'Hạ tầng mạng',
+      zoneEn: body.zoneEn || 'Network Infrastructure',
+      ip: String(body.ip).trim(),
+      name: String(body.name).trim(),
+      mac: body.mac ? String(body.mac).trim() : '—',
+      os: body.os ? String(body.os).trim() : '—',
+      port: body.port ? String(body.port).trim() : '—',
+      webUrl: body.webUrl ? String(body.webUrl).trim() : '',
+      location: body.location ? String(body.location).trim() : '—',
+      status: body.status || 'Online',
+      notesVi: body.notesVi ? String(body.notesVi).trim() : '',
+      notesEn: body.notesEn ? String(body.notesEn).trim() : '',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    const maxOrder = await queryOne('SELECT COALESCE(MAX(sort_order), 0)::int + 1 AS next_order FROM wifi_ipam');
+    await query(
+      `INSERT INTO wifi_ipam (id, payload, sort_order) VALUES ($1, $2::jsonb, $3)`,
+      [id, JSON.stringify(newItem), maxOrder?.next_order ?? 1],
+    );
+
+    res.status(201).json({ ok: true, item: newItem });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+wifiRouter.put('/ipam/:id', requireAuth, requireRole(['admin', 'operator']), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const body = req.body || {};
+    const row = await queryOne('SELECT payload FROM wifi_ipam WHERE id = $1', [String(id)]);
+    if (!row) {
+      return res.status(404).json({ error: 'Không tìm thấy mục IP cần chỉnh sửa' });
+    }
+
+    const existing = row.payload;
+    const nowIso = new Date().toISOString();
+    const updatedItem = {
+      ...existing,
+      zoneKey: body.zoneKey !== undefined ? body.zoneKey : existing.zoneKey,
+      zoneVi: body.zoneVi !== undefined ? body.zoneVi : existing.zoneVi,
+      zoneEn: body.zoneEn !== undefined ? body.zoneEn : existing.zoneEn,
+      ip: body.ip !== undefined ? String(body.ip).trim() : existing.ip,
+      name: body.name !== undefined ? String(body.name).trim() : existing.name,
+      mac: body.mac !== undefined ? String(body.mac).trim() : existing.mac,
+      os: body.os !== undefined ? String(body.os).trim() : existing.os,
+      port: body.port !== undefined ? String(body.port).trim() : existing.port,
+      webUrl: body.webUrl !== undefined ? String(body.webUrl).trim() : existing.webUrl,
+      location: body.location !== undefined ? String(body.location).trim() : existing.location,
+      status: body.status !== undefined ? body.status : existing.status,
+      notesVi: body.notesVi !== undefined ? String(body.notesVi).trim() : existing.notesVi,
+      notesEn: body.notesEn !== undefined ? String(body.notesEn).trim() : existing.notesEn,
+      updatedAt: nowIso,
+    };
+
+    await query(
+      `UPDATE wifi_ipam SET payload = $1::jsonb, updated_at = to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS') WHERE id = $2`,
+      [JSON.stringify(updatedItem), String(id)],
+    );
+
+    res.json({ ok: true, item: updatedItem });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+wifiRouter.delete('/ipam/:id', requireAuth, requireRole(['admin', 'operator']), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const row = await queryOne('DELETE FROM wifi_ipam WHERE id = $1 RETURNING payload', [String(id)]);
+    if (!row) {
+      return res.status(404).json({ error: 'Không tìm thấy mục IP cần xóa' });
+    }
+    res.json({ ok: true, item: row.payload });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+wifiRouter.post('/ipam/reset-default', requireAuth, requireRole(['admin', 'operator']), async (_req, res) => {
+  try {
+    const defaultList = readJsonArray(IPAM_DEFAULT_FILE);
+    await withTransaction(async () => {
+      await query('TRUNCATE TABLE wifi_ipam');
+      for (let i = 0; i < defaultList.length; i += 1) {
+        const item = defaultList[i];
+        const id = item?.id ? String(item.id) : `${Date.now()}_${i}`;
+        await query(
+          `INSERT INTO wifi_ipam (id, payload, sort_order) VALUES ($1, $2::jsonb, $3)`,
+          [id, JSON.stringify({ ...item, id }), i + 1],
+        );
+      }
+    });
     res.json({ ok: true, data: defaultList });
   } catch (err) {
     res.status(500).json({ error: 'Không thể khôi phục dữ liệu mặc định: ' + err.message });
   }
 });
-
-

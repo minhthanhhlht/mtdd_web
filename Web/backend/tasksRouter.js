@@ -164,15 +164,6 @@ tasksRouter.post('/backups', handle(async (_req, res) => {
   res.status(201).json(await createBackup());
 }));
 
-tasksRouter.get('/backups/:name', handle((req, res) => {
-  res.download(backupPath(req.params.name), req.params.name);
-}));
-
-tasksRouter.delete('/backups/:name', handle((req, res) => {
-  deleteBackup(req.params.name);
-  res.status(204).end();
-}));
-
 tasksRouter.get('/backups/config', handle(async (_req, res) => {
   res.json({ config: await getBackupConfig() });
 }));
@@ -184,6 +175,15 @@ tasksRouter.put('/backups/config', handle(async (req, res) => {
 tasksRouter.post('/backups/run-now', handle(async (req, res) => {
   const body = getBody(req);
   res.status(201).json(await runBackupJob({ forceUploadDrive: body.upload_drive }));
+}));
+
+tasksRouter.get('/backups/:name', handle((req, res) => {
+  res.download(backupPath(req.params.name), req.params.name);
+}));
+
+tasksRouter.delete('/backups/:name', handle((req, res) => {
+  deleteBackup(req.params.name);
+  res.status(204).end();
 }));
 
 // ===== Checklist & Vấn đề =====

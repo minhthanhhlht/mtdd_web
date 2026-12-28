@@ -848,3 +848,12 @@ npm run preview  # Xem trước bản production đã build
    - Thay nút thứ 5 trên thanh điều hướng dưới (mobile) thành **Thêm**, mở `Drawer` (Bottom Sheet trên mobile) hiển thị nút chuyển phân hệ (`MTDD Workspace`, `Quản lý Task`, `Hạ tầng & WiFi`), toàn bộ `navItems` của phân hệ hiện tại, `Xuất dữ liệu` và `Cài đặt`.
 2. **Kiểm tra, GitHub & Coolify:**
    - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và test trực tiếp trên `https://mtdd.io.vn/` ở viewport mobile (`390x844`).
+
+
+### Phiên 69 — 2026-12-29 (00:54)
+**Mục tiêu:** Sửa lỗi tooltip trên điện thoại bị tràn/mất chữ khi chọn ngày ngoài cùng bên trái trong lịch Chấm công.
+
+1. **Chỉnh sửa `Web/frontend/src/components/ui/Tooltip.tsx`:**
+   - Dùng `useLayoutEffect` đo kích thước thực của tooltip và tự động giữ tọa độ `top`/`left` nằm gọn trong viewport (`[8px, innerWidth - width - 8px]`, tự lật xuống dưới nếu chạm mép trên).
+2. **Kiểm tra, GitHub & Coolify:**
+   - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và test trực tiếp trên `https://mtdd.io.vn/task/attendance` ở viewport mobile (`390x844`).

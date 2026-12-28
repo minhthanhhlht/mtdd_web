@@ -134,24 +134,24 @@ export default function App() {
               Cài đặt
             </span>
           </button>
-        </div>
-      }
-      topbarLeft={
-        <div className="flex items-center gap-2">
-          <Button
-            size="icon"
-            variant="ghost"
+          <button
+            type="button"
             aria-label={collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
             title={collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
             onClick={() => setCollapsed((c) => !c)}
-            className="hidden lg:inline-flex"
+            className="hidden lg:flex w-full items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium text-fg-muted hover:bg-surface-2 hover:text-fg transition-colors cursor-pointer overflow-hidden whitespace-nowrap"
           >
-            {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
-          </Button>
-          <span className="text-sm font-semibold text-fg">
-            {activeId === 'settings' ? 'Cài đặt' : activeItem?.label ?? 'MTDD'}
-          </span>
+            {collapsed ? <PanelLeftOpen className="size-4 shrink-0" /> : <PanelLeftClose className="size-4 shrink-0" />}
+            <span className={`truncate transition-opacity duration-150 ${collapsed ? 'opacity-0 w-0' : 'opacity-100'}`}>
+              Thu gọn
+            </span>
+          </button>
         </div>
+      }
+      topbarLeft={
+        <span className="text-sm font-semibold text-fg">
+          {activeId === 'settings' ? 'Cài đặt' : activeItem?.label ?? 'MTDD'}
+        </span>
       }
       topbarRight={
         <div className="flex items-center gap-2">

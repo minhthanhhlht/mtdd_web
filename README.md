@@ -515,3 +515,14 @@ npm run preview  # Xem trước bản production đã build
 2. **Kiểm tra & Đẩy GitHub:**
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Commit & push lên `origin/main`.
+
+
+### Phiên 41 — 2026-12-28 (13:39)
+**Mục tiêu:** Chuyển nút thu gọn / mở rộng sidebar từ topbar vào trong sidebar.
+
+1. **Chỉnh sửa `Web/frontend/src/App.tsx`:**
+   - Gỡ nút toggle khỏi `topbarLeft` (chỉ giữ tiêu đề trang hiện tại).
+   - Đặt nút thu gọn / mở rộng (`PanelLeftClose` / `PanelLeftOpen` + nhãn `"Thu gọn"`) vào `sidebarFooter` ngay dưới `Cài đặt`, giữ nguyên vị trí cố định khi đóng/mở.
+2. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Commit & push lên `origin/main`.

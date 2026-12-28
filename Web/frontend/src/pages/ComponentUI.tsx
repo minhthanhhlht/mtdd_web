@@ -126,7 +126,7 @@ export default function ComponentUI() {
   const [calMonth, setCalMonth] = useState(11);
   const [chatInput, setChatInput] = useState('');
   const [messages, setMessages] = useState<Array<{ id: string; role: 'user' | 'assistant'; text: string }>>([
-    { id: 'm1', role: 'assistant', text: 'Xin chào! Đây là widget ChatUI nằm trong bộ Clean SaaS Design System.' },
+    { id: 'm1', role: 'assistant', text: 'Xin chào! Đây là widget ChatUI nằm trong bộ MTDD Design System.' },
     { id: 'm2', role: 'user', text: 'Thử gửi một tin nhắn mẫu nhé!' },
   ]);
 
@@ -159,7 +159,7 @@ export default function ComponentUI() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Component UI"
-        description="Thư viện toàn bộ component trong Clean SaaS Design System (src/components/ui) để xem trước và kiểm thử."
+        description="Thư viện toàn bộ component trong MTDD Design System (src/components/ui) để xem trước và kiểm thử."
         actions={
           <Button variant="secondary" onClick={() => setPaletteOpen(true)}>
             <Command className="size-4" />
@@ -259,7 +259,7 @@ export default function ComponentUI() {
               <CardTitle>Alert (4 Semantic Tones)</CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <Alert tone="info" title="Thông tin">Hệ thống đang dùng Clean SaaS Design System.</Alert>
+              <Alert tone="info" title="Thông tin">Hệ thống đang dùng MTDD Design System.</Alert>
               <Alert tone="success" title="Thành công">Đã đồng bộ toàn bộ 47 module UI.</Alert>
               <Alert tone="warning" title="Cảnh báo">Kiểm tra dung lượng trước khi tải tệp lớn.</Alert>
               <Alert tone="danger" title="Lỗi">Không kết nối được tới máy chủ từ xa.</Alert>

@@ -4,7 +4,7 @@ import whiteLogo from '../assets/logo/wordmark/mtdd-wordmark-mono-white.svg';
 import Logo from './Logo';
 
 const FEATURES = [
-  { icon: Layers, text: 'Giao diện Clean SaaS Design System đồng bộ & siêu nhẹ' },
+  { icon: Layers, text: 'Giao diện MTDD Design System đồng bộ & siêu nhẹ' },
   { icon: Sparkles, text: 'Lưu trữ Google Drive NAS & sẵn sàng tích hợp AI' },
   { icon: ShieldCheck, text: 'Phân quyền rõ ràng cho quản trị viên và thành viên' },
 ];

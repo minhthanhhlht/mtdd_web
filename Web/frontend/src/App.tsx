@@ -161,7 +161,7 @@ export default function App() {
         <div className="flex flex-col gap-5">
           <PageHeader
             title={activeItem?.label ?? 'Tổng quan'}
-            description="Không gian làm việc MTDD xây dựng trên Clean SaaS Design System."
+            description="Không gian làm việc MTDD xây dựng trên MTDD Design System."
           />
           <Card>
             <CardContent className="pt-4">

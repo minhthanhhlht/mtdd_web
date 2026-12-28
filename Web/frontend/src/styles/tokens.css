@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Clean SaaS Design System — Tokens (Light & Dark + Tailwind CSS v4 @theme)
+   MTDD Design System — Tokens (Light & Dark + Tailwind CSS v4 @theme)
    ========================================================================== */
 
 @custom-variant dark (&:where(.dark, .dark *));

@@ -448,3 +448,12 @@ npm run preview  # Xem trước bản production đã build
 3. **Kiểm tra & Đẩy GitHub:**
    - `npm run build` (`tsc && vite build`): kiểm tra TypeScript & bundle.
    - Commit & push lên `origin/main` (`https://github.com/minhthanhhlht/mtdd_web.git`).
+
+### Phiên 34 — 2026-12-28 (13:19)
+**Mục tiêu:** Đặt tên chính thức bộ UI mới là **MTDD Design System**.
+
+1. **Cập nhật tên gọi đồng bộ:**
+   - `GEMINI.md`, `Web/frontend/src/styles/tokens.css`, `AuthLayout.tsx`, `App.tsx`, `ComponentUI.tsx`.
+2. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): kiểm tra TypeScript & bundle.
+   - Commit & push lên `origin/main`.

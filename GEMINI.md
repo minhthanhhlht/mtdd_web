@@ -9,11 +9,11 @@
 - Tên file, component, biến, hàm, type trong code đặt bằng **tiếng Anh** chuẩn; nội dung hiển thị UI dùng tiếng Việt theo ngữ cảnh dự án.
 
 ## 2. Kiến trúc & Tech Stack (`Web/frontend/` & `Web/backend/`)
-- **Frontend (`Web/frontend/`):** React 19 + TypeScript + Vite + **Tailwind CSS v4** (`@tailwindcss/vite`) + **Clean SaaS Design System** nội bộ (`src/components/ui/` và `src/styles/` đồng bộ từ `D:\AI\MTDD\UI_UX\design-system`).
+- **Frontend (`Web/frontend/`):** React 19 + TypeScript + Vite + **Tailwind CSS v4** (`@tailwindcss/vite`) + **MTDD Design System** nội bộ (`src/components/ui/` và `src/styles/` đồng bộ từ `D:\AI\MTDD\UI_UX\design-system`).
 - **Backend (`Web/backend/`):** Node.js ESM + Express 5 + SQLite (`better-sqlite3`), phục vụ cả `/api/*` và `Web/frontend/dist` trên cổng `608`.
 - **Theme & Font:** Dùng `useTheme()` / `ThemeToggle` từ `src/components/ui` (toggle class `.dark` trên `<html>`, lưu `ds-theme` trong `localStorage`), và font cục bộ `Be Vietnam Pro` nạp trong `src/styles/index.css`.
 
-## 3. BẮT BUỘC — Quy chuẩn UI Design System (`UI_UX/design-system`)
+## 3. BẮT BUỘC — Quy chuẩn UI MTDD Design System (`UI_UX/design-system`)
 - **Nguồn chuẩn duy nhất:** Mọi thiết kế mới, trang mới hoặc chỉnh sửa giao diện trong `Web/frontend/` **BẮT BUỘC** sử dụng bộ component trong `Web/frontend/src/components/ui/` và CSS tokens trong `Web/frontend/src/styles/tokens.css` (`--bg`, `--surface`, `--surface-2`, `--fg`, `--fg-muted`, `--primary`, `--border`, `--z-*`).
 - **Tài liệu tham chiếu:** Tuân thủ đúng quy chuẩn trong `D:\AI\MTDD\UI_UX\design-system\DESIGN.md` và `USAGE.md` (AppShell 252px/56px/60px, z-index 10 tầng, overlay/portal chuẩn a11y, responsive mobile bottom-sheet ↔ desktop modal).
 - **Cấm thư viện UI khác:** **Không** cài đặt hoặc sử dụng lại `@astryxdesign/*`, `antd`, `@mui/*` hay tạo CSS màu hardcode phá vỡ Dark Mode. Nếu cần widget mới (như `ChatUI`, `KanbanBoard`, `CalendarView`, `MediaViewer`, `CommandPalette`, `StatCard`, `FloatingAssistant`), dùng ngay các module sẵn có trong `src/components/ui/`.

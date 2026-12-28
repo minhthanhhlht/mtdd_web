@@ -30,8 +30,9 @@
 - Giữ khoảng trống an toàn tối thiểu bằng chiều cao chữ `M` xung quanh logo.
 - Tự động đổi biến thể logo theo chế độ nền: `mtdd-wordmark-blue-light.svg` trên nền sáng và `mtdd-wordmark-blue-dark.svg` trên nền tối (khi sidebar thu gọn dùng `mtdd-icon-M-blue.svg` / `mtdd-icon-M-dark.svg`).
 
-## 6. Kiểm tra trước khi kết thúc
+## 6. Kiểm tra trước khi kết thúc (Build & Chrome DevTools MCP)
 - Sau mọi thay đổi code trong `Web/frontend/`, bắt buộc chạy `npm run build` (`tsc && vite build`) để đảm bảo không có lỗi TypeScript hay lỗi đóng gói Vite.
+- **BẮT BUỘC — Test bằng Chrome DevTools MCP:** Sau khi chỉnh sửa bất kỳ phiên nào xong, phải bật/kết nối **Chrome DevTools MCP** (`chrome-devtools` MCP) và test trực tiếp các trang/chức năng vừa thay đổi trên `http://127.0.0.1:608` (kiểm tra hiển thị, console error, network API). Nếu cổng debug `9222` chưa mở thì khởi chạy Chrome với `--remote-debugging-port=9222` trước khi test.
 
 ## 7. BẮT BUỘC — Cập nhật lịch sử phiên vào `README.md`
 - **Sau mỗi phiên làm việc hoặc mỗi lần chỉnh sửa code/cấu hình**, bắt buộc cập nhật mục **"Lịch sử các phiên chỉnh sửa"** trong `D:\AI\MTDD\README.md`.

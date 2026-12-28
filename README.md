@@ -652,3 +652,20 @@ npm run preview  # Xem trước bản production đã build
 2. **Kiểm tra & Đẩy GitHub:**
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Commit & push lên `origin/main`.
+
+
+### Phiên 53 — 2026-12-28 (23:18)
+**Mục tiêu:** Thêm rule kiểm tra Chrome DevTools MCP vào `GEMINI.md`, chuyển đổi 100% UI của `D:\AI\wifi_hostpost_web_new_ui` sang **MTDD Design System** và tích hợp vào MTDD Web theo kiến trúc **App Switcher**.
+
+1. **Cập nhật Rule (`GEMINI.md`):**
+   - Bổ sung quy tắc bắt buộc test giao diện qua **Chrome DevTools MCP** sau mỗi phiên chỉnh sửa.
+2. **Tích hợp Backend (`Web/backend/wifi/` & `server.js`):**
+   - Cài đặt `basic-ftp` và `dotenv`.
+   - Chuyển đổi `wifi_hostpost_web_new_ui/backend/server.js` thành `wifi/wifiRouter.js` mount tại `/api/wifi/*`, dùng chung xác thực cookie & phân quyền của MTDD; copy `proxmox-client.js`, `hass-client.js`, `mock-proxmox.js`, `mock-hass.js` và `data/*.json`; nạp biến môi trường `MTIK_*`, `PROXMOX_*`, `HASS_*` vào `.env`.
+3. **Chuyển đổi 100% UI sang MTDD Design System (`Web/frontend/src/`):**
+   - Cập nhật `src/config/apps.tsx` & `src/App.tsx` thêm phân hệ **Hạ tầng & WiFi** (`/wifi/*`) trong `AppSwitcher`.
+   - Tạo `src/wifi/api.ts`, `src/wifi/format.ts`, `src/wifi/useEventSource.ts` và 12 trang giao diện mới trong `src/pages/wifi/` (`WifiSystemPerformancePage`, `WifiDashboardPage`, `WifiUsersPage`, `WifiProfilesPage`, `WifiSessionsPage`, `WifiStaticIpPage`, `WifiIpamPage`, `WifiProxmoxPage`, `WifiProxmoxGuestsPage`, `WifiHassPage`, `WifiSmartHomePage`, `WifiSettingsPage`).
+4. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi, 2357 modules).
+   - Kiểm tra trên trình duyệt qua Playwright MCP (do `chrome-devtools` MCP bị `ECONNREFUSED 127.0.0.1:9222`): 13/13 trang WiFi + AppSwitcher hoạt động bình thường, `0` lỗi console, `0` lỗi API 500.
+   - Commit & push lên `origin/main`.

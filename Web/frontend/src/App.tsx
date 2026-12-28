@@ -7,6 +7,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  Wifi,
 } from 'lucide-react';
 import { EXPORT_URL } from './api';
 import AppSwitcher from './components/AppSwitcher';
@@ -41,6 +42,18 @@ import TaskDetailPage from './pages/task/TaskDetailPage';
 import TaskListPage from './pages/task/TaskListPage';
 import TaskNewPage from './pages/task/TaskNewPage';
 import TaskSettingsPage from './pages/task/TaskSettingsPage';
+import WifiDashboardPage from './pages/wifi/WifiDashboardPage';
+import WifiHassPage from './pages/wifi/WifiHassPage';
+import WifiIpamPage from './pages/wifi/WifiIpamPage';
+import WifiProfilesPage from './pages/wifi/WifiProfilesPage';
+import WifiProxmoxGuestsPage from './pages/wifi/WifiProxmoxGuestsPage';
+import WifiProxmoxPage from './pages/wifi/WifiProxmoxPage';
+import WifiSessionsPage from './pages/wifi/WifiSessionsPage';
+import WifiSettingsPage from './pages/wifi/WifiSettingsPage';
+import WifiSmartHomePage from './pages/wifi/WifiSmartHomePage';
+import WifiStaticIpPage from './pages/wifi/WifiStaticIpPage';
+import WifiSystemPerformancePage from './pages/wifi/WifiSystemPerformancePage';
+import WifiUsersPage from './pages/wifi/WifiUsersPage';
 import { StatusProvider } from './task/components/StatusContext';
 import useReportSummary from './task/useReportSummary';
 
@@ -147,9 +160,45 @@ export default function App() {
     }
   };
 
+  const renderWifiContent = () => {
+    switch (route.path) {
+      case '/wifi/performance':
+        return <WifiSystemPerformancePage />;
+      case '/wifi':
+        return <WifiDashboardPage onNavigate={navigateToPath} />;
+      case '/wifi/users':
+        return <WifiUsersPage />;
+      case '/wifi/profiles':
+        return <WifiProfilesPage />;
+      case '/wifi/sessions':
+        return <WifiSessionsPage />;
+      case '/wifi/static-ip':
+        return <WifiStaticIpPage />;
+      case '/wifi/ip-plan':
+        return <WifiIpamPage />;
+      case '/wifi/proxmox':
+        return <WifiProxmoxPage onNavigate={navigateToPath} />;
+      case '/wifi/proxmox/vms':
+        return <WifiProxmoxGuestsPage kind="vm" />;
+      case '/wifi/proxmox/lxcs':
+        return <WifiProxmoxGuestsPage kind="lxc" />;
+      case '/wifi/hass':
+        return <WifiHassPage onNavigate={navigateToPath} />;
+      case '/wifi/hass/smart-home':
+        return <WifiSmartHomePage />;
+      case '/wifi/settings':
+        return <WifiSettingsPage />;
+      default:
+        return <WifiSystemPerformancePage />;
+    }
+  };
+
   const renderMainContent = () => {
     if (route.appId === 'task') {
       return <StatusProvider>{renderTaskContent()}</StatusProvider>;
+    }
+    if (route.appId === 'wifi') {
+      return renderWifiContent();
     }
     if (route.path.startsWith('/settings')) {
       return <SettingsPage />;
@@ -181,6 +230,23 @@ export default function App() {
               <CardContent>
                 <Button type="button" onClick={() => navigateToPath('/task')}>
                   Mở Quản lý Task
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card className="hover:border-primary/50 transition-colors">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Wifi className="size-5 text-primary" />
+                  Hạ tầng & WiFi
+                </CardTitle>
+                <CardDescription>
+                  MikroTik Hotspot, DHCP Static IP, IPAM, Proxmox VE và Home Assistant.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button type="button" variant="secondary" onClick={() => navigateToPath('/wifi/performance')}>
+                  Mở Hạ tầng & WiFi
                 </Button>
               </CardContent>
             </Card>

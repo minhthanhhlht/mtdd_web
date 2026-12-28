@@ -17,6 +17,7 @@ import { driveRouter } from './drive.js';
 import { seedDevIfEmpty } from './seed.js';
 import { actorStorage } from './taskStore.js';
 import { tasksRouter } from './tasksRouter.js';
+import { wifiRouter } from './wifi/wifiRouter.js';
 
 ensureDefaultAdmin();
 seedDevIfEmpty();
@@ -47,6 +48,7 @@ app.use('/api/users', enforceAdmin, usersRouter);
 app.use('/api/drive', driveRouter);
 app.use('/api/attendance', attendanceRouter);
 app.use('/api/api-keys', apiKeysRouter);
+app.use('/api/wifi', wifiRouter);
 app.use('/api', tasksRouter);
 
 // API không khớp

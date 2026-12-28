@@ -1,24 +1,35 @@
 import type { ComponentType } from 'react';
 import {
+  Activity,
   Archive,
   Blocks,
   Bot,
+  Box,
   ChartColumn,
   CircleCheck,
   Clock,
+  Cpu,
   Database,
   FolderKanban,
+  Gauge,
   HardDrive,
+  Home,
   LayoutDashboard,
+  Layers,
   ListTodo,
+  Network,
   Plus,
+  Radio,
+  Router,
+  Server,
   Settings,
   Tag,
   Trash2,
   Users,
+  Wifi,
 } from 'lucide-react';
 
-export type AppId = 'home' | 'task';
+export type AppId = 'home' | 'task' | 'wifi';
 
 export interface AppNavConfig {
   id: string;
@@ -50,6 +61,7 @@ export const APPS: AppModuleConfig[] = [
     navItems: [
       { id: 'overview', label: 'Tổng quan', path: '/overview', icon: LayoutDashboard },
       { id: 'task-entry', label: 'Quản lý Task', path: '/task', icon: FolderKanban },
+      { id: 'wifi-entry', label: 'Hạ tầng & WiFi', path: '/wifi', icon: Wifi },
       { id: 'storage', label: 'Lưu trữ', path: '/storage', icon: HardDrive },
       { id: 'ai', label: 'Trợ lý AI', path: '/ai', icon: Bot },
       { id: 'components', label: 'Component UI', path: '/components', icon: Blocks },
@@ -76,6 +88,29 @@ export const APPS: AppModuleConfig[] = [
       { id: 'task-accounts', label: 'Tài khoản Task', path: '/task/accounts', icon: Users },
     ],
   },
+  {
+    id: 'wifi',
+    name: 'Hạ tầng & WiFi',
+    description: 'MikroTik, Proxmox VE, HASS & IPAM',
+    basePath: '/wifi',
+    defaultPath: '/wifi/performance',
+    icon: Wifi,
+    navItems: [
+      { id: 'wifi-perf', label: 'Hiệu năng tổng hợp', path: '/wifi/performance', icon: Activity },
+      { id: 'wifi-dash', label: 'Tổng quan Hotspot', path: '/wifi', icon: Gauge },
+      { id: 'wifi-users', label: 'Người dùng WiFi', path: '/wifi/users', icon: Users },
+      { id: 'wifi-profiles', label: 'Gói cước (Profile)', path: '/wifi/profiles', icon: Layers },
+      { id: 'wifi-sessions', label: 'Phiên & Thiết bị', path: '/wifi/sessions', icon: Radio },
+      { id: 'wifi-static', label: 'DHCP Static IP', path: '/wifi/static-ip', icon: Router },
+      { id: 'wifi-ipam', label: 'Quy hoạch IP (IPAM)', path: '/wifi/ip-plan', icon: Network },
+      { id: 'wifi-proxmox', label: 'Proxmox VE', path: '/wifi/proxmox', icon: Server },
+      { id: 'wifi-vms', label: 'Máy ảo (VM)', path: '/wifi/proxmox/vms', icon: Cpu },
+      { id: 'wifi-lxcs', label: 'Container (LXC)', path: '/wifi/proxmox/lxcs', icon: Box },
+      { id: 'wifi-hass', label: 'Home Assistant', path: '/wifi/hass', icon: Home },
+      { id: 'wifi-smarthome', label: 'Smart Home', path: '/wifi/hass/smart-home', icon: Home },
+      { id: 'wifi-settings', label: 'Cấu hình Router & Backup', path: '/wifi/settings', icon: Settings },
+    ],
+  },
 ];
 
 export interface ResolvedRoute {
@@ -88,10 +123,15 @@ export function resolveRoute(pathname: string): ResolvedRoute {
   if (clean === '/task' || clean.startsWith('/task/')) {
     return { appId: 'task', path: clean };
   }
+  if (clean === '/wifi' || clean.startsWith('/wifi/')) {
+    return { appId: 'wifi', path: clean };
+  }
   if (clean === '/settings' || clean.startsWith('/settings/')) {
     return { appId: 'home', path: clean };
   }
-  const homeMatch = APPS[0].navItems.find((item) => item.path === clean && item.id !== 'task-entry');
+  const homeMatch = APPS[0].navItems.find(
+    (item) => item.path === clean && item.id !== 'task-entry' && item.id !== 'wifi-entry',
+  );
   if (homeMatch) {
     return { appId: 'home', path: clean };
   }

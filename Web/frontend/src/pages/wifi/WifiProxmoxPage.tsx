@@ -69,7 +69,9 @@ export default function WifiProxmoxPage({ onNavigate }: { onNavigate: (path: str
   const data = liveData || fallback;
   const node = data?.node || {};
   const mem = node?.memory || {};
-  const disk = node?.rootfs || {};
+  const swap = node?.swap || {};
+  const disk = node?.rootFs || node?.rootfs || {};
+  const sensors = node?.sensors || data?.sensors || {};
 
   useEffect(() => {
     if (!data) return;
@@ -179,8 +181,14 @@ export default function WifiProxmoxPage({ onNavigate }: { onNavigate: (path: str
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Tài nguyên Node: {node.name || 'pve'}</CardTitle>
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+          <CardTitle>Tài nguyên Node: {node.node || node.name || 'pve'}</CardTitle>
+          {sensors.cpuTemp !== undefined && (
+            <span className="text-xs text-fg-muted tabular-nums">
+              Nhiệt độ CPU: <strong className="text-fg">{sensors.cpuTemp}°C</strong>
+              {sensors.fanSpeed ? ` • Quạt: ${sensors.fanSpeed} RPM` : ''}
+            </span>
+          )}
         </CardHeader>
         <CardContent className="space-y-3">
           <Progress value={Number(node.cpuPercentage ?? 0)} label="CPU" showValue />
@@ -190,11 +198,29 @@ export default function WifiProxmoxPage({ onNavigate }: { onNavigate: (path: str
             showValue
           />
           <Progress
+            value={Number(swap.percentage ?? 0)}
+            label={`Swap (${formatBytes(swap.used)} / ${formatBytes(swap.total)})`}
+            showValue
+          />
+          <Progress
             value={Number(disk.percentage ?? 0)}
             label={`Rootfs (${formatBytes(disk.used)} / ${formatBytes(disk.total)})`}
             showValue
           />
-          <div className="text-xs text-fg-muted">Uptime: {formatDuration(node.uptime)}</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-border text-xs text-fg-muted">
+            <div className="truncate" title={node.cpuModel}>
+              CPU: <strong className="text-fg">{node.cpuModel || '—'}</strong>
+            </div>
+            <div>
+              Cores/Threads: <strong className="text-fg">{node.cores || '—'}C / {node.threads || '—'}T</strong>
+            </div>
+            <div>
+              Load Avg: <strong className="text-fg tabular-nums">{Array.isArray(node.loadAverage) ? node.loadAverage.join(', ') : '—'}</strong>
+            </div>
+            <div>
+              Uptime: <strong className="text-fg">{formatDuration(node.uptimeSeconds ?? node.uptime)}</strong>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
@@ -248,7 +274,9 @@ export default function WifiProxmoxPage({ onNavigate }: { onNavigate: (path: str
                     <TableTd>
                       <Badge tone={g.status === 'running' ? 'success' : 'slate'}>{g.status}</Badge>
                     </TableTd>
-                    <TableTd className="tabular-nums text-xs">{Number(g.cpuPercentage ?? 0).toFixed(1)}%</TableTd>
+                    <TableTd className="tabular-nums text-xs">
+                      {((Number(g.cpuUsage ?? 0) * 100) || Number(g.cpuPercentage ?? 0)).toFixed(1)}%
+                    </TableTd>
                     <TableTd className="tabular-nums text-xs">
                       {formatBytes(g.mem)} / {formatBytes(g.maxmem)}
                     </TableTd>

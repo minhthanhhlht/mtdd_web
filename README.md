@@ -707,3 +707,14 @@ npm run preview  # Xem trước bản production đã build
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Kiểm tra trực tiếp bằng Playwright: `Đã kết nối HASS`, `Đã kết nối Proxmox`, `Đã kết nối MikroTik` đều hiển thị và HASS trả đúng CPU/RAM/Disk/Network (`0` lỗi console).
    - Commit & push lên `origin/main`.
+
+
+### Phiên 57 — 2026-12-28 (23:31)
+**Mục tiêu:** Sửa khớp 100% tên trường dữ liệu Proxmox VE thực tế trên `WifiProxmoxPage.tsx`.
+
+1. **Chỉnh sửa `Web/frontend/src/pages/wifi/WifiProxmoxPage.tsx`:**
+   - Đọc đúng `node.node`, `node.uptimeSeconds`, `node.rootFs`, `node.swap`, `node.cpuModel`, `node.cores`/`threads`, `node.loadAverage`, `node.sensors` (nhiệt độ CPU, quạt) và `g.cpuUsage * 100` cho từng VM/LXC.
+2. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Kiểm tra trực tiếp bằng Playwright trên `/wifi/proxmox`: hiển thị đầy đủ Node `mtdd`, Xeon E5-2696 v3, Rootfs `20.2%`, Swap `43.6%`, `0` lỗi console.
+   - Commit & push lên `origin/main`.

@@ -775,3 +775,16 @@ npm run preview  # Xem trước bản production đã build
    - Gỡ `better-sqlite3` khỏi `Web/backend/package.json` và cập nhật `package-lock.json` để build Docker gọn nhẹ trên Alpine.
 2. **Đẩy GitHub:**
    - Commit & push lên `origin/main` để Coolify kéo source trực tiếp từ GitHub.
+
+
+### Phiên 62 — 2026-12-29 (00:22)
+**Mục tiêu:** Bổ sung đầy đủ khối **Kết nối từ bên ngoài (API)** giống 100% `web_task_mtdd` sang cả trang **Sao lưu & Mẫu (`/task/settings`)** và **Chấm công (`/task/attendance`)**.
+
+1. **Nâng cấp `Web/frontend/src/task/components/ApiKeysPanel.tsx`:**
+   - Đổi tiêu đề thành **Kết nối từ bên ngoài (API)**, bổ sung ô tìm kiếm key, nút ẩn/hiện khóa đầy đủ (cho admin), cột `Chủ key`, `Tạo lúc`, `Dùng lần cuối`.
+   - Bổ sung hộp hướng dẫn **Cách gọi** chi tiết kèm endpoint `/api/external/attendance`, nút sao chép, mô tả JSON body (`loai`, `thoi_gian`, `ghi_chu`), `/vao`, `/ra`, `/toggle`, `/status` và ví dụ `curl`.
+2. **Gắn vào `TaskSettingsPage.tsx`:**
+   - Hiển thị `<ApiKeysPanel isAdmin={isAdmin} />` tại `/task/settings` (giống vị trí gốc bên `web_task_mtdd`) song song với `/task/attendance`.
+3. **Kiểm tra, GitHub & Coolify:**
+   - `npm run build` pass (`0` lỗi); kiểm tra Playwright trên `/task/settings` hiển thị đầy đủ, `0` lỗi console/API.
+   - Commit, push lên `origin/main` và kích hoạt deploy lại trên Coolify (`tpjszp8bvwjqqdoz49puu5qf`).

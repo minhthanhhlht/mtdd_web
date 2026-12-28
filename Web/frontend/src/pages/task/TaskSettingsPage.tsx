@@ -32,6 +32,7 @@ import {
   type BackupItem,
 } from '../../api';
 import { useAuth } from '../../components/AuthContext';
+import ApiKeysPanel from '../../task/components/ApiKeysPanel';
 
 export default function TaskSettingsPage() {
   const { user } = useAuth();
@@ -288,6 +289,8 @@ export default function TaskSettingsPage() {
           </CardContent>
         </Card>
       )}
+
+      <ApiKeysPanel isAdmin={isAdmin} />
 
       <ConfirmDialog
         open={applyAllOpen}

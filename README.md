@@ -493,3 +493,14 @@ npm run preview  # Xem trước bản production đã build
 2. **Kiểm tra & Đẩy GitHub:**
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Commit & push lên `origin/main`.
+
+### Phiên 39 — 2026-12-28 (13:34)
+**Mục tiêu:** Thêm nút thu gọn / mở rộng sidebar (`collapsed`) vào `AppShell` và `App.tsx`.
+
+1. **Chỉnh sửa `Web/frontend/src/components/ui/AppShell.tsx`:**
+   - Thêm prop `collapsed?: boolean` (chiều rộng `72px` khi thu gọn, `252px` khi mở rộng, transition mượt, ẩn chữ và giữ icon + tooltip `title`).
+2. **Chỉnh sửa `Web/frontend/src/App.tsx`:**
+   - Thêm nút `PanelLeftClose` / `PanelLeftOpen` ở góc trái thanh `topbarLeft` để ẩn/hiện chữ sidebar; khi thu gọn tự động chuyển `Logo` sang icon chữ `M`.
+3. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Commit & push lên `origin/main`.

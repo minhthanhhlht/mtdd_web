@@ -19,6 +19,7 @@ export interface AppShellProps {
   topbarLeft?: React.ReactNode;
   topbarRight?: React.ReactNode;
   wide?: boolean;
+  collapsed?: boolean;
   children: React.ReactNode;
 }
 
@@ -34,6 +35,7 @@ export function AppShell({
   topbarLeft,
   topbarRight,
   wide = false,
+  collapsed = false,
   children,
 }: AppShellProps) {
   const bottomTabs = mobileTabItems || navItems.slice(0, 5);
@@ -42,17 +44,20 @@ export function AppShell({
     <div className="min-h-screen bg-bg text-fg flex">
       {/* Desktop Fixed Sidebar */}
       <aside
-        style={{ width: "var(--sidebar-w)" }}
-        className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 flex-col border-r border-border bg-surface"
+        style={{ width: collapsed ? "72px" : "var(--sidebar-w)" }}
+        className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 flex-col border-r border-border bg-surface transition-[width] duration-200"
       >
         <div
           style={{ height: "var(--topbar-h)" }}
-          className="flex items-center px-4 border-b border-border shrink-0"
+          className={cn(
+            "flex items-center border-b border-border shrink-0",
+            collapsed ? "justify-center px-2" : "px-4"
+          )}
         >
           {brand}
         </div>
 
-        <nav aria-label="Điều hướng chính" className="flex-1 overflow-y-auto p-3 space-y-1">
+        <nav aria-label="Điều hướng chính" className={cn("flex-1 overflow-y-auto space-y-1", collapsed ? "p-2" : "p-3")}>
           {navItems.map((item) => {
             const Comp = item.href ? "a" : "button";
             return (
@@ -61,9 +66,11 @@ export function AppShell({
                 href={item.href}
                 type={item.href ? undefined : "button"}
                 onClick={item.onClick}
+                title={collapsed ? item.label : undefined}
                 aria-current={item.active ? "page" : undefined}
                 className={cn(
-                  "flex w-full items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer",
+                  "flex w-full items-center rounded-lg py-2 text-sm font-medium transition-colors cursor-pointer",
+                  collapsed ? "justify-center px-2" : "justify-between gap-2.5 px-3",
                   item.active
                     ? "bg-[var(--info-soft)] text-[var(--info-fg)]"
                     : "text-fg-muted hover:bg-surface-2 hover:text-fg"
@@ -75,9 +82,9 @@ export function AppShell({
                       {item.icon}
                     </span>
                   )}
-                  <span className="truncate">{item.label}</span>
+                  {!collapsed && <span className="truncate">{item.label}</span>}
                 </span>
-                {item.badge !== undefined && (
+                {!collapsed && item.badge !== undefined && (
                   <span className="rounded-full bg-surface-3 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-fg-muted">
                     {item.badge}
                   </span>
@@ -88,12 +95,12 @@ export function AppShell({
         </nav>
 
         {sidebarFooter && (
-          <div className="border-t border-border p-3">{sidebarFooter}</div>
+          <div className={cn("border-t border-border", collapsed ? "p-2 flex flex-col items-center" : "p-3")}>{sidebarFooter}</div>
         )}
       </aside>
 
       {/* Main Column */}
-      <div className="flex-1 flex flex-col min-w-0 lg:pl-[var(--sidebar-w)]">
+      <div className={cn("flex-1 flex flex-col min-w-0 transition-[padding] duration-200", collapsed ? "lg:pl-[72px]" : "lg:pl-[var(--sidebar-w)]")}>
         {/* Sticky Topbar */}
         <header
           style={{ height: "var(--topbar-h)" }}

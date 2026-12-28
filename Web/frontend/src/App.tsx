@@ -7,6 +7,8 @@ import {
   HardDrive,
   LayoutDashboard,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
 } from 'lucide-react';
 import { useAuth } from './components/AuthContext';
@@ -47,6 +49,7 @@ function getPageFromPath(pathname: string): string {
 export default function App() {
   const { user, logout } = useAuth();
   const [activeId, setActiveId] = useState(() => getPageFromPath(window.location.pathname));
+  const [collapsed, setCollapsed] = useState(false);
 
   const navigateTo = (id: string) => {
     setActiveId(id);
@@ -89,6 +92,7 @@ export default function App() {
 
   return (
     <AppShell
+      collapsed={collapsed}
       brand={
         <button
           type="button"
@@ -96,7 +100,7 @@ export default function App() {
           aria-label="Về trang chủ"
           className="flex w-full items-center justify-center cursor-pointer"
         >
-          <Logo height={30} />
+          <Logo height={30} collapsed={collapsed} />
         </button>
       }
       navItems={navItems}
@@ -106,30 +110,48 @@ export default function App() {
           <button
             type="button"
             onClick={() => {}}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-fg-muted hover:bg-surface-2 hover:text-fg transition-colors cursor-pointer"
+            title={collapsed ? 'Xuất dữ liệu' : undefined}
+            className={`flex w-full items-center rounded-lg py-2 text-sm font-medium text-fg-muted hover:bg-surface-2 hover:text-fg transition-colors cursor-pointer ${
+              collapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
+            }`}
           >
             <Download className="size-4 shrink-0" />
-            <span>Xuất dữ liệu</span>
+            {!collapsed && <span>Xuất dữ liệu</span>}
           </button>
           <button
             type="button"
             onClick={() => navigateTo('settings')}
+            title={collapsed ? 'Cài đặt' : undefined}
             aria-current={activeId === 'settings' ? 'page' : undefined}
-            className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
+            className={`flex w-full items-center rounded-lg py-2 text-sm font-medium transition-colors cursor-pointer ${
+              collapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
+            } ${
               activeId === 'settings'
                 ? 'bg-[var(--info-soft)] text-[var(--info-fg)]'
                 : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
             }`}
           >
             <Settings className="size-4 shrink-0" />
-            <span>Cài đặt</span>
+            {!collapsed && <span>Cài đặt</span>}
           </button>
         </div>
       }
       topbarLeft={
-        <span className="text-sm font-semibold text-fg">
-          {activeId === 'settings' ? 'Cài đặt' : activeItem?.label ?? 'MTDD'}
-        </span>
+        <div className="flex items-center gap-2">
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label={collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
+            title={collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
+            onClick={() => setCollapsed((c) => !c)}
+            className="hidden lg:inline-flex"
+          >
+            {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+          </Button>
+          <span className="text-sm font-semibold text-fg">
+            {activeId === 'settings' ? 'Cài đặt' : activeItem?.label ?? 'MTDD'}
+          </span>
+        </div>
       }
       topbarRight={
         <div className="flex items-center gap-2">

@@ -86,8 +86,8 @@ export default function AttendancePage() {
       ]);
       setInOffice(statusRes.dang_o_cong_ty);
       setLastRecord(statusRes.lan_cuoi);
-      setSummaryDays(sumRes.days);
-      setRecords(listRes.items);
+      setSummaryDays(sumRes.items ?? []);
+      setRecords(listRes.items ?? []);
       setTotal(listRes.total);
       setLeaves(leaveRes.items);
       setSelectedIds([]);

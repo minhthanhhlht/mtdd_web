@@ -35,7 +35,7 @@ export default function AttendanceCalendar({
   const firstDay = new Date(Date.UTC(year, mon - 1, 1));
   const totalDays = new Date(Date.UTC(year, mon, 0)).getUTCDate();
   const offset = (firstDay.getUTCDay() + 6) % 7; // Monday = 0
-  const byDate = new Map(days.map((d) => [d.ngay, d]));
+  const byDate = new Map((days ?? []).map((d) => [d.ngay, d]));
   const today = new Date().toLocaleDateString('sv-SE');
 
   const cells: Array<string | null> = [
@@ -100,19 +100,19 @@ export default function AttendanceCalendar({
                   {info?.dang_o_cong_ty && <span className="size-2 rounded-full bg-success" title="Đang ở công ty" />}
                 </div>
                 <div className="space-y-0.5">
-                  {info?.nghi_loai && (
+                  {info?.nghi && (
                     <Badge tone="warning" className="text-[10px] px-1 py-0">
-                      {info.nghi_loai === 'ca_ngay' ? 'Nghỉ' : info.nghi_loai === 'sang' ? 'Nghỉ sáng' : 'Nghỉ chiều'}
+                      {info.nghi === 'ca_ngay' ? 'Nghỉ' : info.nghi === 'sang' ? 'Nghỉ sáng' : 'Nghỉ chiều'}
                     </Badge>
                   )}
-                  {info && info.phut_lam > 0 && (
+                  {info && info.tong_phut > 0 && (
                     <div
                       className={cn(
                         'text-[11px] font-medium tabular-nums',
                         info.du_gio ? 'text-[var(--success-fg)]' : 'text-fg-muted',
                       )}
                     >
-                      {formatMinutes(info.phut_lam)}
+                      {formatMinutes(info.tong_phut)}
                     </div>
                   )}
                 </div>

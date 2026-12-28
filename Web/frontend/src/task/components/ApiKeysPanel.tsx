@@ -134,7 +134,7 @@ export default function ApiKeysPanel({ isAdmin }: { isAdmin: boolean }) {
                   <TableTd className="font-medium">{item.ten}</TableTd>
                   {isAdmin && (
                     <TableTd>
-                      <Badge tone="slate">{item.ten_dang_nhap}</Badge>
+                      <Badge tone="slate">{item.chu_so_huu || item.ten_dang_nhap || '—'}</Badge>
                     </TableTd>
                   )}
                   <TableTd>

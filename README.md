@@ -555,3 +555,14 @@ npm run preview  # Xem trước bản production đã build
    - `npm run build` (`tsc && vite build`): pass (0 lỗi, 2342 modules).
    - `node --check` toàn bộ file backend: pass; test CRUD `taskStore` (18 trạng thái, 11 checklist mẫu, tạo/sửa/EOD/vấn đề/xóa mềm/khôi phục/xóa vĩnh viễn): pass.
    - Khởi động lại server trên cổng `608`; commit & push lên `origin/main`.
+
+
+### Phiên 44 — 2026-12-28 (14:25)
+**Mục tiêu:** Sửa lỗi trang Chấm công (`/task/attendance`) không khớp cấu trúc JSON từ `/api/attendance/summary` và `/api/api-keys/all`.
+
+1. **Chỉnh sửa `Web/frontend/src/api.ts`, `AttendancePage.tsx`, `AttendanceCalendar.tsx`, `ApiKeysPanel.tsx`:**
+   - Sửa `getAttendanceSummary` đọc `res.items` (thay vì `res.days`), dùng đúng các trường `tong_phut` và `nghi` từ backend `attendance.js`.
+   - Sửa `ApiKeysPanel.tsx` hiển thị `item.chu_so_huu` từ `/api/api-keys/all`.
+2. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Commit & push lên `origin/main`.

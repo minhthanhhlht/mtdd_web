@@ -346,12 +346,11 @@ export interface AttendanceRecord {
 
 export interface AttendanceSummaryDay {
   ngay: string;
-  phut_lam: number;
+  tong_phut: number;
   du_gio: boolean;
   dang_o_cong_ty: boolean;
-  nghi_loai: 'ca_ngay' | 'sang' | 'chieu' | null;
+  nghi: 'ca_ngay' | 'sang' | 'chieu' | null;
   yeu_cau_phut: number;
-  cac_lan: Array<{ vao: string; ra: string | null; phut: number }>;
 }
 
 export interface LeaveDayItem {
@@ -366,6 +365,7 @@ export interface ApiKeyItem {
   tien_to: string;
   tao_luc: string;
   dung_lan_cuoi: string | null;
+  chu_so_huu?: string;
   ten_dang_nhap?: string;
   khoa?: string | null;
 }
@@ -470,7 +470,7 @@ export const listAttendance = ({ from, to, page = 1, limit = 10 }: { from?: stri
   return request<{ items: AttendanceRecord[]; total: number }>('GET', `/api/attendance?${params}`);
 };
 export const getAttendanceSummary = ({ from, to }: { from?: string; to?: string } = {}) =>
-  request<{ days: AttendanceSummaryDay[] }>('GET', `/api/attendance/summary${from && to ? `?from=${from}&to=${to}` : ''}`);
+  request<{ items: AttendanceSummaryDay[] }>('GET', `/api/attendance/summary${from && to ? `?from=${from}&to=${to}` : ''}`);
 export const addAttendance = (body: { loai?: string; thoi_gian?: string; ghi_chu?: string }) =>
   request<AttendanceRecord>('POST', '/api/attendance', body);
 export const deleteAttendance = (id: number) => request<null>('DELETE', `/api/attendance/${id}`);

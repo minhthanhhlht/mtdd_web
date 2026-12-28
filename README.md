@@ -857,3 +857,16 @@ npm run preview  # Xem trước bản production đã build
    - Dùng `useLayoutEffect` đo kích thước thực của tooltip và tự động giữ tọa độ `top`/`left` nằm gọn trong viewport (`[8px, innerWidth - width - 8px]`, tự lật xuống dưới nếu chạm mép trên).
 2. **Kiểm tra, GitHub & Coolify:**
    - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và test trực tiếp trên `https://mtdd.io.vn/task/attendance` ở viewport mobile (`390x844`).
+
+
+### Phiên 70 — 2026-12-29 (00:58)
+**Mục tiêu:** Thêm tính năng **Backup Database tự động** theo lịch tùy chọn lên Google Drive & PostgreSQL (`app_settings`).
+
+1. **Backend (`schema.pg.sql`, `drive.js`, `backups.js`, `tasksRouter.js`, `server.js`):**
+   - Thêm bảng `app_settings` lưu cấu hình `db_backup` (bật/tắt, chu kỳ `daily`/`interval_hours`/`weekly`, giờ chạy VN, ngày trong tuần, bật/tắt Google Drive, tên thư mục Drive, số bản giữ lại tối đa, trạng thái lần chạy gần nhất).
+   - Nâng cấp `backups.js` xuất đủ 17 bảng PostgreSQL, tự động dọn bản cũ local + Drive theo `retention_count`, và chạy `startBackupScheduler()` mỗi phút theo giờ Việt Nam (UTC+7).
+   - Thêm API `GET /api/backups/config`, `PUT /api/backups/config`, `POST /api/backups/run-now`.
+2. **Frontend (`api.ts`, `TaskSettingsPage.tsx`):**
+   - Thêm giao diện **Cấu hình Backup tự động** và nút **Backup ngay** trên trang `/task/settings` (admin).
+3. **Kiểm tra, GitHub & Coolify:**
+   - `node --check` & `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và test trực tiếp trên `https://mtdd.io.vn/task/settings`.

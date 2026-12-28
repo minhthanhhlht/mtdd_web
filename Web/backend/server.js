@@ -14,6 +14,7 @@ import {
   usersRouter,
 } from './auth.js';
 import { apiKeysRouter, attendanceRouter, externalRouter } from './attendance.js';
+import { startBackupScheduler } from './backups.js';
 import { initDb, queryOne } from './db.js';
 import { driveRouter } from './drive.js';
 import { ensureIpamDefaults, ipamRouter } from './ipam.js';
@@ -27,6 +28,7 @@ await ensureDefaultAdmin();
 await ensureTaskDefaults();
 await ensureIpamDefaults();
 await seedDevIfEmpty();
+startBackupScheduler();
 
 const PORT = Number(process.env.PORT) || 608;
 const HOST = '0.0.0.0';

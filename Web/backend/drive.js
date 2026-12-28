@@ -129,11 +129,11 @@ function getMissingConfig() {
   return required.filter((key) => !process.env[key]);
 }
 
-function getRootFolderId() {
+export function getRootFolderId() {
   return process.env.GOOGLE_DRIVE_ROOT_ID || 'root';
 }
 
-function getDriveClient() {
+export function getDriveClient() {
   const missing = getMissingConfig();
   if (missing.length > 0) {
     throw fail(503, `Chưa cấu hình Google Drive API (${missing.join(', ')})`);
@@ -158,11 +158,11 @@ function formatDriveFile(file) {
   };
 }
 
-function escapeQuery(text) {
+export function escapeQuery(text) {
   return String(text).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
 
-async function ensureDriveFolder(drive, parentId, name) {
+export async function ensureDriveFolder(drive, parentId, name) {
   const { data } = await drive.files.list({
     q: `'${escapeQuery(parentId)}' in parents and name = '${escapeQuery(name)}' and mimeType = '${FOLDER_MIME}' and trashed = false`,
     pageSize: 1,

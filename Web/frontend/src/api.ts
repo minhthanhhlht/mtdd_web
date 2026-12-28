@@ -468,8 +468,30 @@ export const moveDataItem = (id: number, direction: -1 | 1) =>
   request<{ groups: DataGroup[] }>('PUT', `/api/data-items/${id}/move`, { huong: direction });
 export const deleteDataItem = (id: number) => request<null>('DELETE', `/api/data-items/${id}`);
 
+export interface BackupConfig {
+  enabled: boolean;
+  schedule_type: 'daily' | 'interval_hours' | 'weekly';
+  time_of_day: string;
+  interval_hours: number;
+  day_of_week: number;
+  upload_drive: boolean;
+  drive_folder_name: string;
+  retention_count: number;
+  last_run_at: string | null;
+  last_status: 'success' | 'error' | null;
+  last_message: string;
+  last_file: string;
+}
+
 export const listBackups = () => request<{ items: BackupItem[] }>('GET', '/api/backups');
 export const createBackup = () => request<BackupItem>('POST', '/api/backups');
+export const getBackupConfig = () => request<{ config: BackupConfig }>('GET', '/api/backups/config');
+export const updateBackupConfig = (patch: Partial<BackupConfig>) =>
+  request<{ config: BackupConfig }>('PUT', '/api/backups/config', patch);
+export const runBackupNow = (upload_drive?: boolean) =>
+  request<{ backup: BackupItem; config: BackupConfig; warning?: string }>('POST', '/api/backups/run-now', {
+    upload_drive,
+  });
 export const deleteBackup = (name: string) => request<null>('DELETE', `/api/backups/${encodeURIComponent(name)}`);
 export const backupDownloadUrl = (name: string) => `/api/backups/${encodeURIComponent(name)}`;
 

@@ -2,7 +2,7 @@
 import express from 'express';
 import * as store from './taskStore.js';
 import { assertTaskAccess, getOwnerScope, handle } from './auth.js';
-import { backupPath, createBackup, deleteBackup, listBackups } from './backups.js';
+import { backupPath, createBackup, deleteBackup, getBackupConfig, listBackups, runBackupJob, saveBackupConfig } from './backups.js';
 import { noteToPlainText } from './noteHtml.js';
 
 export const tasksRouter = express.Router();
@@ -171,6 +171,19 @@ tasksRouter.get('/backups/:name', handle((req, res) => {
 tasksRouter.delete('/backups/:name', handle((req, res) => {
   deleteBackup(req.params.name);
   res.status(204).end();
+}));
+
+tasksRouter.get('/backups/config', handle(async (_req, res) => {
+  res.json({ config: await getBackupConfig() });
+}));
+
+tasksRouter.put('/backups/config', handle(async (req, res) => {
+  res.json({ config: await saveBackupConfig(getBody(req)) });
+}));
+
+tasksRouter.post('/backups/run-now', handle(async (req, res) => {
+  const body = getBody(req);
+  res.status(201).json(await runBackupJob({ forceUploadDrive: body.upload_drive }));
 }));
 
 // ===== Checklist & Vấn đề =====

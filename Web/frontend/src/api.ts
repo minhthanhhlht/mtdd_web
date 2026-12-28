@@ -347,10 +347,22 @@ export interface AttendanceRecord {
 export interface AttendanceSummaryDay {
   ngay: string;
   tong_phut: number;
+  thieu_phut: number;
+  du_phut: number;
   du_gio: boolean;
   dang_o_cong_ty: boolean;
   nghi: 'ca_ngay' | 'sang' | 'chieu' | null;
   yeu_cau_phut: number;
+  so_lan_vao: number;
+  vao_dau: string | null;
+  ra_cuoi: string | null;
+  ra_tu_dong: string | null;
+  ra_som_nhat?: string;
+  co_the_ra_ngay?: boolean;
+  sai_khung: boolean;
+  chua_den_han: boolean;
+  canh_bao: string[];
+  luot: Array<{ id?: number; loai: 'vao' | 'ra'; thoi_gian: string; lap?: boolean }>;
 }
 
 export interface LeaveDayItem {

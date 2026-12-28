@@ -1,5 +1,6 @@
+import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, cn } from '../../components/ui';
+import { Button, Card, CardContent, CardHeader, CardTitle, Tooltip, cn } from '../../components/ui';
 import type { AttendanceSummaryDay } from '../../api';
 
 export interface AttendanceCalendarProps {
@@ -10,18 +11,190 @@ export interface AttendanceCalendarProps {
   selectedDay?: string;
 }
 
-const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+export const LEAVE_LABELS: Record<'ca_ngay' | 'sang' | 'chieu', string> = {
+  ca_ngay: 'Nghỉ cả ngày',
+  sang: 'Nghỉ buổi sáng',
+  chieu: 'Nghỉ buổi chiều',
+};
 
-function formatMinutes(min: number): string {
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return h > 0 ? `${h}g${m > 0 ? String(m).padStart(2, '0') : ''}` : `${m}p`;
+const WEEKDAYS = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy', 'Chủ nhật'];
+
+const TONES = {
+  done: {
+    label: 'Đủ 8 giờ trong văn phòng',
+    head: 'bg-success text-white',
+    body: 'bg-[var(--success-soft)] text-fg',
+  },
+  short: {
+    label: 'Vào muộn (sau 08:30)',
+    head: 'bg-danger text-white',
+    body: 'bg-[var(--danger-soft)] text-fg',
+  },
+  leave: {
+    label: 'Nghỉ cả ngày',
+    head: 'bg-surface-3 text-fg',
+    body: 'bg-surface-2 text-fg-muted',
+  },
+  warn: {
+    label: 'Chưa đủ 8 giờ',
+    head: 'bg-warning text-white',
+    body: 'bg-[var(--warning-soft)] text-fg',
+  },
+  inside: {
+    label: 'Hôm nay chưa đủ giờ (đang ở công ty hoặc chưa tới 16:30)',
+    head: 'bg-primary text-primary-fg',
+    body: 'bg-[var(--info-soft)] text-fg',
+  },
+};
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const hms = (value?: string | null) => (value ? String(value).slice(11, 19) : '--:--:--');
+
+function formatMinutes(total: number): string {
+  if (!total) return '0 phút';
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  if (hours === 0) return `${minutes} phút`;
+  return minutes === 0 ? `${hours} giờ` : `${hours} giờ ${pad2(minutes)} phút`;
+}
+
+const shortMinutes = (total: number) => (total >= 60 ? `${Math.floor(total / 60)}g${pad2(total % 60)}` : `${total}p`);
+
+function toneOf(entry: AttendanceSummaryDay): keyof typeof TONES {
+  if (entry.nghi === 'ca_ngay') return 'leave';
+  if (entry.sai_khung) return 'short';
+  if (entry.du_gio) return 'done';
+  return entry.dang_o_cong_ty || entry.chua_den_han ? 'inside' : 'warn';
+}
+
+function overtimeText(entry: AttendanceSummaryDay): string {
+  if (entry.du_phut > 0) return `Dư: ${formatMinutes(entry.du_phut)}`;
+  if (entry.du_gio) return `Đủ ${formatMinutes(entry.yeu_cau_phut)}`;
+  return `Thiếu: ${formatMinutes(entry.thieu_phut)}`;
+}
+
+function leaveHintText(entry: AttendanceSummaryDay): string {
+  if (entry.co_the_ra_ngay) return 'Có thể ra về ngay';
+  const text = `Dự kiến ra: ${String(entry.ra_som_nhat ?? '').slice(11, 19)}`;
+  return entry.dang_o_cong_ty ? text : `Vào lại ngay, ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 }
 
 function shiftMonth(month: string, delta: number): string {
   const [y, m] = month.split('-').map(Number);
   const d = new Date(Date.UTC(y, m - 1 + delta, 1));
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}`;
+}
+
+function DayTooltip({ entry, title }: { entry: AttendanceSummaryDay; title: string }) {
+  return (
+    <div className="flex flex-col gap-0.5 py-0.5 text-xs">
+      <div className="font-semibold">{title}</div>
+      {entry.nghi && <div>{LEAVE_LABELS[entry.nghi]}</div>}
+      {(entry.luot ?? []).map((r, idx) => (
+        <div key={`${r.loai}-${r.thoi_gian}-${idx}`} className="flex gap-2 tabular-nums">
+          <span className="w-7">{r.loai === 'vao' ? 'Vào' : 'Ra'}</span>
+          <span>{String(r.thoi_gian).slice(11, 19)}</span>
+          {r.lap && <span className="opacity-70">(quẹt lặp, không tính)</span>}
+        </div>
+      ))}
+      {entry.ra_tu_dong && (
+        <div className="flex gap-2 tabular-nums opacity-85">
+          <span className="w-7">Ra</span>
+          <span>{String(entry.ra_tu_dong).slice(11, 19)}</span>
+          <span>(tự tính, quên quẹt)</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DayCell({
+  entry,
+  day,
+  monthNum,
+  isToday,
+  title,
+  selected = false,
+  onSelect,
+}: {
+  entry: AttendanceSummaryDay;
+  day: number;
+  monthNum: number;
+  isToday: boolean;
+  title: string;
+  selected?: boolean;
+  onSelect?: () => void;
+}) {
+  const tone = TONES[toneOf(entry)];
+  return (
+    <Tooltip content={<DayTooltip entry={entry} title={title} />}>
+      <div
+        tabIndex={onSelect ? 0 : undefined}
+        role={onSelect ? 'button' : undefined}
+        aria-pressed={onSelect ? selected : undefined}
+        onClick={onSelect}
+        onKeyDown={
+          onSelect
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelect();
+                }
+              }
+            : undefined
+        }
+        className={cn(
+          'flex min-h-[96px] flex-col overflow-hidden rounded-lg border border-border outline-none transition-shadow',
+          onSelect ? 'cursor-pointer' : 'cursor-default',
+          (isToday || selected) && 'ring-2 ring-primary',
+        )}
+      >
+        <div className={cn('flex items-center justify-between gap-1 px-2 py-1 text-[11px] font-semibold tabular-nums', tone.head)}>
+          <span>
+            {pad2(day)}/{pad2(monthNum)}
+          </span>
+          <span className="truncate">
+            {entry.nghi === 'ca_ngay' && !entry.vao_dau
+              ? 'Nghỉ'
+              : `${hms(entry.vao_dau)} – ${entry.dang_o_cong_ty ? '--:--:--' : hms(entry.ra_tu_dong ?? entry.ra_cuoi)}`}
+          </span>
+        </div>
+        <div className={cn('flex flex-1 items-start gap-2 px-2 py-2', tone.body)}>
+          {entry.nghi === 'ca_ngay' && entry.so_lan_vao === 0 ? (
+            <div className="text-xs font-bold">Nghỉ cả ngày</div>
+          ) : (
+            <>
+              <div className="flex w-9 shrink-0 flex-col items-center leading-tight">
+                <span className="text-lg font-bold tabular-nums">{entry.so_lan_vao}</span>
+                <span className="whitespace-nowrap text-[10px] text-fg-muted">lần vào</span>
+              </div>
+              <div className="min-w-0 text-[11px] leading-snug space-y-0.5">
+                {entry.nghi && (
+                  <div className="font-bold">
+                    {LEAVE_LABELS[entry.nghi]} (cần {formatMinutes(entry.yeu_cau_phut)})
+                  </div>
+                )}
+                <div className="tabular-nums">
+                  Trong VP: <strong>{formatMinutes(entry.tong_phut)}</strong>
+                </div>
+                <div className="tabular-nums">
+                  <strong>{overtimeText(entry)}</strong>
+                </div>
+                {entry.ra_som_nhat && (
+                  <div className="font-semibold tabular-nums text-primary">{leaveHintText(entry)}</div>
+                )}
+                {(entry.canh_bao ?? []).map((note) => (
+                  <div key={note} className="tabular-nums text-[var(--danger-fg)] font-medium">
+                    {note}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </Tooltip>
+  );
 }
 
 export default function AttendanceCalendar({
@@ -29,97 +202,168 @@ export default function AttendanceCalendar({
   days,
   onMonthChange,
   onSelectDay,
-  selectedDay,
+  selectedDay = '',
 }: AttendanceCalendarProps) {
   const [year, mon] = month.split('-').map(Number);
-  const firstDay = new Date(Date.UTC(year, mon - 1, 1));
-  const totalDays = new Date(Date.UTC(year, mon, 0)).getUTCDate();
-  const offset = (firstDay.getUTCDay() + 6) % 7; // Monday = 0
-  const byDate = new Map((days ?? []).map((d) => [d.ngay, d]));
-  const today = new Date().toLocaleDateString('sv-SE');
+  const daysInMonth = new Date(Date.UTC(year, mon, 0)).getUTCDate();
+  const offset = (new Date(Date.UTC(year, mon - 1, 1)).getUTCDay() + 6) % 7;
+  const cellCount = Math.ceil((offset + daysInMonth) / 7) * 7;
+  const todayKey = new Date().toLocaleDateString('sv-SE');
+  const [tooltipDay, setTooltipDay] = useState<string | null>(null);
 
-  const cells: Array<string | null> = [
-    ...Array.from({ length: offset }, () => null),
-    ...Array.from({ length: totalDays }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`),
-  ];
+  const byDay = useMemo(() => new Map((days ?? []).map((entry) => [entry.ngay, entry])), [days]);
+  const counted = (days ?? []).filter((entry) => !(entry.nghi === 'ca_ngay' && entry.so_lan_vao === 0));
+  const totalMinutes = (days ?? []).reduce((sum, entry) => sum + entry.tong_phut, 0);
+  const enough = counted.filter((entry) => entry.du_gio && !entry.sai_khung).length;
+  const short = counted.length - enough;
+
+  const selectedEntry = selectedDay ? byDay.get(selectedDay) : undefined;
+  const selectedInMonth = selectedDay.startsWith(`${month}-`);
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
-        <CardTitle>Lịch chấm công tháng {mon}/{year}</CardTitle>
-        <div className="flex items-center gap-1">
-          <Button type="button" size="icon" variant="secondary" onClick={() => onMonthChange(shiftMonth(month, -1))}>
-            <ChevronLeft className="size-4" />
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={() => onMonthChange(new Date().toLocaleDateString('sv-SE').slice(0, 7))}
-          >
-            Tháng này
-          </Button>
-          <Button type="button" size="icon" variant="secondary" onClick={() => onMonthChange(shiftMonth(month, 1))}>
-            <ChevronRight className="size-4" />
-          </Button>
+      <CardHeader className="space-y-3 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Button type="button" size="icon" variant="secondary" onClick={() => onMonthChange(shiftMonth(month, -1))}>
+              <ChevronLeft className="size-4" />
+            </Button>
+            <CardTitle>
+              Tháng {pad2(mon)}/{year}
+            </CardTitle>
+            <Button type="button" size="icon" variant="secondary" onClick={() => onMonthChange(shiftMonth(month, 1))}>
+              <ChevronRight className="size-4" />
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => onMonthChange(todayKey.slice(0, 7))}
+            >
+              Tháng này
+            </Button>
+          </div>
+          <div className="text-xs sm:text-sm text-fg-muted tabular-nums">
+            <strong className="text-[var(--success-fg)]">{enough}</strong> ngày đạt quy định ·{' '}
+            <strong className="text-[var(--warning-fg)]">{short}</strong> ngày chưa đạt · Tổng{' '}
+            <strong className="text-fg">{formatMinutes(totalMinutes)}</strong>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
+          {Object.entries(TONES).map(([key, tone]) => (
+            <span key={key} className="inline-flex items-center gap-1.5">
+              <span className={cn('size-3 rounded-sm', tone.head)} />
+              <span>{tone.label}</span>
+            </span>
+          ))}
+          <span>
+            Giờ trong văn phòng = các khoảng vào→ra, trừ nghỉ trưa 12:00–13:00. Rê chuột (hoặc chạm) vào ngày để xem từng lượt.
+          </span>
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-7 gap-1.5 text-center text-xs font-semibold text-fg-muted mb-1.5">
-          {WEEKDAYS.map((w) => (
-            <div key={w} className="py-1">
-              {w}
+
+      <CardContent className="space-y-4">
+        <div className="grid grid-cols-7 gap-1.5 md:gap-2">
+          {WEEKDAYS.map((name) => (
+            <div key={name} className="py-1 text-center text-[10px] md:text-xs font-semibold text-fg-muted">
+              {name}
             </div>
           ))}
-        </div>
-        <div className="grid grid-cols-7 gap-1.5">
-          {cells.map((dateStr, idx) => {
-            if (!dateStr) return <div key={`empty-${idx}`} className="min-h-[68px]" />;
-            const info = byDate.get(dateStr);
-            const isToday = dateStr === today;
-            const isSelected = dateStr === selectedDay;
-            const dayNum = Number(dateStr.slice(8, 10));
-            return (
-              <button
-                key={dateStr}
-                type="button"
-                onClick={() => onSelectDay?.(dateStr)}
-                className={cn(
-                  'min-h-[68px] rounded-lg border p-1.5 text-left flex flex-col justify-between transition-colors cursor-pointer',
-                  isSelected
-                    ? 'border-primary bg-[var(--info-soft)]'
-                    : isToday
-                      ? 'border-primary/60 bg-surface-2/60'
-                      : 'border-border bg-surface hover:bg-surface-2/50',
-                )}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className={cn('text-xs font-semibold tabular-nums', isToday ? 'text-primary' : 'text-fg')}>
-                    {dayNum}
-                  </span>
-                  {info?.dang_o_cong_ty && <span className="size-2 rounded-full bg-success" title="Đang ở công ty" />}
-                </div>
-                <div className="space-y-0.5">
-                  {info?.nghi && (
-                    <Badge tone="warning" className="text-[10px] px-1 py-0">
-                      {info.nghi === 'ca_ngay' ? 'Nghỉ' : info.nghi === 'sang' ? 'Nghỉ sáng' : 'Nghỉ chiều'}
-                    </Badge>
+          {Array.from({ length: cellCount }, (_, index) => {
+            const day = index - offset + 1;
+            if (day < 1 || day > daysInMonth) {
+              return (
+                <div
+                  key={`empty-${index}`}
+                  className="min-h-[56px] md:min-h-[96px] rounded-lg border border-border bg-surface-2/40 opacity-45"
+                />
+              );
+            }
+            const key = `${month}-${pad2(day)}`;
+            const entry = byDay.get(key);
+            const weekday = WEEKDAYS[index % 7];
+            const title = `${weekday}, ${pad2(day)}/${pad2(mon)}/${year}`;
+            const isToday = key === todayKey;
+            const isSelected = selectedDay === key;
+
+            if (!entry) {
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    onSelectDay?.(key);
+                    setTooltipDay(null);
+                  }}
+                  className={cn(
+                    'min-h-[56px] md:min-h-[96px] rounded-lg border border-border bg-surface-2/50 px-2 py-1 text-left text-xs text-fg-muted tabular-nums hover:bg-surface-2 cursor-pointer',
+                    (isToday || isSelected) && 'ring-2 ring-primary',
                   )}
-                  {info && info.tong_phut > 0 && (
-                    <div
+                >
+                  {pad2(day)}
+                </button>
+              );
+            }
+
+            const tone = TONES[toneOf(entry)];
+            return (
+              <div key={key} className="min-w-0">
+                <div className="hidden md:block">
+                  <DayCell
+                    entry={entry}
+                    day={day}
+                    monthNum={mon}
+                    isToday={isToday}
+                    title={title}
+                    selected={isSelected}
+                    onSelect={() => onSelectDay?.(key)}
+                  />
+                </div>
+                <div className="md:hidden">
+                  <Tooltip content={<DayTooltip entry={entry} title={title} />}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectDay?.(key);
+                        setTooltipDay(tooltipDay === key ? null : key);
+                      }}
                       className={cn(
-                        'text-[11px] font-medium tabular-nums',
-                        info.du_gio ? 'text-[var(--success-fg)]' : 'text-fg-muted',
+                        'flex min-h-[56px] w-full flex-col overflow-hidden rounded-md border border-border p-0 cursor-pointer',
+                        (isToday || isSelected) && 'ring-2 ring-primary',
                       )}
                     >
-                      {formatMinutes(info.tong_phut)}
-                    </div>
-                  )}
+                      <span className={cn('px-1 py-0.5 text-center text-[11px] font-semibold tabular-nums', tone.head)}>
+                        {pad2(day)}
+                      </span>
+                      <span className={cn('flex flex-1 items-center justify-center px-0.5 text-[11px] font-medium tabular-nums', tone.body)}>
+                        {entry.nghi === 'ca_ngay' && entry.so_lan_vao === 0 ? 'Nghỉ' : shortMinutes(entry.tong_phut)}
+                      </span>
+                    </button>
+                  </Tooltip>
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>
+
+        {selectedInMonth && (
+          <div className="md:max-w-md pt-2 border-t border-border">
+            {selectedEntry ? (
+              <DayCell
+                entry={selectedEntry}
+                day={Number(selectedDay.slice(8, 10))}
+                monthNum={mon}
+                isToday={selectedDay === todayKey}
+                title={`${WEEKDAYS[(offset + Number(selectedDay.slice(8, 10)) - 1) % 7]}, ${selectedDay.slice(8, 10)}/${selectedDay.slice(5, 7)}/${selectedDay.slice(0, 4)}`}
+              />
+            ) : (
+              <p className="text-sm text-fg-muted">
+                Ngày {selectedDay.slice(8, 10)}/{selectedDay.slice(5, 7)}/{selectedDay.slice(0, 4)} chưa có lượt chấm công nào.
+              </p>
+            )}
+          </div>
+        )}
       </CardContent>
     </Card>
   );

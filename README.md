@@ -566,3 +566,14 @@ npm run preview  # Xem trước bản production đã build
 2. **Kiểm tra & Đẩy GitHub:**
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Commit & push lên `origin/main`.
+
+
+### Phiên 45 — 2026-12-28 (14:43)
+**Mục tiêu:** Nâng cấp giao diện & tính năng trang Chấm công (`/task/attendance`) đầy đủ 100% như `web_task_mtdd` trên **MTDD Design System**.
+
+1. **Chỉnh sửa `AttendanceCalendar.tsx`, `AttendancePage.tsx`, `api.ts`:**
+   - Hiển thị đầy đủ 5 trạng thái màu trên lịch tháng (`Đủ 8 giờ`, `Vào muộn sau 08:30`, `Chưa đủ 8 giờ`, `Hôm nay đang bù giờ`, `Nghỉ cả ngày`), tổng kết tháng (`X ngày đạt quy định · Y ngày chưa đạt · Tổng Z giờ`), giờ vào đầu – ra cuối, số lần vào, dư/thiếu phút, dự kiến giờ ra về, cảnh báo vào muộn, tooltip chi tiết từng lượt vào/ra và thẻ tóm tắt ngày đang chọn.
+   - Bổ sung lọc bảng lượt vào/ra tự động theo ngày đang chọn trên lịch + nút *Xem cả tháng* và confirm xóa ngày nghỉ.
+2. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Commit & push lên `origin/main`.

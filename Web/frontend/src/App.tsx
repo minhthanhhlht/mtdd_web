@@ -279,7 +279,7 @@ export default function App() {
             aria-current={route.path.startsWith('/settings') ? 'page' : undefined}
             className={`flex w-full items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium transition-colors cursor-pointer overflow-hidden whitespace-nowrap ${
               route.path.startsWith('/settings')
-                ? 'bg-primary-soft text-primary-soft-fg'
+                ? 'bg-primary/[0.08] text-primary'
                 : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
             }`}
           >

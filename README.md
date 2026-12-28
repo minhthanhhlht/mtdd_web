@@ -642,3 +642,13 @@ npm run preview  # Xem trước bản production đã build
 2. **Kiểm tra & Đẩy GitHub:**
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Commit & push lên `origin/main`.
+
+
+### Phiên 52 — 2026-12-28 (22:58)
+**Mục tiêu:** Làm nhạt hơn nữa màu nền mục đang chọn trên sidebar (`bg-primary/[0.08] text-primary`).
+
+1. **Chỉnh sửa `Web/frontend/src/components/ui/AppShell.tsx` & `Web/frontend/src/App.tsx`:**
+   - Chuyển trạng thái active từ `bg-primary-soft text-primary-soft-fg` sang `bg-primary/[0.08] text-primary` để nền xanh dương thật nhẹ, dịu mắt hơn.
+2. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Commit & push lên `origin/main`.

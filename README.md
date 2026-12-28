@@ -788,3 +788,13 @@ npm run preview  # Xem trước bản production đã build
 3. **Kiểm tra, GitHub & Coolify:**
    - `npm run build` pass (`0` lỗi); kiểm tra Playwright trên `/task/settings` hiển thị đầy đủ, `0` lỗi console/API.
    - Commit, push lên `origin/main` và kích hoạt deploy lại trên Coolify (`tpjszp8bvwjqqdoz49puu5qf`).
+
+
+### Phiên 63 — 2026-12-29 (00:25)
+**Mục tiêu:** Cố định endpoint **Kết nối từ bên ngoài (API)** sang domain `https://mtdd.io.vn`.
+
+1. **Chỉnh sửa `Web/frontend/src/task/components/ApiKeysPanel.tsx`:**
+   - Đổi `endpoint` sang `https://mtdd.io.vn/api/external/attendance` thay cho `window.location.origin` để luôn hiển thị đúng domain chính thức dù đang truy cập qua IP nội bộ.
+2. **Kiểm tra, GitHub & Coolify:**
+   - `npm run build` pass (`0` lỗi).
+   - Commit, push lên `origin/main` và deploy lại trên Coolify (`tpjszp8bvwjqqdoz49puu5qf`).

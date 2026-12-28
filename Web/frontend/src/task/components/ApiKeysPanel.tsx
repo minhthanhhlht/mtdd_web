@@ -40,7 +40,7 @@ export default function ApiKeysPanel({ isAdmin }: { isAdmin: boolean }) {
   const [deleteTarget, setDeleteTarget] = useState<ApiKeyItem | null>(null);
   const [revealed, setRevealed] = useState<Set<number>>(() => new Set());
 
-  const endpoint = `${window.location.origin}/api/external/attendance`;
+  const endpoint = 'https://mtdd.io.vn/api/external/attendance';
 
   const load = useCallback(async () => {
     try {

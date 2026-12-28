@@ -609,3 +609,13 @@ npm run preview  # Xem trước bản production đã build
 2. **Kiểm tra & Đẩy GitHub:**
    - `npm run build` (`tsc && vite build`): pass (0 lỗi).
    - Commit & push lên `origin/main`.
+
+
+### Phiên 49 — 2026-12-28 (15:11)
+**Mục tiêu:** Chỉ hiển thị thẻ chi tiết ngày đang chọn bên dưới lịch Chấm công trên màn hình điện thoại (`md:hidden`).
+
+1. **Chỉnh sửa `Web/frontend/src/task/components/AttendanceCalendar.tsx`:**
+   - Thêm `md:hidden` cho khối chi tiết ngày đang chọn bên dưới lịch để ẩn trên máy tính (nơi ô lịch đã hiển thị đầy đủ) và chỉ hiện khi màn hình hẹp.
+2. **Kiểm tra & Đẩy GitHub:**
+   - `npm run build` (`tsc && vite build`): pass (0 lỗi).
+   - Commit & push lên `origin/main`.

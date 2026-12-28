@@ -367,7 +367,7 @@ export default function AttendanceCalendar({
         </div>
 
         {selectedInMonth && (
-          <div className="md:max-w-md pt-2 border-t border-border">
+          <div className="md:hidden pt-2 border-t border-border">
             {selectedEntry ? (
               <DayCell
                 entry={selectedEntry}

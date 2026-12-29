@@ -262,7 +262,7 @@ export default function AttendancePage() {
                   placeholder="VD: Quên bấm lúc sáng..."
                 />
               </Field>
-              <Button type="submit" loading={saving}>
+              <Button type="submit" variant="primary" loading={saving}>
                 Thêm lượt
               </Button>
             </form>
@@ -294,7 +294,7 @@ export default function AttendancePage() {
                   />
                 </Field>
               </div>
-              <Button type="submit" variant="secondary" loading={saving}>
+              <Button type="submit" variant="primary" loading={saving}>
                 Lưu ngày nghỉ
               </Button>
             </form>

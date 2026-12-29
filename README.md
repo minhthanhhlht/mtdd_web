@@ -940,3 +940,12 @@ npm run preview  # Xem trước bản production đã build
    - Cập nhật `TONES.inside` từ `--info-soft` (cyan) sang `--primary-soft` / `bg-primary/[0.06]` / `border-primary/35` (xanh blue).
 2. **Kiểm tra, GitHub & Coolify:**
    - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và kiểm tra trên `https://mtdd.io.vn/task/attendance`.
+
+
+### Phiên 78 — 2026-12-29 (08:23)
+**Mục tiêu:** Đổi màu 2 nút **Thêm lượt** và **Lưu ngày nghỉ** trên trang Chấm công sang màu xanh (`variant="primary"`).
+
+1. **Chỉnh sửa `Web/frontend/src/pages/task/AttendancePage.tsx`:**
+   - Đặt `variant="primary"` cho cả `<Button>Thêm lượt</Button>` và `<Button>Lưu ngày nghỉ</Button>`.
+2. **Kiểm tra, GitHub & Coolify:**
+   - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và kiểm tra màu nền nút trên `https://mtdd.io.vn/task/attendance`.

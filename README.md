@@ -1013,3 +1013,12 @@ npm run preview  # Xem trước bản production đã build
    - Chỉ gọi `PUT /api/auth/settings` khi đã đăng nhập (`__mtddAuthed`) để tránh lỗi `401` trên console khi đổi theme ở màn hình Đăng nhập.
 2. **Kiểm tra, GitHub & Coolify:**
    - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và test bấm nút Sáng/Tối ngay trên màn hình Đăng nhập `https://mtdd.io.vn/`.
+
+
+### Phiên 85 — 2026-12-29 (14:24)
+**Mục tiêu:** Đặt giao diện **Sáng (`light`)** làm mặc định khi chưa có cấu hình (bao gồm trang Đăng nhập).
+
+1. **Chỉnh sửa `Web/frontend/src/components/ui/ThemeToggle.tsx`:**
+   - Đổi fallback mặc định trong `useTheme()` từ `"system"` sang `"light"` để đồng bộ với `index.html`.
+2. **Kiểm tra, GitHub & Coolify:**
+   - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và test màn hình Đăng nhập trên `https://mtdd.io.vn/`.

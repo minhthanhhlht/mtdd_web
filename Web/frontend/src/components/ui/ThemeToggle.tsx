@@ -30,11 +30,11 @@ export function syncThemeFromServer(mode?: ThemeMode) {
 
 export function useTheme() {
   const [mode, setModeState] = React.useState<ThemeMode>(() => {
-    if (typeof window === "undefined") return "system";
+    if (typeof window === "undefined") return "light";
     const saved = window.localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
     return saved === "light" || saved === "dark" || saved === "system"
       ? saved
-      : "system";
+      : "light";
   });
 
   React.useEffect(() => {

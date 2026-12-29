@@ -971,3 +971,12 @@ npm run preview  # Xem trước bản production đã build
    - **6 file server-side:** `AttendancePage`, `DeletedTasksPage`, `TaskListPage`, `ChecklistPage`, `EndOfDayPage`, `TaskHistory`.
 3. **Kiểm tra, GitHub & Coolify:**
    - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và test đổi số lượng/trang trực tiếp trên `https://mtdd.io.vn/task/attendance` & `/ip-manager`.
+
+
+### Phiên 81 — 2026-12-29 (09:33)
+**Mục tiêu:** Sửa lỗi nháy/reload trang khi tick hoặc bỏ tick checklist task.
+
+1. **Chỉnh sửa `TaskDetailPage.tsx` & `ChecklistPage.tsx`:**
+   - Cập nhật lạc quan (optimistic update) ngay lập tức trên state React khi tick/bỏ tick 1 mục hoặc toàn bộ checklist, sau đó đồng bộ ngầm (`load(true)` không bật `loading` spinner) để không làm nháy trang hay mất vị trí cuộn.
+2. **Kiểm tra, GitHub & Coolify:**
+   - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và kiểm tra trên `https://mtdd.io.vn/task/checklist`.

@@ -67,16 +67,18 @@ export default function TaskDetailPage({ taskId, onNavigate }: TaskDetailPagePro
   const [tab, setTab] = useState('checklist');
   const progressPaging = usePagination(task?.progress_log ?? [], 10);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const data = await getTask(taskId);
       setTask(data);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không tìm thấy task');
-      setTask(null);
+      if (!silent) {
+        toast.error(err instanceof Error ? err.message : 'Không tìm thấy task');
+        setTask(null);
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [taskId, toast]);
 
@@ -109,12 +111,21 @@ export default function TaskDetailPage({ taskId, onNavigate }: TaskDetailPagePro
   };
 
   const handleToggleChecklistItem = async (item: ChecklistItem) => {
+    const nextDone = !item.da_xong;
+    const prevTask = task;
+    setTask((curr) => {
+      if (!curr) return curr;
+      const nextList = curr.checklist_items.map((c) => (c.id === item.id ? { ...c, da_xong: nextDone ? 1 : 0 } : c));
+      const doneCount = nextList.filter((c) => Boolean(c.da_xong)).length;
+      return { ...curr, checklist_items: nextList, checklist_da_xong: doneCount };
+    });
     setBusyChecklist(true);
     try {
-      await setChecklistItem(item.id, !item.da_xong);
+      await setChecklistItem(item.id, nextDone);
       setHistoryVersion((v) => v + 1);
-      await load();
+      await load(true);
     } catch (err) {
+      setTask(prevTask);
       toast.error(err instanceof Error ? err.message : 'Cập nhật checklist thất bại');
     } finally {
       setBusyChecklist(false);
@@ -122,12 +133,19 @@ export default function TaskDetailPage({ taskId, onNavigate }: TaskDetailPagePro
   };
 
   const handleToggleAllChecklist = async (done: boolean) => {
+    const prevTask = task;
+    setTask((curr) => {
+      if (!curr) return curr;
+      const nextList = curr.checklist_items.map((c) => ({ ...c, da_xong: done ? 1 : 0 }));
+      return { ...curr, checklist_items: nextList, checklist_da_xong: done ? nextList.length : 0 };
+    });
     setBusyChecklist(true);
     try {
       await setAllChecklist(taskId, done);
       setHistoryVersion((v) => v + 1);
-      await load();
+      await load(true);
     } catch (err) {
+      setTask(prevTask);
       toast.error(err instanceof Error ? err.message : 'Cập nhật thất bại');
     } finally {
       setBusyChecklist(false);

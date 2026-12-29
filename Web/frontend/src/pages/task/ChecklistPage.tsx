@@ -301,8 +301,8 @@ export default function ChecklistPage({ onNavigate }: { onNavigate: (path: strin
   const [loading, setLoading] = useState(true);
   const [busyTaskId, setBusyTaskId] = useState<number | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const data = await listChecklists({
         q: q.trim() || undefined,
@@ -314,9 +314,9 @@ export default function ChecklistPage({ onNavigate }: { onNavigate: (path: strin
       setItems(data.items);
       setTotal(data.total);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không tải được checklist');
+      if (!silent) toast.error(err instanceof Error ? err.message : 'Không tải được checklist');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [q, statusFilter, archived, page, limit, toast]);
 
@@ -325,11 +325,22 @@ export default function ChecklistPage({ onNavigate }: { onNavigate: (path: strin
   }, [tab, load]);
 
   const handleToggleItem = async (taskId: number, item: ChecklistItem) => {
+    const nextDone = !item.da_xong;
+    const prevItems = items;
+    setItems((curr) =>
+      curr.map((t) => {
+        if (t.id !== taskId) return t;
+        const nextChecklist = t.checklist_items.map((c) => (c.id === item.id ? { ...c, da_xong: nextDone ? 1 : 0 } : c));
+        const doneCount = nextChecklist.filter((c) => Boolean(c.da_xong)).length;
+        return { ...t, checklist_items: nextChecklist, checklist_da_xong: doneCount };
+      }),
+    );
     setBusyTaskId(taskId);
     try {
-      await setChecklistItem(item.id, !item.da_xong);
-      await load();
+      await setChecklistItem(item.id, nextDone);
+      await load(true);
     } catch (err) {
+      setItems(prevItems);
       toast.error(err instanceof Error ? err.message : 'Cập nhật thất bại');
     } finally {
       setBusyTaskId(null);
@@ -337,11 +348,20 @@ export default function ChecklistPage({ onNavigate }: { onNavigate: (path: strin
   };
 
   const handleToggleAll = async (taskId: number, done: boolean) => {
+    const prevItems = items;
+    setItems((curr) =>
+      curr.map((t) => {
+        if (t.id !== taskId) return t;
+        const nextChecklist = t.checklist_items.map((c) => ({ ...c, da_xong: done ? 1 : 0 }));
+        return { ...t, checklist_items: nextChecklist, checklist_da_xong: done ? nextChecklist.length : 0 };
+      }),
+    );
     setBusyTaskId(taskId);
     try {
       await setAllChecklist(taskId, done);
-      await load();
+      await load(true);
     } catch (err) {
+      setItems(prevItems);
       toast.error(err instanceof Error ? err.message : 'Cập nhật thất bại');
     } finally {
       setBusyTaskId(null);

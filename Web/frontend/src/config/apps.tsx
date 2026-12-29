@@ -86,7 +86,6 @@ export const APPS: AppModuleConfig[] = [
       { id: 'task-data', label: 'Quản lý data', path: '/task/data', icon: Database, adminOnly: true },
       { id: 'task-deleted', label: 'Task đã xóa', path: '/task/deleted', icon: Trash2, adminOnly: true },
       { id: 'task-settings', label: 'Sao lưu & Mẫu', path: '/task/settings', icon: Settings },
-      { id: 'task-accounts', label: 'Tài khoản Task', path: '/task/accounts', icon: Users },
     ],
   },
   {

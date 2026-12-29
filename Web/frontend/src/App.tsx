@@ -30,7 +30,6 @@ import {
   type NavItem,
 } from './components/ui';
 import { APPS, resolveRoute, type AppId } from './config/apps';
-import Accounts from './pages/Accounts';
 import ComponentUI from './pages/ComponentUI';
 import IpManagerPage from './pages/IpManagerPage';
 import SettingsPage from './pages/Settings';
@@ -158,8 +157,6 @@ export default function App() {
         return isAdmin ? <DeletedTasksPage onNavigate={navigateToPath} /> : <TaskListPage onNavigate={navigateToPath} />;
       case '/task/settings':
         return <TaskSettingsPage />;
-      case '/task/accounts':
-        return <Accounts />;
       default:
         return <TaskListPage onNavigate={navigateToPath} />;
     }

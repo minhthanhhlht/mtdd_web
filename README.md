@@ -922,3 +922,12 @@ npm run preview  # Xem trước bản production đã build
    - Gắn tab **Sao lưu DB** (`/settings/backup`, chỉ admin) vào `Settings.tsx` và gỡ bỏ khỏi `TaskSettingsPage.tsx`.
 2. **Kiểm tra, GitHub & Coolify:**
    - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và kiểm tra `/settings/backup` trên `https://mtdd.io.vn/`.
+
+
+### Phiên 76 — 2026-12-29 (08:14)
+**Mục tiêu:** Gỡ bỏ mục **Tài khoản Task** trùng lặp khỏi sidebar phân hệ Task, chỉ giữ quản lý tài khoản tại **Cài đặt → Tài khoản** (`/settings/accounts`).
+
+1. **Chỉnh sửa `Web/frontend/src/config/apps.tsx` & `App.tsx`:**
+   - Xóa mục `task-accounts` (`/task/accounts`) khỏi sidebar Task và route nhánh Task.
+2. **Kiểm tra, GitHub & Coolify:**
+   - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và kiểm tra sidebar Task trên `https://mtdd.io.vn/task`.

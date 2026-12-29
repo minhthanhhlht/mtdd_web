@@ -232,6 +232,7 @@ export default function WifiIpamPage() {
               totalItems={ipamPaging.totalItems}
               pageSize={ipamPaging.pageSize}
               onChange={ipamPaging.setPage}
+              onPageSizeChange={ipamPaging.setPageSize}
             />
           </CardContent>
         </Card>

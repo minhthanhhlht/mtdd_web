@@ -166,6 +166,7 @@ export default function WifiSessionsPage() {
                 totalItems={sessionsPaging.totalItems}
                 pageSize={sessionsPaging.pageSize}
                 onChange={sessionsPaging.setPage}
+              onPageSizeChange={sessionsPaging.setPageSize}
               />
             </>
           )}
@@ -227,6 +228,7 @@ export default function WifiSessionsPage() {
                 totalItems={hostsPaging.totalItems}
                 pageSize={hostsPaging.pageSize}
                 onChange={hostsPaging.setPage}
+              onPageSizeChange={hostsPaging.setPageSize}
               />
             </>
           )}
@@ -288,6 +290,7 @@ export default function WifiSessionsPage() {
                 totalItems={leasesPaging.totalItems}
                 pageSize={leasesPaging.pageSize}
                 onChange={leasesPaging.setPage}
+              onPageSizeChange={leasesPaging.setPageSize}
               />
             </>
           )}

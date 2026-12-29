@@ -958,3 +958,16 @@ npm run preview  # Xem trước bản production đã build
    - Tăng độ mờ phần `body` từ `35%` lên **`60%`** của các màu `--success-soft`, `--danger-soft`, `--warning-soft`, `--primary-soft`, và ngày nghỉ từ `45%` lên **`70%`** (`bg-surface-2/70`).
 2. **Kiểm tra, GitHub & Coolify:**
    - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và kiểm tra trên `https://mtdd.io.vn/task/attendance`.
+
+
+### Phiên 80 — 2026-12-29 (08:38)
+**Mục tiêu:** Bổ sung tùy chọn **chọn số lượng hiển thị mỗi trang** (`10`, `20`, `50`, `100` / trang) cho **toàn bộ** 25 file/29 bảng có phân trang trong hệ thống.
+
+1. **Component & Hook dùng chung (`Pagination.tsx`, `usePagination.ts`):**
+   - Nâng cấp `usePagination` hỗ trợ `pageSize` động (`setPageSize` tự động đưa về trang `1`).
+   - Nâng cấp `Pagination` thêm prop `onPageSizeChange` hiển thị dropdown **Hiển thị `[10 | 20 | 50 | 100]` / trang** (luôn hiển thị khi `totalItems > 0` để đổi lại kích thước trang dễ dàng).
+2. **Áp dụng đồng bộ 100% các trang có phân trang:**
+   - **19 file (23 bảng) client-side:** `IpManagerPage`, `Storage`, `Accounts`, `DatabaseBackupPanel`, `DataManagerPage`, `StatusManagerPage`, `TaskDetailPage`, `ApiKeysPanel`, `WifiDashboardPage`, `WifiIpamPage`, `WifiProfilesPage`, `WifiUsersPage`, `WifiSessionsPage`, `WifiStaticIpPage`, `WifiProxmoxGuestsPage`, `WifiProxmoxPage`, `WifiHassPage`, `WifiSystemPerformancePage`, `WifiSettingsPage`.
+   - **6 file server-side:** `AttendancePage`, `DeletedTasksPage`, `TaskListPage`, `ChecklistPage`, `EndOfDayPage`, `TaskHistory`.
+3. **Kiểm tra, GitHub & Coolify:**
+   - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và test đổi số lượng/trang trực tiếp trên `https://mtdd.io.vn/task/attendance` & `/ip-manager`.

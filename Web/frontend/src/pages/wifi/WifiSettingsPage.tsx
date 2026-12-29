@@ -325,6 +325,7 @@ export default function WifiSettingsPage() {
             totalItems={backupsPaging.totalItems}
             pageSize={backupsPaging.pageSize}
             onChange={backupsPaging.setPage}
+              onPageSizeChange={backupsPaging.setPageSize}
             className="mt-3"
           />
         </CardContent>

@@ -378,7 +378,17 @@ export default function TaskListPage({ archived = false, onNavigate }: TaskListP
             </TableBody>
           </Table>
 
-          <Pagination page={page} totalPages={totalPages} totalItems={total} pageSize={limit} onChange={setPage} />
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            totalItems={total}
+            pageSize={limit}
+            onChange={setPage}
+            onPageSizeChange={(n) => {
+              setLimit(n);
+              setPage(1);
+            }}
+          />
         </CardContent>
       </Card>
 

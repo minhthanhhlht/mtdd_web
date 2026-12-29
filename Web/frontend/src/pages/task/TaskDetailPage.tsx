@@ -369,6 +369,7 @@ export default function TaskDetailPage({ taskId, onNavigate }: TaskDetailPagePro
                 totalItems={progressPaging.totalItems}
                 pageSize={progressPaging.pageSize}
                 onChange={progressPaging.setPage}
+              onPageSizeChange={progressPaging.setPageSize}
                 className="mt-3"
               />
             </>

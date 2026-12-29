@@ -463,7 +463,17 @@ export default function ChecklistPage({ onNavigate }: { onNavigate: (path: strin
             </div>
           )}
 
-          <Pagination page={page} totalPages={totalPages} totalItems={total} pageSize={limit} onChange={setPage} />
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            totalItems={total}
+            pageSize={limit}
+            onChange={setPage}
+            onPageSizeChange={(n) => {
+              setLimit(n);
+              setPage(1);
+            }}
+          />
         </div>
       )}
     </div>

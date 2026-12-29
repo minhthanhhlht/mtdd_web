@@ -159,6 +159,7 @@ export default function WifiDashboardPage({ onNavigate }: { onNavigate: (path: s
             totalItems={activePaging.totalItems}
             pageSize={activePaging.pageSize}
             onChange={activePaging.setPage}
+              onPageSizeChange={activePaging.setPageSize}
             className="mt-3"
           />
         </CardContent>

@@ -198,6 +198,7 @@ export default function WifiProfilesPage() {
             totalItems={profilesPaging.totalItems}
             pageSize={profilesPaging.pageSize}
             onChange={profilesPaging.setPage}
+              onPageSizeChange={profilesPaging.setPageSize}
           />
         </CardContent>
       </Card>

@@ -234,6 +234,7 @@ export default function StatusManagerPage() {
             totalItems={statusPaging.totalItems}
             pageSize={statusPaging.pageSize}
             onChange={statusPaging.setPage}
+              onPageSizeChange={statusPaging.setPageSize}
             className="mt-3"
           />
         </CardContent>

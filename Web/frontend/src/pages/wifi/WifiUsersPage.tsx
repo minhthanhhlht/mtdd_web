@@ -291,6 +291,7 @@ export default function WifiUsersPage() {
             totalItems={usersPaging.totalItems}
             pageSize={usersPaging.pageSize}
             onChange={usersPaging.setPage}
+              onPageSizeChange={usersPaging.setPageSize}
           />
         </CardContent>
       </Card>

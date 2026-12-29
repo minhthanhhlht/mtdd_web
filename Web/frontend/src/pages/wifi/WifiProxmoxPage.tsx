@@ -313,6 +313,7 @@ export default function WifiProxmoxPage({ onNavigate }: { onNavigate: (path: str
             totalItems={guestsPaging.totalItems}
             pageSize={guestsPaging.pageSize}
             onChange={guestsPaging.setPage}
+              onPageSizeChange={guestsPaging.setPageSize}
             className="mt-3"
           />
         </CardContent>
@@ -355,6 +356,7 @@ export default function WifiProxmoxPage({ onNavigate }: { onNavigate: (path: str
             totalItems={tasksPaging.totalItems}
             pageSize={tasksPaging.pageSize}
             onChange={tasksPaging.setPage}
+              onPageSizeChange={tasksPaging.setPageSize}
             className="mt-3"
           />
         </CardContent>

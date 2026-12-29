@@ -295,6 +295,7 @@ export default function WifiHassPage({ onNavigate }: { onNavigate: (path: string
             totalItems={addonsPaging.totalItems}
             pageSize={addonsPaging.pageSize}
             onChange={addonsPaging.setPage}
+              onPageSizeChange={addonsPaging.setPageSize}
             className="mt-3"
           />
         </CardContent>

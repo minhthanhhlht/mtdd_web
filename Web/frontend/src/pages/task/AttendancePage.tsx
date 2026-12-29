@@ -67,6 +67,7 @@ export default function AttendancePage() {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [leaves, setLeaves] = useState<LeaveDayItem[]>([]);
 
   const [manualType, setManualType] = useState('vao');
@@ -86,7 +87,7 @@ export default function AttendancePage() {
       const [statusRes, sumRes, listRes, leaveRes] = await Promise.all([
         getAttendanceStatus(),
         getAttendanceSummary({ from, to }),
-        listAttendance({ ...listFilter, page, limit: 10 }),
+        listAttendance({ ...listFilter, page, limit }),
         listLeaveDays(),
       ]);
       setInOffice(statusRes.dang_o_cong_ty);
@@ -99,7 +100,7 @@ export default function AttendancePage() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Không tải được dữ liệu chấm công');
     }
-  }, [month, selectedDay, page, toast]);
+  }, [month, selectedDay, page, limit, toast]);
 
   useEffect(() => {
     load();
@@ -164,7 +165,7 @@ export default function AttendancePage() {
     }
   };
 
-  const totalPages = Math.max(1, Math.ceil(total / 10));
+  const totalPages = Math.max(1, Math.ceil(total / limit));
 
   return (
     <div className="space-y-5">
@@ -415,7 +416,17 @@ export default function AttendancePage() {
               )}
             </TableBody>
           </Table>
-          <Pagination page={page} totalPages={totalPages} totalItems={total} pageSize={10} onChange={setPage} />
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            totalItems={total}
+            pageSize={limit}
+            onChange={setPage}
+            onPageSizeChange={(n) => {
+              setLimit(n);
+              setPage(1);
+            }}
+          />
         </CardContent>
       </Card>
 

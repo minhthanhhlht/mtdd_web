@@ -28,6 +28,7 @@ export default function DeletedTasksPage({ onNavigate }: { onNavigate: (path: st
   const [items, setItems] = useState<TaskItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
   const [purgeTarget, setPurgeTarget] = useState<TaskItem | null>(null);
@@ -35,7 +36,7 @@ export default function DeletedTasksPage({ onNavigate }: { onNavigate: (path: st
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await listDeletedTasks({ q: q.trim() || undefined, page, limit: 20 });
+      const res = await listDeletedTasks({ q: q.trim() || undefined, page, limit });
       setItems(res.items);
       setTotal(res.total);
     } catch (err) {
@@ -43,7 +44,7 @@ export default function DeletedTasksPage({ onNavigate }: { onNavigate: (path: st
     } finally {
       setLoading(false);
     }
-  }, [q, page, toast]);
+  }, [q, page, limit, toast]);
 
   useEffect(() => {
     load();
@@ -73,7 +74,7 @@ export default function DeletedTasksPage({ onNavigate }: { onNavigate: (path: st
     }
   };
 
-  const totalPages = Math.max(1, Math.ceil(total / 20));
+  const totalPages = Math.max(1, Math.ceil(total / limit));
 
   return (
     <div className="space-y-5">
@@ -141,7 +142,17 @@ export default function DeletedTasksPage({ onNavigate }: { onNavigate: (path: st
             </TableBody>
           </Table>
 
-          <Pagination page={page} totalPages={totalPages} totalItems={total} pageSize={20} onChange={setPage} />
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            totalItems={total}
+            pageSize={limit}
+            onChange={setPage}
+            onPageSizeChange={(n) => {
+              setLimit(n);
+              setPage(1);
+            }}
+          />
         </CardContent>
       </Card>
 

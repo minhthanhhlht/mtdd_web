@@ -289,6 +289,7 @@ export default function ApiKeysPanel({ isAdmin }: { isAdmin: boolean }) {
           totalItems={keysPaging.totalItems}
           pageSize={keysPaging.pageSize}
           onChange={keysPaging.setPage}
+              onPageSizeChange={keysPaging.setPageSize}
         />
       </CardContent>
 

@@ -227,6 +227,7 @@ export default function WifiProxmoxGuestsPage({ kind }: { kind: 'vm' | 'lxc' }) 
             totalItems={guestsPaging.totalItems}
             pageSize={guestsPaging.pageSize}
             onChange={guestsPaging.setPage}
+              onPageSizeChange={guestsPaging.setPageSize}
           />
         </CardContent>
       </Card>

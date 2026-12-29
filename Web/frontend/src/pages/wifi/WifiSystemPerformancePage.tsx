@@ -249,6 +249,7 @@ export default function WifiSystemPerformancePage() {
             totalItems={ifacesPaging.totalItems}
             pageSize={ifacesPaging.pageSize}
             onChange={ifacesPaging.setPage}
+              onPageSizeChange={ifacesPaging.setPageSize}
             className="mt-3"
           />
         </CardContent>

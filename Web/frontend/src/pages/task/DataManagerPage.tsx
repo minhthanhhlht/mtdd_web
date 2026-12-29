@@ -266,6 +266,7 @@ export default function DataManagerPage() {
             totalItems={devPaging.totalItems}
             pageSize={devPaging.pageSize}
             onChange={devPaging.setPage}
+              onPageSizeChange={devPaging.setPageSize}
             className="mt-3"
           />
         </CardContent>

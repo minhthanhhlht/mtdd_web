@@ -803,6 +803,7 @@ export default function Storage() {
               totalItems={filesPaging.totalItems}
               pageSize={filesPaging.pageSize}
               onChange={filesPaging.setPage}
+              onPageSizeChange={filesPaging.setPageSize}
               className="mt-3"
             />
             </>

@@ -302,6 +302,7 @@ export default function WifiStaticIpPage() {
             totalItems={leasesPaging.totalItems}
             pageSize={leasesPaging.pageSize}
             onChange={leasesPaging.setPage}
+              onPageSizeChange={leasesPaging.setPageSize}
           />
         </CardContent>
       </Card>

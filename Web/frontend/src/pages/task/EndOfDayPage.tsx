@@ -298,7 +298,17 @@ export default function EndOfDayPage({ onNavigate }: { onNavigate: (path: string
             </TableBody>
           </Table>
 
-          <Pagination page={page} totalPages={totalPages} totalItems={total} pageSize={limit} onChange={setPage} />
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            totalItems={total}
+            pageSize={limit}
+            onChange={setPage}
+            onPageSizeChange={(n) => {
+              setLimit(n);
+              setPage(1);
+            }}
+          />
         </CardContent>
       </Card>
 

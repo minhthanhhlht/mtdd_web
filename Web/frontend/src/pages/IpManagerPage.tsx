@@ -563,6 +563,7 @@ export default function IpManagerPage() {
               totalItems={recordsPaging.totalItems}
               pageSize={recordsPaging.pageSize}
               onChange={recordsPaging.setPage}
+              onPageSizeChange={recordsPaging.setPageSize}
             />
           </CardContent>
         </Card>
@@ -623,6 +624,7 @@ export default function IpManagerPage() {
                 totalItems={partitionsPaging.totalItems}
                 pageSize={partitionsPaging.pageSize}
                 onChange={partitionsPaging.setPage}
+              onPageSizeChange={partitionsPaging.setPageSize}
                 className="mt-3"
               />
             </CardContent>

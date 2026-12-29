@@ -14,7 +14,7 @@ export default function TaskHistory({ taskId, reloadKey }: { taskId: number; rel
   const [items, setItems] = useState<TaskHistoryItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const limit = 20;
+  const [limit, setLimit] = useState(20);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,7 +71,17 @@ export default function TaskHistory({ taskId, reloadKey }: { taskId: number; rel
           )}
         </TableBody>
       </Table>
-      <Pagination page={page} totalPages={totalPages} totalItems={total} pageSize={limit} onChange={setPage} />
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        totalItems={total}
+        pageSize={limit}
+        onChange={setPage}
+        onPageSizeChange={(n) => {
+          setLimit(n);
+          setPage(1);
+        }}
+      />
     </div>
   );
 }

@@ -67,12 +67,14 @@ export function useTheme() {
     }
     applyTheme(next);
     window.dispatchEvent(new CustomEvent<ThemeMode>(THEME_EVENT, { detail: next }));
-    fetch("/api/auth/settings", {
-      method: "PUT",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ theme: next }),
-    }).catch(() => {});
+    if ((window as unknown as { __mtddAuthed?: boolean }).__mtddAuthed) {
+      fetch("/api/auth/settings", {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ theme: next }),
+      }).catch(() => {});
+    }
   }, []);
 
   const toggle = React.useCallback(() => {

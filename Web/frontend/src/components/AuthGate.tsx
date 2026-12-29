@@ -27,6 +27,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const reload = useCallback(async () => {
     try {
       const data = await getMe();
+      (window as unknown as { __mtddAuthed?: boolean }).__mtddAuthed = Boolean(data.user);
       const s = data.user?.settings;
       if (s?.theme) syncThemeFromServer(s.theme);
       if (s?.storageViewMode) {

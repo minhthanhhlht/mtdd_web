@@ -1003,3 +1003,13 @@ npm run preview  # Xem trước bản production đã build
    - Gọi `useTheme()` ngay trong `AuthGate.tsx` để màn hình Đăng nhập/Loading đồng bộ đúng theme đã lưu.
 2. **Kiểm tra, GitHub & Coolify:**
    - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và kiểm tra màn hình Đăng nhập trên `https://mtdd.io.vn/`.
+
+
+### Phiên 84 — 2026-12-29 (14:18)
+**Mục tiêu:** Thêm nút chuyển giao diện Sáng/Tối (`ThemeToggle`) ngay trên màn hình Đăng nhập.
+
+1. **Chỉnh sửa `AuthLayout.tsx`, `ThemeToggle.tsx`, `AuthGate.tsx`:**
+   - Đặt `<ThemeToggle />` ở góc trên bên phải màn hình Đăng nhập (`AuthLayout.tsx`).
+   - Chỉ gọi `PUT /api/auth/settings` khi đã đăng nhập (`__mtddAuthed`) để tránh lỗi `401` trên console khi đổi theme ở màn hình Đăng nhập.
+2. **Kiểm tra, GitHub & Coolify:**
+   - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và test bấm nút Sáng/Tối ngay trên màn hình Đăng nhập `https://mtdd.io.vn/`.

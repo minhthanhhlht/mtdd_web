@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Layers, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react';
 import whiteLogo from '../assets/logo/wordmark/mtdd-wordmark-mono-white.svg';
 import Logo from './Logo';
+import { ThemeToggle } from './ui';
 
 const FEATURES = [
   { icon: Layers, text: 'Giao diện MTDD Design System đồng bộ & siêu nhẹ' },
@@ -49,7 +50,8 @@ export default function AuthLayout({ title, subtitle, icon: HeaderIcon, children
         </div>
       </aside>
 
-      <main className="flex items-center justify-center bg-surface p-6">
+      <main className="relative flex items-center justify-center bg-surface p-6">
+        <ThemeToggle className="absolute right-4 top-4 sm:right-6 sm:top-6" />
         <div className="flex w-full max-w-sm flex-col gap-6">
           <div className="lg:hidden">
             <Logo height={38} />

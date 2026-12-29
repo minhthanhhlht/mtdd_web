@@ -43,8 +43,6 @@ export default function ApiKeysPanel({ isAdmin }: { isAdmin: boolean }) {
   const [deleteTarget, setDeleteTarget] = useState<ApiKeyItem | null>(null);
   const [revealed, setRevealed] = useState<Set<number>>(() => new Set());
 
-  const endpoint = 'https://mtdd.io.vn/api/external/attendance';
-
   const load = useCallback(async () => {
     try {
       const res = isAdmin ? await listAllApiKeys() : await listApiKeys();
@@ -112,8 +110,6 @@ export default function ApiKeysPanel({ isAdmin }: { isAdmin: boolean }) {
       toast.error(err instanceof Error ? err.message : 'Xóa thất bại');
     }
   };
-
-  const curlExample = `curl -X POST ${endpoint} \\\n  -H "Authorization: Bearer <API key>" \\\n  -H "Content-Type: application/json" \\\n  -d '{"loai":"vao"}'`;
 
   return (
     <Card>
@@ -294,39 +290,6 @@ export default function ApiKeysPanel({ isAdmin }: { isAdmin: boolean }) {
           pageSize={keysPaging.pageSize}
           onChange={keysPaging.setPage}
         />
-
-        <div className="rounded-[var(--radius-md)] border border-border bg-surface-muted/60 p-4 space-y-2 text-xs text-fg-muted">
-          <div className="text-sm font-semibold text-fg">Cách gọi</div>
-          <p>
-            Gửi <strong>POST</strong> tới địa chỉ dưới đây kèm header{' '}
-            <code className="font-mono text-fg">Authorization: Bearer &lt;API key&gt;</code> (hoặc{' '}
-            <code className="font-mono text-fg">X-API-Key</code>). Thời gian có múi giờ sẽ được đổi sang giờ Việt Nam; bỏ trống thì lấy giờ lúc nhận.
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="rounded bg-surface px-2 py-1 font-mono text-fg border border-border break-all">
-              {endpoint}
-            </code>
-            <CopyButton value={endpoint} />
-          </div>
-          <ul className="list-disc pl-5 space-y-1">
-            <li>
-              Body JSON (tùy chọn): <code className="font-mono text-fg">loai</code> ={' '}
-              <code className="font-mono text-fg">vao</code> hoặc <code className="font-mono text-fg">ra</code> (bỏ trống thì tự đảo so với lượt trước),{' '}
-              <code className="font-mono text-fg">thoi_gian</code> theo ISO 8601 (VD: <code className="font-mono text-fg">2026-12-09T08:30:00+07:00</code>),{' '}
-              <code className="font-mono text-fg">ghi_chu</code>.
-            </li>
-            <li>
-              Gọn hơn, không cần body: <code className="font-mono text-fg">POST {endpoint}/vao</code>,{' '}
-              <code className="font-mono text-fg">/ra</code> hoặc <code className="font-mono text-fg">/toggle</code>.
-            </li>
-            <li>
-              Xem trạng thái: <code className="font-mono text-fg">GET {endpoint}/status</code>.
-            </li>
-          </ul>
-          <pre className="rounded bg-surface p-2.5 font-mono text-[11px] text-fg border border-border overflow-x-auto">
-            {curlExample}
-          </pre>
-        </div>
       </CardContent>
 
       <ConfirmDialog

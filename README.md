@@ -902,3 +902,13 @@ npm run preview  # Xem trước bản production đã build
    - Thêm dropdown **Thời hạn** (kèm ô chọn ngày cụ thể) khi tạo API key và cột **Hết hạn** trong bảng quản lý key.
 3. **Kiểm tra, GitHub & Coolify:**
    - `node --check` & `npm run build` pass, push lên `origin/main`, deploy lên Coolify và test tạo key có thời hạn `30 ngày` trên `https://mtdd.io.vn/task/settings`.
+
+
+### Phiên 74 — 2026-12-29 (08:07)
+**Mục tiêu:** Chuyển phần hướng dẫn kết nối API từ bên ngoài sang một tab riêng trong **Cài đặt** (`/settings/api`).
+
+1. **Chỉnh sửa `Web/frontend/src/pages/Settings.tsx` & `ApiKeysPanel.tsx`:**
+   - Thêm tab **Kết nối API** (`/settings/api`) trong trang Cài đặt chính (`Settings.tsx`) hiển thị đầy đủ Endpoint, Header, JSON body, `/vao`/`/ra`/`/toggle`/`/status` và ví dụ `curl`.
+   - Gỡ bỏ khung hướng dẫn `Cách gọi` khỏi `ApiKeysPanel.tsx` để bảng quản lý API key gọn gàng hơn.
+2. **Kiểm tra, GitHub & Coolify:**
+   - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và kiểm tra tab `/settings/api` trên `https://mtdd.io.vn/`.

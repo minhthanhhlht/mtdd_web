@@ -3,7 +3,7 @@ import { getMe, logout as apiLogout, type AuthUser } from '../api';
 import ForceChangePassword from '../pages/ForceChangePassword';
 import Login from '../pages/Login';
 import { AuthContext } from './AuthContext';
-import { Alert } from './ui';
+import { Alert, useTheme } from './ui';
 import { syncThemeFromServer } from './ui/ThemeToggle';
 
 interface GateState {
@@ -15,6 +15,7 @@ interface GateState {
 }
 
 export default function AuthGate({ children }: { children: ReactNode }) {
+  useTheme();
   const [state, setState] = useState<GateState>({
     loading: true,
     error: '',

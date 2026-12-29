@@ -9,6 +9,13 @@
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#05070A" />
     <title>MTDD</title>
+    <script>
+      try {
+        var t = localStorage.getItem('ds-theme') || 'light';
+        var isDark = t === 'dark' || (t === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', isDark);
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

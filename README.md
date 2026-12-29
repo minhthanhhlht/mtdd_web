@@ -993,3 +993,13 @@ npm run preview  # Xem trước bản production đã build
    - Đồng bộ `storageViewMode`, `pageSize` và `sidebarCollapsed` lên PostgreSQL mỗi khi người dùng thay đổi, tự động khôi phục khi đăng nhập trên trình duyệt/thiết bị mới.
 3. **Kiểm tra, GitHub & Coolify:**
    - `node --check auth.js` & `npm run build` pass, push lên `origin/main`, deploy lên Coolify và test lưu/khôi phục theme trên `https://mtdd.io.vn/settings/general`.
+
+
+### Phiên 83 — 2026-12-29 (14:16)
+**Mục tiêu:** Áp dụng đúng giao diện Sáng/Tối ngay từ màn hình Đăng nhập (trước khi vào app chính).
+
+1. **Chỉnh sửa `Web/frontend/index.html` & `AuthGate.tsx`:**
+   - Thêm script khởi tạo `ds-theme` ngay trong `<head>` của `index.html` (mặc định `light` nếu chưa chọn).
+   - Gọi `useTheme()` ngay trong `AuthGate.tsx` để màn hình Đăng nhập/Loading đồng bộ đúng theme đã lưu.
+2. **Kiểm tra, GitHub & Coolify:**
+   - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và kiểm tra màn hình Đăng nhập trên `https://mtdd.io.vn/`.

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { KeyRound, Monitor, Moon, SlidersHorizontal, Sun, Users } from 'lucide-react';
+import { DatabaseBackup, KeyRound, Monitor, Moon, SlidersHorizontal, Sun, Users } from 'lucide-react';
+import { useAuth } from '../components/AuthContext';
+import DatabaseBackupPanel from '../components/DatabaseBackupPanel';
 import {
   Button,
   Card,
@@ -24,10 +26,13 @@ const THEME_OPTIONS: Array<{ mode: ThemeMode; label: string; icon: typeof Sun }>
 function getTabFromPath(pathname: string): string {
   if (pathname === '/settings/general') return 'general';
   if (pathname === '/settings/api') return 'api';
+  if (pathname === '/settings/backup') return 'backup';
   return 'accounts';
 }
 
 export default function Settings() {
+  const { user } = useAuth();
+  const isAdmin = user?.vai_tro === 'admin';
   const [tab, setTab] = useState(() => getTabFromPath(window.location.pathname));
   const { mode, setMode } = useTheme();
 
@@ -81,6 +86,19 @@ export default function Settings() {
               </span>
             ),
           },
+          ...(isAdmin
+            ? [
+                {
+                  value: 'backup',
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      <DatabaseBackup className="size-4" />
+                      <span>Sao lưu DB</span>
+                    </span>
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
 
@@ -88,6 +106,8 @@ export default function Settings() {
         <Accounts embedded />
       ) : tab === 'api' ? (
         <ExternalApiGuideCard />
+      ) : tab === 'backup' && isAdmin ? (
+        <DatabaseBackupPanel />
       ) : (
         <div className="max-w-xl">
           <Card>

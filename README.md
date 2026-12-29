@@ -912,3 +912,13 @@ npm run preview  # Xem trước bản production đã build
    - Gỡ bỏ khung hướng dẫn `Cách gọi` khỏi `ApiKeysPanel.tsx` để bảng quản lý API key gọn gàng hơn.
 2. **Kiểm tra, GitHub & Coolify:**
    - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và kiểm tra tab `/settings/api` trên `https://mtdd.io.vn/`.
+
+
+### Phiên 75 — 2026-12-29 (08:12)
+**Mục tiêu:** Chuyển phần **Sao lưu Database (PostgreSQL & Google Drive)** vào tab riêng **Sao lưu DB** (`/settings/backup`) trong trang **Cài đặt** chính.
+
+1. **Chỉnh sửa `DatabaseBackupPanel.tsx`, `Settings.tsx`, `TaskSettingsPage.tsx`:**
+   - Tách toàn bộ khối sao lưu & cấu hình backup tự động thành `Web/frontend/src/components/DatabaseBackupPanel.tsx`.
+   - Gắn tab **Sao lưu DB** (`/settings/backup`, chỉ admin) vào `Settings.tsx` và gỡ bỏ khỏi `TaskSettingsPage.tsx`.
+2. **Kiểm tra, GitHub & Coolify:**
+   - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và kiểm tra `/settings/backup` trên `https://mtdd.io.vn/`.

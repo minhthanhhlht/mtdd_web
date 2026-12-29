@@ -949,3 +949,12 @@ npm run preview  # Xem trước bản production đã build
    - Đặt `variant="primary"` cho cả `<Button>Thêm lượt</Button>` và `<Button>Lưu ngày nghỉ</Button>`.
 2. **Kiểm tra, GitHub & Coolify:**
    - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và kiểm tra màu nền nút trên `https://mtdd.io.vn/task/attendance`.
+
+
+### Phiên 79 — 2026-12-29 (08:28)
+**Mục tiêu:** Tăng độ đậm phần thân các ô lịch chấm công cho dễ nhìn hơn.
+
+1. **Chỉnh sửa `Web/frontend/src/task/components/AttendanceCalendar.tsx`:**
+   - Tăng độ mờ phần `body` từ `35%` lên **`60%`** của các màu `--success-soft`, `--danger-soft`, `--warning-soft`, `--primary-soft`, và ngày nghỉ từ `45%` lên **`70%`** (`bg-surface-2/70`).
+2. **Kiểm tra, GitHub & Coolify:**
+   - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và kiểm tra trên `https://mtdd.io.vn/task/attendance`.

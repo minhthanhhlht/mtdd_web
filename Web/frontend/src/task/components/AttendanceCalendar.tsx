@@ -26,7 +26,7 @@ const TONES = {
     border: 'border-success/35',
     ring: 'ring-2 ring-success/50 border-success/60',
     head: 'bg-[var(--success-soft)] text-[var(--success-fg)] border-b border-success/20',
-    body: 'bg-[var(--success-soft)]/35 text-fg',
+    body: 'bg-[var(--success-soft)]/60 text-fg',
   },
   short: {
     label: 'Vào muộn (sau 08:30)',
@@ -34,7 +34,7 @@ const TONES = {
     border: 'border-danger/35',
     ring: 'ring-2 ring-danger/50 border-danger/60',
     head: 'bg-[var(--danger-soft)] text-[var(--danger-fg)] border-b border-danger/20',
-    body: 'bg-[var(--danger-soft)]/35 text-fg',
+    body: 'bg-[var(--danger-soft)]/60 text-fg',
   },
   leave: {
     label: 'Nghỉ cả ngày',
@@ -42,7 +42,7 @@ const TONES = {
     border: 'border-border-strong/70',
     ring: 'ring-2 ring-border-strong',
     head: 'bg-surface-2 text-fg-muted border-b border-border',
-    body: 'bg-surface-2/45 text-fg-muted',
+    body: 'bg-surface-2/70 text-fg-muted',
   },
   warn: {
     label: 'Chưa đủ 8 giờ',
@@ -50,7 +50,7 @@ const TONES = {
     border: 'border-warning/35',
     ring: 'ring-2 ring-warning/50 border-warning/60',
     head: 'bg-[var(--warning-soft)] text-[var(--warning-fg)] border-b border-warning/20',
-    body: 'bg-[var(--warning-soft)]/35 text-fg',
+    body: 'bg-[var(--warning-soft)]/60 text-fg',
   },
   inside: {
     label: 'Hôm nay chưa đủ giờ (đang ở công ty hoặc chưa tới 16:30)',
@@ -58,7 +58,7 @@ const TONES = {
     border: 'border-primary/35',
     ring: 'ring-2 ring-primary/50 border-primary/60',
     head: 'bg-[var(--primary-soft)] text-[var(--primary-soft-fg)] border-b border-primary/20',
-    body: 'bg-primary/[0.06] text-fg',
+    body: 'bg-[var(--primary-soft)]/60 text-fg',
   },
 };
 

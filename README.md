@@ -880,3 +880,13 @@ npm run preview  # Xem trước bản production đã build
    - Đổi định dạng tên file sang `mtdd_YYYY-MM-DD_HH-mm-ss.dump` (giờ Việt Nam UTC+7), tự động upload Google Drive và dọn bản cũ theo `retention_count`.
 2. **Kiểm tra, GitHub & Coolify:**
    - `node --check backups.js` & `npm run build` pass, push lên `origin/main`, deploy lên Coolify và test chạy **Backup ngay** trên `https://mtdd.io.vn/task/settings`.
+
+
+### Phiên 72 — 2026-12-29 (07:56)
+**Mục tiêu:** Cố định `API_KEY_SECRET` cho Coolify để admin luôn xem lại được API key chấm công sau redeploy, và hiển thị rõ lý do với key cũ import từ DB khác.
+
+1. **Cấu hình & UI (`Web/backend/.env`, Coolify env, `ApiKeysPanel.tsx`):**
+   - Đồng bộ `API_KEY_SECRET` cố định vào `.env` và biến môi trường Coolify (`tpjszp8bvwjqqdoz49puu5qf`).
+   - Cập nhật `ApiKeysPanel.tsx`: khi admin xem các key cũ tạo từ container/khóa bí mật khác (không giải mã được), hiển thị rõ `(không xem lại được: tạo bằng khóa bí mật cũ)`; các key tạo mới đều có nút ẩn/hiện (`Eye`/`EyeOff`) và sao chép đầy đủ.
+2. **Kiểm tra, GitHub & Coolify:**
+   - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và test tạo/xem/xóa key trực tiếp trên `https://mtdd.io.vn/task/settings`.

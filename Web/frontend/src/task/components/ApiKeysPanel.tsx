@@ -201,6 +201,13 @@ export default function ApiKeysPanel({ isAdmin }: { isAdmin: boolean }) {
                           </Button>
                           <CopyButton value={item.khoa} />
                         </div>
+                      ) : isAdmin ? (
+                        <span className="inline-flex items-center gap-1.5 flex-wrap">
+                          <code className="text-xs font-mono text-fg-muted">{item.tien_to}…</code>
+                          <span className="text-[11px] text-fg-muted">
+                            (không xem lại được: tạo bằng khóa bí mật cũ)
+                          </span>
+                        </span>
                       ) : (
                         <code className="text-xs font-mono text-fg-muted">{item.tien_to}…</code>
                       )}

@@ -129,7 +129,8 @@ CREATE TABLE IF NOT EXISTS api_keys (
   ma_bam TEXT NOT NULL UNIQUE,
   khoa_ma_hoa TEXT,
   tao_luc TEXT NOT NULL DEFAULT to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS'),
-  dung_lan_cuoi TEXT
+  dung_lan_cuoi TEXT,
+  het_han TEXT
 );
 
 CREATE TABLE IF NOT EXISTS ngay_nghi (

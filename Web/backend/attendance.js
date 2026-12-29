@@ -403,7 +403,7 @@ export const apiKeysRouter = express.Router();
 
 apiKeysRouter.get('/all', handle(async (_req, res) => {
   const rows = await queryAll(
-    `SELECT k.id, k.ten, k.tien_to, k.tao_luc, k.dung_lan_cuoi, k.khoa_ma_hoa, u.ten_dang_nhap AS chu_so_huu
+    `SELECT k.id, k.ten, k.tien_to, k.tao_luc, k.dung_lan_cuoi, k.het_han, k.khoa_ma_hoa, u.ten_dang_nhap AS chu_so_huu
      FROM api_keys k JOIN users u ON u.id = k.user_id ORDER BY k.id DESC`,
   );
   res.json({ items: rows.map(({ khoa_ma_hoa: blob, ...rest }) => ({ ...rest, khoa: decryptKey(blob) })) });
@@ -411,24 +411,58 @@ apiKeysRouter.get('/all', handle(async (_req, res) => {
 
 apiKeysRouter.get('/', handle(async (req, res) => {
   const items = await queryAll(
-    'SELECT id, ten, tien_to, tao_luc, dung_lan_cuoi FROM api_keys WHERE user_id = $1 ORDER BY id DESC',
+    'SELECT id, ten, tien_to, tao_luc, dung_lan_cuoi, het_han FROM api_keys WHERE user_id = $1 ORDER BY id DESC',
     [req.user.id],
   );
   res.json({ items });
 }));
 
 apiKeysRouter.post('/', handle(async (req, res) => {
-  const name = String(bodyOf(req).ten ?? '').trim();
+  const body = bodyOf(req);
+  const name = String(body.ten ?? '').trim();
   if (!name) throw bad('Vui lòng nhập tên cho key');
   if (name.length > 100) throw bad('Tên key tối đa 100 ký tự');
   const count = (await queryOne('SELECT COUNT(*)::int AS n FROM api_keys WHERE user_id = $1', [req.user.id])).n;
   if (count >= 10) throw bad('Mỗi tài khoản tối đa 10 key');
+
+  let expiresAt = null;
+  const days = body.han_su_dung !== undefined && body.han_su_dung !== null && body.han_su_dung !== ''
+    ? Number(body.han_su_dung)
+    : null;
+  if (days !== null) {
+    if (!Number.isInteger(days) || days < 0 || days > 3650) {
+      throw bad('han_su_dung phải là số ngày từ 0 đến 3650');
+    }
+    if (days > 0) {
+      expiresAt = await nowText(`${days} days`);
+    }
+  } else if (body.het_han !== undefined && body.het_han !== null && String(body.het_han).trim() !== '') {
+    const rawExp = String(body.het_han).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(rawExp)) {
+      expiresAt = `${rawExp} 23:59:59`;
+    } else if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?$/.test(rawExp)) {
+      const normalized = rawExp.replace('T', ' ');
+      expiresAt = normalized.length === 16 ? `${normalized}:00` : normalized;
+    } else {
+      throw bad('het_han phải có dạng YYYY-MM-DD hoặc YYYY-MM-DD HH:mm:ss');
+    }
+    if (expiresAt <= (await nowText())) {
+      throw bad('Thời hạn hết hạn phải lớn hơn thời điểm hiện tại');
+    }
+  }
+
   const key = `ck_${crypto.randomBytes(24).toString('hex')}`;
   const inserted = await queryOne(
-    'INSERT INTO api_keys (user_id, ten, tien_to, ma_bam, khoa_ma_hoa) VALUES ($1, $2, $3, $4, $5) RETURNING id',
-    [req.user.id, name, key.slice(0, 9), sha256(key), encryptKey(key)],
+    'INSERT INTO api_keys (user_id, ten, tien_to, ma_bam, khoa_ma_hoa, het_han) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, het_han',
+    [req.user.id, name, key.slice(0, 9), sha256(key), encryptKey(key), expiresAt],
   );
-  res.status(201).json({ id: Number(inserted.id), ten: name, tien_to: key.slice(0, 9), khoa: key });
+  res.status(201).json({
+    id: Number(inserted.id),
+    ten: name,
+    tien_to: key.slice(0, 9),
+    khoa: key,
+    het_han: inserted.het_han ?? null,
+  });
 }));
 
 apiKeysRouter.delete('/:id', handle(async (req, res) => {
@@ -468,13 +502,16 @@ async function requireApiKey(req, _res, next) {
     const key = (/^Bearer\s+(\S+)$/i.exec(header)?.[1] ?? req.get('x-api-key') ?? '').trim();
     const row = key
       ? await queryOne(
-          'SELECT k.id AS key_id, u.id, u.ten_dang_nhap FROM api_keys k JOIN users u ON u.id = k.user_id WHERE k.ma_bam = $1',
+          'SELECT k.id AS key_id, k.het_han, u.id, u.ten_dang_nhap FROM api_keys k JOIN users u ON u.id = k.user_id WHERE k.ma_bam = $1',
           [sha256(key)],
         )
       : null;
     if (!row) {
       recordKeyFailure(ip);
       return next(fail(401, 'API key không hợp lệ hoặc thiếu (gửi header Authorization: Bearer <key>)'));
+    }
+    if (row.het_han && row.het_han <= (await nowText())) {
+      return next(fail(401, 'API key đã hết hạn'));
     }
     await query("UPDATE api_keys SET dung_lan_cuoi = to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS') WHERE id = $1", [
       row.key_id,

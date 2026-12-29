@@ -67,4 +67,5 @@ export async function withTransaction(fn) {
 export async function initDb() {
   const schemaSql = fs.readFileSync(path.join(BACKEND_DIR, 'schema.pg.sql'), 'utf8');
   await pool.query(schemaSql);
+  await pool.query('ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS het_han TEXT');
 }

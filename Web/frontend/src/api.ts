@@ -377,6 +377,7 @@ export interface ApiKeyItem {
   tien_to: string;
   tao_luc: string;
   dung_lan_cuoi: string | null;
+  het_han?: string | null;
   chu_so_huu?: string;
   ten_dang_nhap?: string;
   khoa?: string | null;
@@ -516,5 +517,6 @@ export const deleteLeaveDay = (id: number) => request<null>('DELETE', `/api/atte
 
 export const listApiKeys = () => request<{ items: ApiKeyItem[] }>('GET', '/api/api-keys');
 export const listAllApiKeys = () => request<{ items: ApiKeyItem[] }>('GET', '/api/api-keys/all');
-export const createApiKey = (ten: string) => request<ApiKeyItem & { khoa: string }>('POST', '/api/api-keys', { ten });
+export const createApiKey = (ten: string, options: { han_su_dung?: number; het_han?: string } = {}) =>
+  request<ApiKeyItem & { khoa: string }>('POST', '/api/api-keys', { ten, ...options });
 export const deleteApiKey = (id: number) => request<null>('DELETE', `/api/api-keys/${id}`);

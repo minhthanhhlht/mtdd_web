@@ -890,3 +890,15 @@ npm run preview  # Xem trước bản production đã build
    - Cập nhật `ApiKeysPanel.tsx`: khi admin xem các key cũ tạo từ container/khóa bí mật khác (không giải mã được), hiển thị rõ `(không xem lại được: tạo bằng khóa bí mật cũ)`; các key tạo mới đều có nút ẩn/hiện (`Eye`/`EyeOff`) và sao chép đầy đủ.
 2. **Kiểm tra, GitHub & Coolify:**
    - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và test tạo/xem/xóa key trực tiếp trên `https://mtdd.io.vn/task/settings`.
+
+
+### Phiên 73 — 2026-12-29 (08:04)
+**Mục tiêu:** Thêm tùy chọn **thời hạn hết hạn** khi tạo API key chấm công.
+
+1. **Backend (`schema.pg.sql`, `db.js`, `attendance.js`):**
+   - Bổ sung cột `het_han TEXT` vào bảng `api_keys` (tự động `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` khi khởi động).
+   - Hỗ trợ `han_su_dung` (`0` = vĩnh viễn, `7`, `30`, `90`, `365` ngày) hoặc `het_han` (`YYYY-MM-DD`) khi `POST /api/api-keys`, và từ chối (`401`) nếu key đã hết hạn khi gọi `/api/external/*`.
+2. **Frontend (`api.ts`, `ApiKeysPanel.tsx`):**
+   - Thêm dropdown **Thời hạn** (kèm ô chọn ngày cụ thể) khi tạo API key và cột **Hết hạn** trong bảng quản lý key.
+3. **Kiểm tra, GitHub & Coolify:**
+   - `node --check` & `npm run build` pass, push lên `origin/main`, deploy lên Coolify và test tạo key có thời hạn `30 ngày` trên `https://mtdd.io.vn/task/settings`.

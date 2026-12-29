@@ -15,6 +15,7 @@ import {
   Input,
   Pagination,
   SearchInput,
+  Select,
   Table,
   TableBody,
   TableEmpty,
@@ -34,6 +35,8 @@ export default function ApiKeysPanel({ isAdmin }: { isAdmin: boolean }) {
   const toast = useToast();
   const [items, setItems] = useState<ApiKeyItem[]>([]);
   const [name, setName] = useState('');
+  const [expiryPreset, setExpiryPreset] = useState('0');
+  const [customDate, setCustomDate] = useState('');
   const [search, setSearch] = useState('');
   const [createdKey, setCreatedKey] = useState('');
   const [creating, setCreating] = useState(false);
@@ -81,9 +84,14 @@ export default function ApiKeysPanel({ isAdmin }: { isAdmin: boolean }) {
     if (!name.trim()) return;
     setCreating(true);
     try {
-      const created = await createApiKey(name.trim());
+      const options =
+        expiryPreset === 'custom'
+          ? { het_han: customDate }
+          : { han_su_dung: Number(expiryPreset) || 0 };
+      const created = await createApiKey(name.trim(), options);
       setCreatedKey(created.khoa);
       setName('');
+      setCustomDate('');
       toast.success('Đã tạo API key mới');
       await load();
     } catch (err) {
@@ -132,7 +140,38 @@ export default function ApiKeysPanel({ isAdmin }: { isAdmin: boolean }) {
               />
             </Field>
           </div>
-          <Button type="submit" loading={creating} disabled={!name.trim()}>
+          <div className="w-full sm:w-48">
+            <Field label="Thời hạn">
+              <Select
+                value={expiryPreset}
+                onChange={setExpiryPreset}
+                options={[
+                  { value: '0', label: 'Không hết hạn' },
+                  { value: '7', label: '7 ngày' },
+                  { value: '30', label: '30 ngày' },
+                  { value: '90', label: '90 ngày' },
+                  { value: '365', label: '1 năm (365 ngày)' },
+                  { value: 'custom', label: 'Chọn ngày cụ thể' },
+                ]}
+              />
+            </Field>
+          </div>
+          {expiryPreset === 'custom' && (
+            <div className="w-full sm:w-44">
+              <Field label="Ngày hết hạn">
+                <Input
+                  type="date"
+                  value={customDate}
+                  onChange={(e) => setCustomDate(e.target.value)}
+                />
+              </Field>
+            </div>
+          )}
+          <Button
+            type="submit"
+            loading={creating}
+            disabled={!name.trim() || (expiryPreset === 'custom' && !customDate)}
+          >
             <Plus className="size-4" />
             Tạo API key
           </Button>
@@ -164,13 +203,14 @@ export default function ApiKeysPanel({ isAdmin }: { isAdmin: boolean }) {
               <TableTh>Tên</TableTh>
               <TableTh>Khóa</TableTh>
               <TableTh>Tạo lúc</TableTh>
+              <TableTh>Hết hạn</TableTh>
               <TableTh>Dùng lần cuối</TableTh>
               <TableTh className="text-right">Thao tác</TableTh>
             </TableRow>
           </TableHead>
           <TableBody>
             {filtered.length === 0 ? (
-              <TableEmpty colSpan={isAdmin ? 6 : 5} message={search.trim() ? 'Không tìm thấy key nào.' : 'Chưa có API key nào.'} />
+              <TableEmpty colSpan={isAdmin ? 7 : 6} message={search.trim() ? 'Không tìm thấy key nào.' : 'Chưa có API key nào.'} />
             ) : (
               keysPaging.pagedItems.map((item) => {
                 const shown = revealed.has(item.id);
@@ -214,6 +254,15 @@ export default function ApiKeysPanel({ isAdmin }: { isAdmin: boolean }) {
                     </TableTd>
                     <TableTd className="text-xs text-fg-muted tabular-nums whitespace-nowrap">
                       {formatDateTime(item.tao_luc)}
+                    </TableTd>
+                    <TableTd className="text-xs whitespace-nowrap">
+                      {!item.het_han ? (
+                        <Badge tone="slate">Không hết hạn</Badge>
+                      ) : new Date(item.het_han.replace(' ', 'T') + '+07:00').getTime() <= Date.now() ? (
+                        <Badge tone="danger">Hết hạn ({formatDateTime(item.het_han)})</Badge>
+                      ) : (
+                        <Badge tone="info">{formatDateTime(item.het_han)}</Badge>
+                      )}
                     </TableTd>
                     <TableTd className="text-xs text-fg-muted tabular-nums whitespace-nowrap">
                       {item.dung_lan_cuoi ? formatDateTime(item.dung_lan_cuoi) : 'Chưa dùng'}

@@ -10,7 +10,7 @@ import {
   Settings,
   Wifi,
 } from 'lucide-react';
-import { EXPORT_URL } from './api';
+import { EXPORT_URL, updateUserSettings } from './api';
 import AppSwitcher from './components/AppSwitcher';
 import { useAuth } from './components/AuthContext';
 import Logo from './components/Logo';
@@ -62,8 +62,14 @@ import useReportSummary from './task/useReportSummary';
 export default function App() {
   const { user, logout } = useAuth();
   const [route, setRoute] = useState(() => resolveRoute(window.location.pathname));
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => Boolean(user?.settings?.sidebarCollapsed));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (user?.settings?.sidebarCollapsed !== undefined) {
+      setCollapsed(Boolean(user.settings.sidebarCollapsed));
+    }
+  }, [user?.settings?.sidebarCollapsed]);
 
   const navigateToPath = (nextPath: string) => {
     const resolved = resolveRoute(nextPath);
@@ -363,7 +369,13 @@ export default function App() {
             type="button"
             aria-label={collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
             title={collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
-            onClick={() => setCollapsed((c) => !c)}
+            onClick={() =>
+              setCollapsed((c) => {
+                const next = !c;
+                updateUserSettings({ sidebarCollapsed: next }).catch(() => {});
+                return next;
+              })
+            }
             className="hidden lg:flex w-full items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium text-fg-muted hover:bg-surface-2 hover:text-fg transition-colors cursor-pointer overflow-hidden whitespace-nowrap"
           >
             {collapsed ? <PanelLeftOpen className="size-4 shrink-0" /> : <PanelLeftClose className="size-4 shrink-0" />}

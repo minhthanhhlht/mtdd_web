@@ -980,3 +980,16 @@ npm run preview  # Xem trước bản production đã build
    - Cập nhật lạc quan (optimistic update) ngay lập tức trên state React khi tick/bỏ tick 1 mục hoặc toàn bộ checklist, sau đó đồng bộ ngầm (`load(true)` không bật `loading` spinner) để không làm nháy trang hay mất vị trí cuộn.
 2. **Kiểm tra, GitHub & Coolify:**
    - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và kiểm tra trên `https://mtdd.io.vn/task/checklist`.
+
+
+### Phiên 82 — 2026-12-29 (14:07)
+**Mục tiêu:** Lưu toàn bộ cài đặt cá nhân của người dùng (giao diện sáng/tối, kiểu xem Lưu trữ, số lượng/trang, trạng thái thu gọn sidebar) vào **PostgreSQL**.
+
+1. **Backend (`schema.pg.sql`, `auth.js`):**
+   - Thêm bảng `user_settings (user_id, settings JSONB, updated_at)`.
+   - `GET /api/auth/me` trả kèm `user.settings`; bổ sung `GET/PUT /api/auth/settings` lưu và hợp nhất cài đặt từng user trên PostgreSQL.
+2. **Frontend (`api.ts`, `ThemeToggle.tsx`, `AuthGate.tsx`, `usePageSize.ts`, `Storage.tsx`, `App.tsx`):**
+   - Đồng bộ `theme` (`light`/`dark`/`system`) hai chiều giữa topbar `ThemeToggle`, `Settings.tsx` và PostgreSQL.
+   - Đồng bộ `storageViewMode`, `pageSize` và `sidebarCollapsed` lên PostgreSQL mỗi khi người dùng thay đổi, tự động khôi phục khi đăng nhập trên trình duyệt/thiết bị mới.
+3. **Kiểm tra, GitHub & Coolify:**
+   - `node --check auth.js` & `npm run build` pass, push lên `origin/main`, deploy lên Coolify và test lưu/khôi phục theme trên `https://mtdd.io.vn/settings/general`.

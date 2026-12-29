@@ -1,3 +1,10 @@
+export interface UserSettings {
+  theme?: 'light' | 'dark' | 'system';
+  storageViewMode?: 'table' | 'compact' | 'grid';
+  pageSize?: number;
+  sidebarCollapsed?: boolean;
+}
+
 export interface AuthUser {
   ten_dang_nhap: string;
   vai_tro: 'admin' | 'user';
@@ -8,6 +15,7 @@ export interface AuthUser {
   chuc_vu: string;
   gioi_thieu: string;
   anh_dai_dien: string;
+  settings?: UserSettings;
 }
 
 export interface ProfilePayload {
@@ -483,6 +491,9 @@ export interface BackupConfig {
   last_message: string;
   last_file: string;
 }
+
+export const updateUserSettings = (patch: Partial<UserSettings>) =>
+  request<{ settings: UserSettings }>('PUT', '/api/auth/settings', patch);
 
 export const listBackups = () => request<{ items: BackupItem[] }>('GET', '/api/backups');
 export const createBackup = () => request<BackupItem>('POST', '/api/backups');

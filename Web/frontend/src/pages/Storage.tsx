@@ -21,6 +21,7 @@ import {
   getDriveStatus,
   listDriveFiles,
   renameDriveFile,
+  updateUserSettings,
   uploadDriveFile,
   type DriveFile,
   type DriveQuota,
@@ -146,6 +147,7 @@ export default function Storage() {
     } catch {
       /* ignore */
     }
+    updateUserSettings({ storageViewMode: next }).catch(() => {});
   };
 
   const currentFolder = breadcrumbs[breadcrumbs.length - 1];

@@ -198,13 +198,18 @@ const publicUser = (user) => ({
   anh_dai_dien: user.anh_dai_dien ?? '',
 });
 
+async function getUserSettings(userId) {
+  const row = await queryOne('SELECT settings FROM user_settings WHERE user_id = $1', [userId]);
+  return row?.settings && typeof row.settings === 'object' ? row.settings : {};
+}
+
 authRouter.get(
   '/me',
   handle(async (req, res) => {
     const user = await findUserBySession(req);
     const needsSetup = (await queryOne('SELECT COUNT(*)::int AS n FROM users')).n === 0;
     res.json({
-      user: user ? publicUser(user) : null,
+      user: user ? { ...publicUser(user), settings: await getUserSettings(user.id) } : null,
       needs_setup: needsSetup,
       can_setup: needsSetup && isLoopback(req),
     });
@@ -287,6 +292,59 @@ authRouter.post(
       await client.query('DELETE FROM sessions WHERE user_id = $1 AND ma_bam <> $2', [user.id, req.user.session]);
     });
     res.json({ ok: true });
+  }),
+);
+
+authRouter.get(
+  '/settings',
+  requireLogin,
+  handle(async (req, res) => {
+    res.json({ settings: await getUserSettings(req.user.id) });
+  }),
+);
+
+authRouter.put(
+  '/settings',
+  requireLogin,
+  handle(async (req, res) => {
+    const body = req.body ?? {};
+    if (typeof body !== 'object' || Array.isArray(body)) {
+      throw fail(400, 'Dữ liệu cài đặt không hợp lệ');
+    }
+    const patch = {};
+    if (body.theme !== undefined) {
+      if (!['light', 'dark', 'system'].includes(body.theme)) {
+        throw fail(400, 'theme phải là light, dark hoặc system');
+      }
+      patch.theme = body.theme;
+    }
+    if (body.storageViewMode !== undefined) {
+      if (!['table', 'compact', 'grid'].includes(body.storageViewMode)) {
+        throw fail(400, 'storageViewMode không hợp lệ');
+      }
+      patch.storageViewMode = body.storageViewMode;
+    }
+    if (body.pageSize !== undefined) {
+      const ps = Number(body.pageSize);
+      if (!Number.isInteger(ps) || ps < 1 || ps > 200) {
+        throw fail(400, 'pageSize phải từ 1 đến 200');
+      }
+      patch.pageSize = ps;
+    }
+    if (body.sidebarCollapsed !== undefined) {
+      patch.sidebarCollapsed = Boolean(body.sidebarCollapsed);
+    }
+
+    const row = await queryOne(
+      `INSERT INTO user_settings (user_id, settings, updated_at)
+       VALUES ($1, $2::jsonb, to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS'))
+       ON CONFLICT (user_id) DO UPDATE SET
+         settings = COALESCE(user_settings.settings, '{}'::jsonb) || EXCLUDED.settings,
+         updated_at = EXCLUDED.updated_at
+       RETURNING settings`,
+      [req.user.id, JSON.stringify(patch)],
+    );
+    res.json({ settings: row?.settings ?? {} });
   }),
 );
 

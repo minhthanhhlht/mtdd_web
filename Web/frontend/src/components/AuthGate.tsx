@@ -4,6 +4,7 @@ import ForceChangePassword from '../pages/ForceChangePassword';
 import Login from '../pages/Login';
 import { AuthContext } from './AuthContext';
 import { Alert } from './ui';
+import { syncThemeFromServer } from './ui/ThemeToggle';
 
 interface GateState {
   loading: boolean;
@@ -25,6 +26,14 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const reload = useCallback(async () => {
     try {
       const data = await getMe();
+      const s = data.user?.settings;
+      if (s?.theme) syncThemeFromServer(s.theme);
+      if (s?.storageViewMode) {
+        try { localStorage.setItem('storageViewMode', s.storageViewMode); } catch { /* ignore */ }
+      }
+      if (s?.pageSize) {
+        try { localStorage.setItem('pageSize', String(s.pageSize)); } catch { /* ignore */ }
+      }
       setState({
         loading: false,
         error: '',

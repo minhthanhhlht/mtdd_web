@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { updateUserSettings } from '../api';
 import { PAGE_SIZE, PAGE_SIZE_OPTIONS } from './constants';
 
 export default function usePageSize(): [number, (value: number) => void] {
@@ -17,6 +18,7 @@ export default function usePageSize(): [number, (value: number) => void] {
     } catch {
       // ignore storage errors
     }
+    updateUserSettings({ pageSize: value }).catch(() => {});
   };
   return [limit, changeLimit];
 }

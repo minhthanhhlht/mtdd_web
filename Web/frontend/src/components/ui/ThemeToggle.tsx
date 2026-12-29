@@ -5,6 +5,7 @@ import { cn } from "./cn";
 export type ThemeMode = "light" | "dark" | "system";
 
 const STORAGE_KEY = "ds-theme";
+const THEME_EVENT = "mtdd-theme-change";
 
 function applyTheme(mode: ThemeMode) {
   if (typeof document === "undefined") return;
@@ -15,6 +16,18 @@ function applyTheme(mode: ThemeMode) {
   document.documentElement.classList.toggle("dark", isDark);
 }
 
+/** Đồng bộ theme từ PostgreSQL khi đăng nhập/tải phiên mà không gọi lại PUT /api/auth/settings. */
+export function syncThemeFromServer(mode?: ThemeMode) {
+  if (!mode || (mode !== "light" && mode !== "dark" && mode !== "system")) return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, mode);
+  } catch {
+    // ignore storage errors
+  }
+  applyTheme(mode);
+  window.dispatchEvent(new CustomEvent<ThemeMode>(THEME_EVENT, { detail: mode }));
+}
+
 export function useTheme() {
   const [mode, setModeState] = React.useState<ThemeMode>(() => {
     if (typeof window === "undefined") return "system";
@@ -23,6 +36,18 @@ export function useTheme() {
       ? saved
       : "system";
   });
+
+  React.useEffect(() => {
+    const onThemeEvent = (e: Event) => {
+      const next = (e as CustomEvent<ThemeMode>).detail;
+      if (next === "light" || next === "dark" || next === "system") {
+        setModeState(next);
+        applyTheme(next);
+      }
+    };
+    window.addEventListener(THEME_EVENT, onThemeEvent);
+    return () => window.removeEventListener(THEME_EVENT, onThemeEvent);
+  }, []);
 
   React.useEffect(() => {
     applyTheme(mode);
@@ -41,6 +66,13 @@ export function useTheme() {
       // ignore storage errors
     }
     applyTheme(next);
+    window.dispatchEvent(new CustomEvent<ThemeMode>(THEME_EVENT, { detail: next }));
+    fetch("/api/auth/settings", {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ theme: next }),
+    }).catch(() => {});
   }, []);
 
   const toggle = React.useCallback(() => {
@@ -68,16 +100,11 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label={isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
       title={isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
       className={cn(
-        "inline-flex size-9 items-center justify-center rounded-lg border border-border bg-surface text-fg transition-colors hover:bg-surface-2 cursor-pointer",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "inline-flex size-9 items-center justify-center rounded-lg border border-border bg-surface text-fg-muted hover:bg-surface-2 hover:text-fg transition-colors cursor-pointer",
         className
       )}
     >
-      {isDark ? (
-        <Sun aria-hidden="true" className="size-4" />
-      ) : (
-        <Moon aria-hidden="true" className="size-4" />
-      )}
+      {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
     </button>
   );
 }

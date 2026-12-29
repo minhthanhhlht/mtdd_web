@@ -54,11 +54,11 @@ const TONES = {
   },
   inside: {
     label: 'Hôm nay chưa đủ giờ (đang ở công ty hoặc chưa tới 16:30)',
-    dot: 'bg-primary/80',
-    border: 'border-info/35',
-    ring: 'ring-2 ring-info/50 border-info/60',
-    head: 'bg-[var(--info-soft)] text-[var(--info-fg)] border-b border-info/20',
-    body: 'bg-[var(--info-soft)]/35 text-fg',
+    dot: 'bg-primary/85',
+    border: 'border-primary/35',
+    ring: 'ring-2 ring-primary/50 border-primary/60',
+    head: 'bg-[var(--primary-soft)] text-[var(--primary-soft-fg)] border-b border-primary/20',
+    body: 'bg-primary/[0.06] text-fg',
   },
 };
 

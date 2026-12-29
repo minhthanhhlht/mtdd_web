@@ -931,3 +931,12 @@ npm run preview  # Xem trước bản production đã build
    - Xóa mục `task-accounts` (`/task/accounts`) khỏi sidebar Task và route nhánh Task.
 2. **Kiểm tra, GitHub & Coolify:**
    - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và kiểm tra sidebar Task trên `https://mtdd.io.vn/task`.
+
+
+### Phiên 77 — 2026-12-29 (08:20)
+**Mục tiêu:** Đổi màu ô trạng thái **đang ở công ty / chưa tới 16:30** trên lịch chấm công sang **xanh blue** (`--primary` / `--primary-soft`).
+
+1. **Chỉnh sửa `Web/frontend/src/task/components/AttendanceCalendar.tsx`:**
+   - Cập nhật `TONES.inside` từ `--info-soft` (cyan) sang `--primary-soft` / `bg-primary/[0.06]` / `border-primary/35` (xanh blue).
+2. **Kiểm tra, GitHub & Coolify:**
+   - `npm run build` local pass (`0` lỗi), push lên `origin/main`, deploy lên Coolify và kiểm tra trên `https://mtdd.io.vn/task/attendance`.

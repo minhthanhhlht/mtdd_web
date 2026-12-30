@@ -2,12 +2,14 @@ import { useState } from 'react';
 import {
   Activity,
   Command,
+  Download,
   FileText,
   FolderOpen,
   HardDrive,
   Layers,
   PanelRight,
   Sparkles,
+  Type,
   Users,
 } from 'lucide-react';
 import {
@@ -98,6 +100,50 @@ const DEMO_EVENTS: CalendarEvent[] = [
   { id: 'e3', date: '2026-12-30', title: 'Tối ưu Mobile Sheet', time: '10:00', tone: 'amber' },
 ];
 
+const FONT_URLS = import.meta.glob('../assets/fonts/Be_Vietnam_Pro/*.ttf', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+
+const FONT_WEIGHT_META: Array<{ match: string; weight: number; label: string; italic: boolean }> = [
+  { match: 'Thin.ttf', weight: 100, label: 'Thin (100)', italic: false },
+  { match: 'ThinItalic.ttf', weight: 100, label: 'Thin Italic (100)', italic: true },
+  { match: 'ExtraLight.ttf', weight: 200, label: 'ExtraLight (200)', italic: false },
+  { match: 'ExtraLightItalic.ttf', weight: 200, label: 'ExtraLight Italic (200)', italic: true },
+  { match: 'Light.ttf', weight: 300, label: 'Light (300)', italic: false },
+  { match: 'LightItalic.ttf', weight: 300, label: 'Light Italic (300)', italic: true },
+  { match: 'Regular.ttf', weight: 400, label: 'Regular (400)', italic: false },
+  { match: 'Italic.ttf', weight: 400, label: 'Italic (400)', italic: true },
+  { match: 'Medium.ttf', weight: 500, label: 'Medium (500)', italic: false },
+  { match: 'MediumItalic.ttf', weight: 500, label: 'Medium Italic (500)', italic: true },
+  { match: 'SemiBold.ttf', weight: 600, label: 'SemiBold (600)', italic: false },
+  { match: 'SemiBoldItalic.ttf', weight: 600, label: 'SemiBold Italic (600)', italic: true },
+  { match: 'Bold.ttf', weight: 700, label: 'Bold (700)', italic: false },
+  { match: 'BoldItalic.ttf', weight: 700, label: 'Bold Italic (700)', italic: true },
+  { match: 'ExtraBold.ttf', weight: 800, label: 'ExtraBold (800)', italic: false },
+  { match: 'ExtraBoldItalic.ttf', weight: 800, label: 'ExtraBold Italic (800)', italic: true },
+  { match: 'Black.ttf', weight: 900, label: 'Black (900)', italic: false },
+  { match: 'BlackItalic.ttf', weight: 900, label: 'Black Italic (900)', italic: true },
+];
+
+const FONT_FILES = Object.entries(FONT_URLS)
+  .map(([path, url]) => {
+    const fileName = path.split('/').pop() ?? path;
+    const meta = FONT_WEIGHT_META.find((m) => fileName.endsWith(`-${m.match}`));
+    return {
+      fileName,
+      url,
+      weight: meta?.weight ?? 400,
+      label: meta?.label ?? fileName,
+      italic: meta?.italic ?? fileName.includes('Italic'),
+    };
+  })
+  .sort((a, b) => a.weight - b.weight || Number(a.italic) - Number(b.italic));
+
+const FONT_TOKEN_SNIPPET = `--font-sans: "Be Vietnam Pro", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+--font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;`;
+
 export default function ComponentUI() {
   const toast = useToast();
   const [tab, setTab] = useState('basic');
@@ -115,6 +161,7 @@ export default function ComponentUI() {
 
   // Data states
   const [page, setPage] = useState(1);
+  const [fontPreview, setFontPreview] = useState('Quản lý công việc & hạ tầng MTDD — 0123456789 (12:30:45)');
 
   // Overlay & widget states
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -178,6 +225,7 @@ export default function ComponentUI() {
           { value: 'forms', label: 'Form & Nhập liệu' },
           { value: 'data', label: 'Dữ liệu & Phản hồi' },
           { value: 'widgets', label: 'Overlay & Widget' },
+          { value: 'fonts', label: 'Typography & Bộ Font' },
         ]}
       />
 
@@ -547,6 +595,120 @@ export default function ComponentUI() {
         </div>
       )}
 
+      {tab === 'fonts' && (
+        <div className="flex flex-col gap-5">
+          <Card>
+            <CardHeader>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Type className="size-4 text-primary" />
+                    <span>Bộ Font Be Vietnam Pro ({FONT_FILES.length} files .ttf)</span>
+                  </CardTitle>
+                  <CardDescription>
+                    Font chính thức của MTDD Design System, tối ưu hiển thị tiếng Việt và số tabular-nums.
+                  </CardDescription>
+                </div>
+                <a
+                  href="/fonts/Be_Vietnam_Pro.zip"
+                  download="Be_Vietnam_Pro.zip"
+                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105"
+                >
+                  <Download className="size-4" />
+                  <span>Tải trọn bộ (.zip)</span>
+                </a>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-start justify-between gap-3 rounded-lg border border-border bg-surface-2/60 p-3">
+                <pre className="overflow-x-auto text-xs font-mono text-fg leading-relaxed">{FONT_TOKEN_SNIPPET}</pre>
+                <CopyButton value={FONT_TOKEN_SNIPPET} />
+              </div>
+              <Field label="Thử gõ nội dung xem trước">
+                <Input
+                  value={fontPreview}
+                  onChange={(e) => setFontPreview(e.target.value)}
+                  placeholder="Nhập câu tiếng Việt hoặc số để xem trước..."
+                />
+              </Field>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Xem trước các độ đậm (Weights)</CardTitle>
+              <CardDescription>Hiển thị trực tiếp từ font Be Vietnam Pro đang nạp trên hệ thống.</CardDescription>
+            </CardHeader>
+            <CardContent className="divide-y divide-border">
+              {[
+                { label: 'Light (300)', style: { fontWeight: 300 } },
+                { label: 'Regular (400)', style: { fontWeight: 400 } },
+                { label: 'Medium (500)', style: { fontWeight: 500 } },
+                { label: 'SemiBold (600)', style: { fontWeight: 600 } },
+                { label: 'Bold (700)', style: { fontWeight: 700 } },
+                { label: 'ExtraBold (800)', style: { fontWeight: 800 } },
+                { label: 'Italic (400)', style: { fontWeight: 400, fontStyle: 'italic' as const } },
+              ].map((sample) => (
+                <div key={sample.label} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:gap-6">
+                  <span className="w-36 shrink-0 text-xs font-medium text-fg-muted">{sample.label}</span>
+                  <p className="text-base text-fg tabular-nums" style={sample.style}>
+                    {fontPreview || 'Be Vietnam Pro — Tiếng Việt rõ nét'}
+                  </p>
+                </div>
+              ))}
+              <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:gap-6">
+                <span className="w-36 shrink-0 text-xs font-medium text-fg-muted">Monospace (--font-mono)</span>
+                <p className="font-mono text-sm text-fg tabular-nums">
+                  {fontPreview || '192.168.20.28:2410 — 0123456789'}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Tải lẻ từng file font (.ttf)</CardTitle>
+              <CardDescription>Tải riêng đúng weight bạn cần cho dự án khác.</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableTh>Tên file</TableTh>
+                    <TableTh>Độ đậm</TableTh>
+                    <TableTh>Kiểu</TableTh>
+                    <TableTh className="text-right">Tải về</TableTh>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {FONT_FILES.map((font) => (
+                    <TableRow key={font.fileName}>
+                      <TableTd className="font-mono text-xs">{font.fileName}</TableTd>
+                      <TableTd>{font.label}</TableTd>
+                      <TableTd>
+                        <Badge tone={font.italic ? 'violet' : 'slate'}>
+                          {font.italic ? 'Italic' : 'Normal'}
+                        </Badge>
+                      </TableTd>
+                      <TableTd className="text-right">
+                        <a
+                          href={font.url}
+                          download={font.fileName}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-fg hover:bg-surface-2"
+                        >
+                          <Download className="size-3.5" />
+                          <span>Tải .ttf</span>
+                        </a>
+                      </TableTd>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       <Dialog
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
@@ -614,6 +776,13 @@ export default function ComponentUI() {
             group: 'Hành động',
             icon: <PanelRight className="size-4" />,
             onSelect: () => setDrawerOpen(true),
+          },
+          {
+            id: 'c4',
+            label: 'Chuyển tab Typography & Bộ Font',
+            group: 'Component UI',
+            icon: <Type className="size-4" />,
+            onSelect: () => setTab('fonts'),
           },
         ]}
       />

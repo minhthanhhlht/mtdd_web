@@ -38,11 +38,11 @@ const TONES = {
   },
   leave: {
     label: 'Nghỉ cả ngày',
-    dot: 'bg-surface-3',
-    border: 'border-border-strong/70',
-    ring: 'ring-2 ring-border-strong',
-    head: 'bg-surface-2 text-fg-muted border-b border-border',
-    body: 'bg-surface-2/70 text-fg-muted',
+    dot: 'bg-danger/80',
+    border: 'border-danger/35',
+    ring: 'ring-2 ring-danger/50 border-danger/60',
+    head: 'bg-[var(--danger-soft)] text-[var(--danger-fg)] border-b border-danger/20',
+    body: 'bg-[var(--danger-soft)]/60 text-fg',
   },
   warn: {
     label: 'Chưa đủ 8 giờ',
@@ -177,7 +177,7 @@ function DayCell({
         </div>
         <div className={cn('flex flex-1 items-start gap-2 px-2 py-2', tone.body)}>
           {entry.nghi === 'ca_ngay' && entry.so_lan_vao === 0 ? (
-            <div className="text-xs font-bold">Nghỉ cả ngày</div>
+            <div className="text-xs font-bold text-[var(--danger-fg)]">Nghỉ cả ngày</div>
           ) : (
             <>
               <div className="flex w-9 shrink-0 flex-col items-center leading-tight">

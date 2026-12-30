@@ -49,8 +49,8 @@ const SERVERKIT_TOKENS_SNIPPET = `:root {
   --text-dim: #9aa1af;
   --accent: #3b82f6;
   --accent-bright: #60a5fa;
-  --sans: "IBM Plex Sans", system-ui, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --mono: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
 }`;
 
 const TOKEN_SWATCHES = [
@@ -89,7 +89,7 @@ export default function ServerKitShowcase() {
                 <span>ServerKit Design System — Blue Edition (v1.1)</span>
               </CardTitle>
               <CardDescription>
-                Phong cách Infra Console (#3b82f6, Dark-First, IBM Plex Sans/Mono, namespace .sk-*). Toàn bộ khu vực preview bên dưới được cô lập CSS để không ảnh hưởng tới theme MTDD.
+                Phong cách Infra Console (#3b82f6, Dark-First, Be Vietnam Pro + tabular-nums, namespace .sk-*). Toàn bộ khu vực preview bên dưới được cô lập CSS để không ảnh hưởng tới theme MTDD.
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">

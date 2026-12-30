@@ -9,7 +9,7 @@
 Ngôn ngữ thiết kế của ServerKit được xây dựng theo phong cách **"Infra Console"** (Bảng điều khiển hạ tầng kỹ thuật cao cấp), lấy cảm hứng từ các công cụ DevOps/Cloud hiện đại (như Linear, Vercel, Frappe, Datadog):
 1. **Dark-First nhưng hỗ trợ Light & System Theme hoàn hảo:** Mặc định là giao diện tối sâu (`#0a0b0e`), độ tương phản cao, dịu mắt cho kỹ sư hạ tầng làm việc thời gian dài.
 2. **High-Density & Clean Typography:** Mật độ thông tin cao nhưng thoáng đãng, phân cấp trực quan rõ ràng qua 4 cấp màu chữ, 3 cấp bề mặt nền (surface ramp), và phân tách ranh giới bằng border 1px tinh tế.
-3. **Phông chữ tự lưu trữ (Self-Hosted Fonts):** Sử dụng cặp phông **IBM Plex Sans** (giao diện chung) và **IBM Plex Mono** (dữ liệu kỹ thuật, số liệu, ID, code, IP, log, trạng thái) lưu cục bộ, không phụ thuộc Google Fonts nhằm bảo mật và hoạt động offline/air-gapped.
+3. **Phông chữ đồng bộ (`Be Vietnam Pro`):** Sử dụng thống nhất phông **Be Vietnam Pro** cho cả giao diện chung và số liệu kỹ thuật (kết hợp `tabular-nums` để cột số thẳng hàng).
 4. **SCSS Modularity + CSS Custom Properties:** Toàn bộ màu sắc và kích thước động được quản lý qua CSS Variables (`var(--...)`) ở runtime, hỗ trợ đổi Theme và tùy biến Accent Color tức thì mà không cần biên dịch lại CSS hay re-render React nặng nề.
 5. **Nghiêm cấm Tailwind Utility Clutter:** Không sử dụng các class Tailwind tùy tiện (`flex gap-3 px-4 bg-card`). Mọi component phải tuân thủ chuẩn SCSS có cấu trúc với BEM hoặc namespace độc quyền `.sk-*`.
 
@@ -71,8 +71,8 @@ Mọi mã màu và thuộc tính giao diện **phải** được gọi qua CSS V
     --radius-lg: 14px;
 
     /* ---- Font Stacks ---- */
-    --sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+    --mono: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
 
     /* ---- Shadows ---- */
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -157,8 +157,8 @@ function deriveAccentVariants(hex) {
 
 ## 3. Quy Chuẩn Typography & Phông Chữ
 
-1. **Phông Sans (`IBM Plex Sans`):** Dùng cho tiêu đề, nhãn nút bấm, văn bản thông thường.
-2. **Phông Monospace (`IBM Plex Mono`):** **BẮT BUỘC** áp dụng cho:
+1. **Phông Sans (`Be Vietnam Pro`):** Dùng cho tiêu đề, nhãn nút bấm, văn bản thông thường.
+2. **Phông Số liệu & Kỹ thuật (`Be Vietnam Pro` + `tabular-nums`):** **BẮT BUỘC** áp dụng `font-variant-numeric: tabular-nums` cho:
    - Địa chỉ IP, Domain, URL, Path thư mục, Git commit SHA, API keys, Token.
    - Số liệu thống kê, KPI values (kèm `font-variant-numeric: tabular-nums`).
    - Nhãn trạng thái (Pills, State chips, Env tags).
@@ -168,18 +168,11 @@ function deriveAccentVariants(hex) {
 3. **Khai báo `@font-face` Cục Bộ:**
 ```scss
 @font-face {
-    font-family: 'IBM Plex Sans';
+    font-family: 'Be Vietnam Pro';
     font-style: normal;
-    font-weight: 400 700;
+    font-weight: 400 800;
     font-display: swap;
-    src: url('/fonts/ibm-plex-sans-400.woff2') format('woff2');
-}
-@font-face {
-    font-family: 'IBM Plex Mono';
-    font-style: normal;
-    font-weight: 400 700;
-    font-display: swap;
-    src: url('/fonts/ibm-plex-mono-400.woff2') format('woff2');
+    src: url('/fonts/be-vietnam-pro-400.woff2') format('woff2');
 }
 ```
 
@@ -405,7 +398,7 @@ Tuyệt đối không lồng description hoặc icon chung dòng với input n�
 
 ## 7. Checklist Tích Hợp Dự Án Mới (Step-by-Step Migration)
 
-- [ ] **Bước 1: Cài đặt Phông chữ:** Tải file `ibm-plex-sans` và `ibm-plex-mono` dạng `.woff2` đặt vào thư mục `public/fonts/` và khai báo `@font-face` trong CSS gốc.
+- [ ] **Bước 1: Cài đặt Phông chữ:** Tải file `be-vietnam-pro` dạng `.woff2` đặt vào thư mục `public/fonts/` và khai báo `@font-face` trong CSS gốc (hoặc nạp Google Fonts `Be Vietnam Pro` nếu dùng online).
 - [ ] **Bước 2: Cài đặt File Tokens:** Copy file `_theme-variables.scss` và `_variables.scss` vào dự án. Đảm bảo `:root` và `[data-theme="light"]` được import đầu tiên.
 - [ ] **Bước 3: Cài đặt Mixins & Base SCSS:** Copy `_mixins.scss`, `base/_reset.scss`, `base/_typography.scss`, `base/_utilities.scss`.
 - [ ] **Bước 4: Cài đặt Primitives:** Copy `styles/components/_design-system.scss`, `_buttons.scss`, `_cards.scss`, `_forms.scss`, `_modals.scss`, `_tables.scss`.

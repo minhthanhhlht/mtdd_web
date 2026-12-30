@@ -9,9 +9,11 @@ import {
   Layers,
   PanelRight,
   Sparkles,
+  Terminal,
   Type,
   Users,
 } from 'lucide-react';
+import ServerKitShowcase from '../components/ServerKitShowcase';
 import {
   Accordion,
   Alert,
@@ -226,6 +228,7 @@ export default function ComponentUI() {
           { value: 'data', label: 'Dữ liệu & Phản hồi' },
           { value: 'widgets', label: 'Overlay & Widget' },
           { value: 'fonts', label: 'Typography & Bộ Font' },
+          { value: 'serverkit', label: 'ServerKit Blue' },
         ]}
       />
 
@@ -709,6 +712,8 @@ export default function ComponentUI() {
         </div>
       )}
 
+      {tab === 'serverkit' && <ServerKitShowcase />}
+
       <Dialog
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
@@ -783,6 +788,13 @@ export default function ComponentUI() {
             group: 'Component UI',
             icon: <Type className="size-4" />,
             onSelect: () => setTab('fonts'),
+          },
+          {
+            id: 'c5',
+            label: 'Chuyển tab ServerKit Blue',
+            group: 'Component UI',
+            icon: <Terminal className="size-4" />,
+            onSelect: () => setTab('serverkit'),
           },
         ]}
       />

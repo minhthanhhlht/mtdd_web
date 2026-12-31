@@ -205,6 +205,13 @@ export default function OtKrCalendar({
   const loggedCount = rangeItems.filter((item) => item.da_log).length;
   const pendingCount = rangeItems.length - loggedCount;
   const totalOtHours = rangeItems.reduce((sum, item) => sum + (item.loai === 'ot' ? Number(item.gio_ot || 0) : 0), 0);
+  const totalWeightedOtHours =
+    Math.round(
+      rangeItems.reduce(
+        (sum, item) => sum + (item.loai === 'ot' ? Number(item.gio_ot || 0) * Number(item.he_so || 1.5) : 0),
+        0,
+      ) * 100,
+    ) / 100;
   const loggedOtHours = rangeItems.reduce(
     (sum, item) => sum + (item.loai === 'ot' && item.da_log ? Number(item.gio_ot || 0) : 0),
     0,
@@ -479,7 +486,8 @@ export default function OtKrCalendar({
                 Công chuẩn: <strong className="text-fg">{standardDays} ngày ({standardHours}g)</strong>
               </span>
               <span>
-                OT: <strong className="text-primary">{totalOtHours}g</strong> (đã log{' '}
+                OT: <strong className="text-primary">{totalOtHours}g</strong> (quy đổi{' '}
+                <strong className="text-fg">{totalWeightedOtHours}g</strong> · đã log{' '}
                 <strong className="text-[var(--success-fg)]">{loggedOtHours}g</strong>)
               </span>
             </div>
@@ -598,7 +606,8 @@ export default function OtKrCalendar({
                 <span>Tính lương OT & Thuế TNCN (Cập nhật 2026)</span>
               </CardTitle>
               <CardDescription>
-                Lương giờ = Lương cơ bản / {standardHours}g công chuẩn · Miễn thuế TNCN 100% trong trần 40g/tháng (NĐ 253/2026/NĐ-CP).
+                Lương giờ = Lương cơ bản / {standardHours}g công chuẩn · Tổng giờ OT quy đổi (× hệ số):{' '}
+                <strong className="text-fg tabular-nums">{totalWeightedOtHours} giờ</strong> · Miễn thuế TNCN 100% trong trần 40g/tháng (NĐ 253/2026/NĐ-CP).
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -716,6 +725,7 @@ export default function OtKrCalendar({
                 <TableTh>Loại</TableTh>
                 <TableTh>Giờ OT</TableTh>
                 <TableTh>Hệ số</TableTh>
+                <TableTh>Giờ quy đổi</TableTh>
                 <TableTh>Tiền OT</TableTh>
                 <TableTh>Trạng thái</TableTh>
                 <TableTh>Ghi chú</TableTh>
@@ -724,7 +734,7 @@ export default function OtKrCalendar({
             </TableHead>
             <TableBody>
               {rangeItems.length === 0 ? (
-                <TableEmpty colSpan={8} message={loading ? 'Đang tải...' : 'Chưa có ghi chú OT / nghỉ nào trong kỳ công này'} />
+                <TableEmpty colSpan={9} message={loading ? 'Đang tải...' : 'Chưa có ghi chú OT / nghỉ nào trong kỳ công này'} />
               ) : (
                 pager.pagedItems.map((item) => (
                   <TableRow key={item.id}>
@@ -736,6 +746,11 @@ export default function OtKrCalendar({
                     </TableTd>
                     <TableTd className="tabular-nums">{item.loai === 'ot' ? `${item.gio_ot} giờ` : '—'}</TableTd>
                     <TableTd className="tabular-nums">{item.loai === 'ot' ? `${Number(item.he_so || 1.5)}x` : '—'}</TableTd>
+                    <TableTd className="tabular-nums font-medium text-primary">
+                      {item.loai === 'ot'
+                        ? `${Math.round(Number(item.gio_ot || 0) * Number(item.he_so || 1.5) * 100) / 100} giờ`
+                        : '—'}
+                    </TableTd>
                     <TableTd className="tabular-nums font-medium">
                       {item.loai === 'ot' && hourlyRate > 0
                         ? salaryRevealed
@@ -893,15 +908,21 @@ export default function OtKrCalendar({
                   />
                 </Field>
               </div>
-              {salaryRevealed && hourlyRate > 0 && (
-                <div className="rounded-lg border border-border bg-surface-2/50 px-3 py-2 text-xs text-fg-muted tabular-nums">
-                  Ước tính tiền OT ngày này:{' '}
-                  <strong className="text-primary">
-                    {formatVnd(hourlyRate * Number(formMultiplier || 1.5) * Number(formHours || 0))}
-                  </strong>{' '}
-                  ({formatVnd(hourlyRate)}/g × {formMultiplier} × {formHours || 0}g)
-                </div>
-              )}
+              <div className="rounded-lg border border-border bg-surface-2/50 px-3 py-2 text-xs text-fg-muted tabular-nums">
+                Giờ OT quy đổi (× hệ số):{' '}
+                <strong className="text-fg">
+                  {Math.round(Number(formHours || 0) * Number(formMultiplier || 1.5) * 100) / 100} giờ
+                </strong>
+                {salaryRevealed && hourlyRate > 0 && (
+                  <>
+                    {' · '}Ước tính tiền OT:{' '}
+                    <strong className="text-primary">
+                      {formatVnd(hourlyRate * Number(formMultiplier || 1.5) * Number(formHours || 0))}
+                    </strong>{' '}
+                    ({formatVnd(hourlyRate)}/g × {formMultiplier} × {formHours || 0}g)
+                  </>
+                )}
+              </div>
             </div>
           )}
 

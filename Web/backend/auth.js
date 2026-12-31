@@ -200,8 +200,34 @@ const publicUser = (user) => ({
 
 function sanitizeSettings(raw) {
   if (!raw || typeof raw !== 'object') return { hasSalaryPin: false };
-  const { otSalaryPinHash, ...rest } = raw;
+  const { otSalaryPinHash, otLuongThucTra, ...rest } = raw;
   return { ...rest, hasSalaryPin: Boolean(otSalaryPinHash) };
+}
+
+const salaryUnlockMap = new Map();
+const SALARY_UNLOCK_TTL_MS = 15 * 60 * 1000;
+
+function salaryUnlockKey(req) {
+  const token = String(req.cookies?.[COOKIE_NAME] || req.headers.cookie || '').slice(0, 128);
+  return `${req.user?.id}:${token}`;
+}
+
+function markSalaryUnlocked(req) {
+  salaryUnlockMap.set(salaryUnlockKey(req), Date.now() + SALARY_UNLOCK_TTL_MS);
+}
+
+function clearSalaryUnlocked(req) {
+  salaryUnlockMap.delete(salaryUnlockKey(req));
+}
+
+function isSalaryUnlocked(req) {
+  const exp = salaryUnlockMap.get(salaryUnlockKey(req));
+  if (!exp) return false;
+  if (Date.now() > exp) {
+    salaryUnlockMap.delete(salaryUnlockKey(req));
+    return false;
+  }
+  return true;
 }
 
 function hashPin(pin) {
@@ -356,6 +382,9 @@ authRouter.put(
       patch.sidebarCollapsed = Boolean(body.sidebarCollapsed);
     }
     if (body.otLuongThucTra !== undefined) {
+      if (!isSalaryUnlocked(req)) {
+        throw fail(403, 'Vui lòng xác thực mã PIN trước khi cập nhật lương');
+      }
       const salary = Number(body.otLuongThucTra);
       if (!Number.isFinite(salary) || salary < 0 || salary > 10000000000) {
         throw fail(400, 'otLuongThucTra không hợp lệ');
@@ -404,7 +433,11 @@ authRouter.post(
        RETURNING settings`,
       [req.user.id, JSON.stringify(nextPatch)],
     );
-    res.json({ settings: sanitizeSettings(updated?.settings) });
+    markSalaryUnlocked(req);
+    res.json({
+      settings: sanitizeSettings(updated?.settings),
+      otLuongThucTra: Number(updated?.settings?.otLuongThucTra || 0),
+    });
   }),
 );
 
@@ -422,6 +455,16 @@ authRouter.post(
     if (!verifyPinHash(pin, currentHash)) {
       throw fail(401, 'Mã PIN không đúng');
     }
+    markSalaryUnlocked(req);
+    res.json({ ok: true, otLuongThucTra: Number(row?.settings?.otLuongThucTra || 0) });
+  }),
+);
+
+authRouter.post(
+  '/salary-pin/lock',
+  requireLogin,
+  handle(async (req, res) => {
+    clearSalaryUnlocked(req);
     res.json({ ok: true });
   }),
 );

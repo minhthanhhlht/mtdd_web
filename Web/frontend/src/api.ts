@@ -510,9 +510,10 @@ export interface BackupConfig {
 export const updateUserSettings = (patch: Partial<UserSettings>) =>
   request<{ settings: UserSettings }>('PUT', '/api/auth/settings', patch);
 export const setSalaryPin = (body: { pin: string; currentPin?: string }) =>
-  request<{ settings: UserSettings }>('POST', '/api/auth/salary-pin', body);
+  request<{ settings: UserSettings; otLuongThucTra: number }>('POST', '/api/auth/salary-pin', body);
 export const verifySalaryPin = (pin: string) =>
-  request<{ ok: boolean }>('POST', '/api/auth/salary-pin/verify', { pin });
+  request<{ ok: boolean; otLuongThucTra: number }>('POST', '/api/auth/salary-pin/verify', { pin });
+export const lockSalaryPin = () => request<{ ok: boolean }>('POST', '/api/auth/salary-pin/lock');
 
 export const listBackups = () => request<{ items: BackupItem[] }>('GET', '/api/backups');
 export const createBackup = () => request<BackupItem>('POST', '/api/backups');

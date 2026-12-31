@@ -27,7 +27,7 @@ import {
   usePagination,
   useToast,
 } from '../../components/ui';
-import { deleteOtKrLog, listOtKrLogs, saveOtKrLog, setSalaryPin, updateUserSettings, verifySalaryPin, type OtKrLogItem } from '../../api';
+import { deleteOtKrLog, listOtKrLogs, lockSalaryPin, saveOtKrLog, setSalaryPin, updateUserSettings, verifySalaryPin, type OtKrLogItem } from '../../api';
 import { useAuth } from '../../components/AuthContext';
 
 const WEEKDAYS = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy', 'Chủ nhật'];
@@ -131,9 +131,7 @@ export default function OtKrCalendar({
   const [items, setItems] = useState<OtKrLogItem[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const [salaryInput, setSalaryInput] = useState(() =>
-    user?.settings?.otLuongThucTra ? formatVndInput(user.settings.otLuongThucTra) : '',
-  );
+  const [salaryInput, setSalaryInput] = useState('');
   const [savingSalary, setSavingSalary] = useState(false);
   const [salaryRevealed, setSalaryRevealed] = useState(false);
   const [pinModalMode, setPinModalMode] = useState<'verify' | 'setup' | 'change' | null>(null);
@@ -142,12 +140,6 @@ export default function OtKrCalendar({
   const [currentPinValue, setCurrentPinValue] = useState('');
   const [pinSaving, setPinSaving] = useState(false);
   const hasSalaryPin = Boolean(user?.settings?.hasSalaryPin);
-
-  useEffect(() => {
-    if (user?.settings?.otLuongThucTra !== undefined) {
-      setSalaryInput(user.settings.otLuongThucTra > 0 ? formatVndInput(user.settings.otLuongThucTra) : '');
-    }
-  }, [user?.settings?.otLuongThucTra]);
 
   const initialCycle = useMemo(() => defaultCycleBounds(month), [month]);
   const [rangeFrom, setRangeFrom] = useState(initialCycle.from);
@@ -318,6 +310,8 @@ export default function OtKrCalendar({
   const handleToggleSalaryVisibility = () => {
     if (salaryRevealed) {
       setSalaryRevealed(false);
+      setSalaryInput('');
+      lockSalaryPin().catch(() => {});
       return;
     }
     openPinModal(hasSalaryPin ? 'verify' : 'setup');
@@ -333,7 +327,8 @@ export default function OtKrCalendar({
     setPinSaving(true);
     try {
       if (pinModalMode === 'verify') {
-        await verifySalaryPin(pin);
+        const res = await verifySalaryPin(pin);
+        setSalaryInput(res.otLuongThucTra > 0 ? formatVndInput(res.otLuongThucTra) : '');
         setSalaryRevealed(true);
         setPinModalMode(null);
       } else {
@@ -342,11 +337,12 @@ export default function OtKrCalendar({
           setPinSaving(false);
           return;
         }
-        await setSalaryPin({
+        const res = await setSalaryPin({
           pin,
           currentPin: pinModalMode === 'change' ? currentPinValue.trim() : undefined,
         });
         await reload();
+        setSalaryInput(res.otLuongThucTra > 0 ? formatVndInput(res.otLuongThucTra) : '');
         setSalaryRevealed(true);
         setPinModalMode(null);
         toast.success(pinModalMode === 'change' ? 'Đã đổi mã PIN xem lương' : 'Đã thiết lập mã PIN xem lương');

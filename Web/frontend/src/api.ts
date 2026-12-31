@@ -100,6 +100,8 @@ export const updateUser = (
   body: { vai_tro?: 'admin' | 'user'; mat_khau?: string; han_muc_luu_tru?: number | null },
 ) => request<UserItem>('PUT', `/api/users/${id}`, body);
 export const deleteUser = (id: number) => request<null>('DELETE', `/api/users/${id}`);
+export const resetUserSalaryPin = (id: number) =>
+  request<{ ok: boolean }>('POST', `/api/users/${id}/reset-salary-pin`);
 
 // ----- Lưu trữ Google Drive (NAS) -----
 export interface DriveStatus {

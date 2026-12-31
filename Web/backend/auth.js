@@ -381,7 +381,7 @@ authRouter.post(
   requireLogin,
   enforcePasswordChange,
   handle(async (req, res) => {
-    const body = bodyOf(req);
+    const body = req.body ?? {};
     const pin = String(body.pin ?? '').trim();
     if (!/^\d{4,8}$/.test(pin)) {
       throw fail(400, 'Mã PIN phải gồm 4 đến 8 chữ số');
@@ -413,7 +413,7 @@ authRouter.post(
   requireLogin,
   enforcePasswordChange,
   handle(async (req, res) => {
-    const body = bodyOf(req);
+    const body = req.body ?? {};
     const pin = String(body.pin ?? '').trim();
     if (!pin) throw fail(400, 'Vui lòng nhập mã PIN');
     const row = await queryOne('SELECT settings FROM user_settings WHERE user_id = $1', [req.user.id]);
@@ -551,6 +551,23 @@ usersRouter.get(
       items: normalizedItems,
       storageSummary: { totalLimit, allocatedTotal, remaining },
     });
+  }),
+);
+
+usersRouter.post(
+  '/:id/reset-salary-pin',
+  handle(async (req, res) => {
+    const id = parseUserId(req);
+    const user = await queryOne('SELECT id FROM users WHERE id = $1', [id]);
+    if (!user) throw fail(404, 'Không tìm thấy tài khoản');
+    await query(
+      `UPDATE user_settings
+       SET settings = COALESCE(settings, '{}'::jsonb) - 'otSalaryPinHash',
+           updated_at = to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS')
+       WHERE user_id = $1`,
+      [id],
+    );
+    res.json({ ok: true });
   }),
 );
 

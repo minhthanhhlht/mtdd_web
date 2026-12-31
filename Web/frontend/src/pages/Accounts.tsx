@@ -5,6 +5,7 @@ import {
   createUser,
   deleteUser,
   listUsers,
+  resetUserSalaryPin,
   updateProfile,
   updateUser,
   type ProfilePayload,
@@ -365,7 +366,7 @@ function ChangeOwnPassword() {
 function ManageUsers() {
   const toast = useToast();
   const dialog = useDialog();
-  const { user: me } = useAuth();
+  const { user: me, reload } = useAuth();
   const [users, setUsers] = useState<UserItem[]>([]);
   const [summary, setSummary] = useState<StorageSummary | null>(null);
   const [error, setError] = useState('');
@@ -476,6 +477,19 @@ function ManageUsers() {
     if (password) {
       run(() => updateUser(u.id, { mat_khau: password }), 'Đã đặt lại mật khẩu');
     }
+  };
+
+  const resetPin = async (u: UserItem) => {
+    const ok = await dialog.confirm({
+      title: `Reset mã PIN xem lương cho ${u.ten_dang_nhap}?`,
+      message: 'Mã PIN cũ sẽ bị xóa. Lần tới khi bấm Hiện (PIN), tài khoản này có thể thiết lập mã PIN mới.',
+      confirmLabel: 'Reset PIN',
+    });
+    if (!ok) return;
+    await run(async () => {
+      await resetUserSalaryPin(u.id);
+      if (u.ten_dang_nhap === me?.ten_dang_nhap) await reload();
+    }, `Đã reset mã PIN xem lương cho ${u.ten_dang_nhap}`);
   };
 
   const remove = async (u: UserItem) => {
@@ -595,6 +609,7 @@ function ManageUsers() {
                         ? [{ label: 'Đặt hạn mức (GB)', icon: 'edit' as const, onClick: () => setQuota(u) }]
                         : []),
                       { label: 'Đặt lại mật khẩu', icon: 'key', onClick: () => resetPassword(u) },
+                      { label: 'Reset mã PIN lương', icon: 'key', onClick: () => resetPin(u) },
                       {
                         label: 'Xóa tài khoản',
                         icon: 'trash',

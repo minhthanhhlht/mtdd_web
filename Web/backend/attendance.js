@@ -112,8 +112,8 @@ async function addRecord(userId, { loai, thoi_gian, ghi_chu, nguon }) {
   return { id: Number(row.id), loai: type, thoi_gian: time, nguon, ghi_chu: note };
 }
 
-const minutesBetween = (from, to) =>
-  Math.max(0, Math.round((new Date(to.replace(' ', 'T')) - new Date(from.replace(' ', 'T'))) / 60000));
+const secondsBetween = (from, to) =>
+  Math.max(0, Math.round((new Date(to.replace(' ', 'T')) - new Date(from.replace(' ', 'T'))) / 1000));
 
 const REQUIRED_MINUTES = 8 * 60;
 const LUNCH_START = '12:00:00';
@@ -138,32 +138,35 @@ function countedStart(time, leave) {
   return weekday >= 1 && weekday <= 5 && time < start ? start : time;
 }
 
-function officeMinutes(from, to) {
+function officeSeconds(from, to) {
   const day = from.slice(0, 10);
   const lunchStart = `${day} ${LUNCH_START}`;
   const lunchEnd = `${day} ${LUNCH_END}`;
   const overlapFrom = from > lunchStart ? from : lunchStart;
   const overlapTo = to < lunchEnd ? to : lunchEnd;
-  const lunch = overlapTo > overlapFrom ? minutesBetween(overlapFrom, overlapTo) : 0;
-  return Math.max(0, minutesBetween(from, to) - lunch);
+  const lunch = overlapTo > overlapFrom ? secondsBetween(overlapFrom, overlapTo) : 0;
+  return Math.max(0, secondsBetween(from, to) - lunch);
 }
 
-function addMinutes(text, minutes) {
+function addSeconds(text, seconds) {
   const d = new Date(text.replace(' ', 'T'));
-  d.setMinutes(d.getMinutes() + minutes);
+  d.setSeconds(d.getSeconds() + seconds);
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
 }
 
-export function leaveTimeFor8h(open, committed, required = REQUIRED_MINUTES) {
-  const remaining = required - committed;
+export function leaveTimeFor8h(open, committedSeconds, requiredSeconds = REQUIRED_MINUTES * 60) {
+  const remaining = requiredSeconds - committedSeconds;
   if (remaining <= 0) return null;
-  let end = addMinutes(open, remaining);
-  for (let i = 0; i < 3; i += 1) {
-    const next = addMinutes(open, remaining + minutesBetween(open, end) - officeMinutes(open, end));
-    if (next === end) break;
-    end = next;
+  const day = open.slice(0, 10);
+  const lunchStart = `${day} ${LUNCH_START}`;
+  const lunchEnd = `${day} ${LUNCH_END}`;
+  const start = open >= lunchStart && open < lunchEnd ? lunchEnd : open;
+  if (start < lunchStart) {
+    const beforeLunch = secondsBetween(start, lunchStart);
+    if (remaining <= beforeLunch) return addSeconds(start, remaining);
+    return addSeconds(lunchEnd, remaining - beforeLunch);
   }
-  return end;
+  return addSeconds(start, remaining);
 }
 
 function checkWindows(entry, stillIn, beforeCutoff, leave) {
@@ -209,7 +212,7 @@ async function summarize(userId, from, to) {
   for (const row of rows) {
     const day = row.thoi_gian.slice(0, 10);
     if (!days.has(day)) {
-      days.set(day, { ngay: day, vao_dau: null, ra_cuoi: null, so_lan_vao: 0, tong_phut: 0, dang_o_cong_ty: false, luot: [], open: null });
+      days.set(day, { ngay: day, vao_dau: null, ra_cuoi: null, so_lan_vao: 0, tong_giay: 0, dang_o_cong_ty: false, luot: [], open: null });
     }
     const entry = days.get(day);
     const previous = entry.luot.length ? entry.luot[entry.luot.length - 1].loai : null;
@@ -220,13 +223,13 @@ async function summarize(userId, from, to) {
       if (!entry.vao_dau) entry.vao_dau = row.thoi_gian;
       entry.open = countedStart(row.thoi_gian, leaves.get(entry.ngay));
     } else if (previous === 'ra') {
-      if (entry.extendable) entry.tong_phut += officeMinutes(entry.ra_cuoi, row.thoi_gian);
+      if (entry.extendable) entry.tong_giay += officeSeconds(entry.ra_cuoi, row.thoi_gian);
       entry.ra_cuoi = row.thoi_gian;
     } else {
       entry.ra_cuoi = row.thoi_gian;
       entry.extendable = entry.open !== null;
       if (entry.open) {
-        entry.tong_phut += officeMinutes(entry.open, row.thoi_gian);
+        entry.tong_giay += officeSeconds(entry.open, row.thoi_gian);
         entry.open = null;
       }
     }
@@ -234,7 +237,7 @@ async function summarize(userId, from, to) {
 
   for (const day of leaves.keys()) {
     if (!days.has(day)) {
-      days.set(day, { ngay: day, vao_dau: null, ra_cuoi: null, so_lan_vao: 0, tong_phut: 0, dang_o_cong_ty: false, luot: [], open: null });
+      days.set(day, { ngay: day, vao_dau: null, ra_cuoi: null, so_lan_vao: 0, tong_giay: 0, dang_o_cong_ty: false, luot: [], open: null });
     }
   }
 
@@ -242,11 +245,14 @@ async function summarize(userId, from, to) {
     .map((entry) => {
       const leaveType = leaves.get(entry.ngay) ?? null;
       const required = requiredFor(leaveType);
+      const requiredSeconds = required * 60;
       const stillIn = entry.open !== null && entry.ngay === today;
       const autoOut = entry.open !== null && entry.ngay < today;
-      const autoTime = autoOut ? (leaveTimeFor8h(entry.open, entry.tong_phut, required) ?? entry.open) : null;
-      const total = entry.tong_phut + (stillIn ? officeMinutes(entry.open, now) : autoOut ? officeMinutes(entry.open, autoTime) : 0);
-      const { open, extendable, ...rest } = entry;
+      const autoTime = autoOut ? (leaveTimeFor8h(entry.open, entry.tong_giay, requiredSeconds) ?? entry.open) : null;
+      const totalSeconds =
+        entry.tong_giay + (stillIn ? officeSeconds(entry.open, now) : autoOut ? officeSeconds(entry.open, autoTime) : 0);
+      const total = Math.floor(totalSeconds / 60);
+      const { open, extendable, tong_giay, ...rest } = entry;
       entry.luot.forEach((record, index) => {
         const before = entry.luot[index - 1];
         const after = entry.luot[index + 1];
@@ -258,19 +264,21 @@ async function summarize(userId, from, to) {
 
       let leave = {};
       const awayToday =
-        !stillIn && entry.ngay === today && entry.luot.length > 0 && entry.luot[entry.luot.length - 1].loai === 'ra' && total < required;
+        !stillIn && entry.ngay === today && entry.luot.length > 0 && entry.luot[entry.luot.length - 1].loai === 'ra' && totalSeconds < requiredSeconds;
       if ((stillIn || awayToday) && leaveType !== 'ca_ngay') {
-        const reached = stillIn ? leaveTimeFor8h(entry.open, entry.tong_phut, required) : leaveTimeFor8h(now, total, required);
-        const earliest = reached ? addMinutes(reached, LEAVE_BUFFER_MINUTES) : now;
+        const reached = stillIn
+          ? leaveTimeFor8h(entry.open, entry.tong_giay, requiredSeconds)
+          : leaveTimeFor8h(now, totalSeconds, requiredSeconds);
+        const earliest = reached ? addSeconds(reached, LEAVE_BUFFER_MINUTES * 60) : now;
         leave = { ra_som_nhat: earliest, co_the_ra_ngay: stillIn && earliest <= now };
       }
       return {
         ...rest,
         ...leave,
         tong_phut: total,
-        thieu_phut: Math.max(0, required - total),
-        du_phut: Math.max(0, total - required),
-        du_gio: total >= required,
+        thieu_phut: Math.ceil(Math.max(0, requiredSeconds - totalSeconds) / 60),
+        du_phut: Math.floor(Math.max(0, totalSeconds - requiredSeconds) / 60),
+        du_gio: totalSeconds >= requiredSeconds,
         nghi: leaveType,
         nghi_da_log: loggedLeaveDays.has(entry.ngay),
         yeu_cau_phut: required,

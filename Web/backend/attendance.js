@@ -341,6 +341,55 @@ attendanceRouter.delete('/leave/:id', handle(async (req, res) => {
   res.status(204).end();
 }));
 
+const OT_KR_TYPES = ['ot', 'nghi_kr'];
+
+attendanceRouter.get('/ot-kr', handle(async (req, res) => {
+  const from = parseDay(req.query.from, 'from');
+  const to = parseDay(req.query.to, 'to');
+  const params = [req.user.id];
+  let where = 'user_id = $1';
+  if (from && to) {
+    params.push(from, to);
+    where += ' AND ngay >= $2 AND ngay <= $3';
+  }
+  const items = await queryAll(
+    `SELECT id, ngay, loai, da_log, gio_ot::float AS gio_ot, ghi_chu, tao_luc FROM ot_kr_logs WHERE ${where} ORDER BY ngay DESC, id DESC LIMIT 200`,
+    params,
+  );
+  res.json({ items });
+}));
+
+attendanceRouter.post('/ot-kr', handle(async (req, res) => {
+  const body = bodyOf(req);
+  const day = parseDay(body.ngay, 'ngay');
+  if (!day) throw bad('Vui lòng chọn ngày');
+  if (!OT_KR_TYPES.includes(body.loai)) throw bad('loai phải là ot hoặc nghi_kr');
+  const daLog = Boolean(body.da_log);
+  const rawHours = body.loai === 'nghi_kr' ? 0 : Number(body.gio_ot ?? 0);
+  if (!Number.isFinite(rawHours) || rawHours < 0 || rawHours > 24) throw bad('gio_ot phải từ 0 đến 24');
+  const gioOt = Math.round(rawHours * 100) / 100;
+  const ghiChu = typeof body.ghi_chu === 'string' ? body.ghi_chu.trim().slice(0, 500) : '';
+
+  const row = await queryOne(
+    `INSERT INTO ot_kr_logs (user_id, ngay, loai, da_log, gio_ot, ghi_chu)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     ON CONFLICT (user_id, ngay) DO UPDATE
+       SET loai = EXCLUDED.loai,
+           da_log = EXCLUDED.da_log,
+           gio_ot = EXCLUDED.gio_ot,
+           ghi_chu = EXCLUDED.ghi_chu
+     RETURNING id, ngay, loai, da_log, gio_ot::float AS gio_ot, ghi_chu, tao_luc`,
+    [req.user.id, day, body.loai, daLog, gioOt, ghiChu],
+  );
+  res.status(201).json(row);
+}));
+
+attendanceRouter.delete('/ot-kr/:id', handle(async (req, res) => {
+  const result = await query('DELETE FROM ot_kr_logs WHERE id = $1 AND user_id = $2', [parseId(req.params.id), req.user.id]);
+  if (result.rowCount === 0) throw Object.assign(new Error('Không tìm thấy ghi chú OT/nghỉ'), { notFound: true });
+  res.status(204).end();
+}));
+
 attendanceRouter.delete('/:id', handle(async (req, res) => {
   const id = parseId(req.params.id);
   const result = await query('DELETE FROM cham_cong WHERE id = $1 AND user_id = $2', [id, req.user.id]);

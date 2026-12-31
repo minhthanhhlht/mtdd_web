@@ -21,6 +21,7 @@ import {
   TableRow,
   TableTd,
   TableTh,
+  Tabs,
   useToast,
 } from '../../components/ui';
 import {
@@ -41,6 +42,7 @@ import { useAuth } from '../../components/AuthContext';
 import { formatDateTime, fromInputDateTime, getNow } from '../../task/constants';
 import ApiKeysPanel from '../../task/components/ApiKeysPanel';
 import AttendanceCalendar, { LEAVE_LABELS } from '../../task/components/AttendanceCalendar';
+import OtKrCalendar from '../../task/components/OtKrCalendar';
 
 const timeOf = (value?: string | null) => (value ? String(value).slice(11, 19) : '—');
 const dayOf = (value: string) => `${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}`;
@@ -59,6 +61,7 @@ export default function AttendancePage() {
   const toast = useToast();
   const isAdmin = user?.vai_tro === 'admin';
 
+  const [activeTab, setActiveTab] = useState<'cham-cong' | 'ot-kr'>('cham-cong');
   const [month, setMonth] = useState(() => new Date().toLocaleDateString('sv-SE').slice(0, 7));
   const [selectedDay, setSelectedDay] = useState(() => new Date().toLocaleDateString('sv-SE'));
   const [inOffice, setInOffice] = useState(false);
@@ -173,6 +176,27 @@ export default function AttendancePage() {
         title="Chấm công vào / ra"
         description="Theo dõi giờ làm việc thực tế (đủ 8 tiếng/ngày, không tính nghỉ trưa 12:00–13:00)."
       />
+
+      <Tabs
+        variant="underline"
+        value={activeTab}
+        onChange={(v) => setActiveTab(v as 'cham-cong' | 'ot-kr')}
+        items={[
+          { value: 'cham-cong', label: 'Chấm công vào / ra' },
+          { value: 'ot-kr', label: 'Lịch OT & Nghỉ Hàn Quốc' },
+        ]}
+      />
+
+      {activeTab === 'ot-kr' ? (
+        <OtKrCalendar
+          month={month}
+          onMonthChange={(m) => {
+            setMonth(m);
+            setPage(1);
+          }}
+        />
+      ) : (
+        <>
 
       <Card>
         <CardContent className="p-4 flex flex-wrap items-center justify-between gap-4">
@@ -431,6 +455,8 @@ export default function AttendancePage() {
       </Card>
 
       <ApiKeysPanel isAdmin={isAdmin} />
+        </>
+      )}
 
       <ConfirmDialog
         open={bulkDeleteOpen}

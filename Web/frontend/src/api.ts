@@ -379,6 +379,16 @@ export interface LeaveDayItem {
   loai: 'ca_ngay' | 'sang' | 'chieu';
 }
 
+export interface OtKrLogItem {
+  id: number;
+  ngay: string;
+  loai: 'ot' | 'nghi_kr';
+  da_log: boolean;
+  gio_ot: number;
+  ghi_chu: string;
+  tao_luc?: string;
+}
+
 export interface ApiKeyItem {
   id: number;
   ten: string;
@@ -525,6 +535,16 @@ export const listLeaveDays = () => request<{ items: LeaveDayItem[] }>('GET', '/a
 export const saveLeaveDay = (body: { ngay: string; loai: 'ca_ngay' | 'sang' | 'chieu' }) =>
   request<LeaveDayItem>('POST', '/api/attendance/leave', body);
 export const deleteLeaveDay = (id: number) => request<null>('DELETE', `/api/attendance/leave/${id}`);
+export const listOtKrLogs = ({ from, to }: { from?: string; to?: string } = {}) =>
+  request<{ items: OtKrLogItem[] }>('GET', `/api/attendance/ot-kr${from && to ? `?from=${from}&to=${to}` : ''}`);
+export const saveOtKrLog = (body: {
+  ngay: string;
+  loai: 'ot' | 'nghi_kr';
+  da_log: boolean;
+  gio_ot?: number;
+  ghi_chu?: string;
+}) => request<OtKrLogItem>('POST', '/api/attendance/ot-kr', body);
+export const deleteOtKrLog = (id: number) => request<null>('DELETE', `/api/attendance/ot-kr/${id}`);
 
 export const listApiKeys = () => request<{ items: ApiKeyItem[] }>('GET', '/api/api-keys');
 export const listAllApiKeys = () => request<{ items: ApiKeyItem[] }>('GET', '/api/api-keys/all');

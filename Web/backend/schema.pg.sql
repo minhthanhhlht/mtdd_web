@@ -151,8 +151,7 @@ CREATE TABLE IF NOT EXISTS ot_kr_logs (
   gio_ot NUMERIC(4,2) NOT NULL DEFAULT 0,
   he_so NUMERIC(4,2) NOT NULL DEFAULT 1.5,
   ghi_chu TEXT NOT NULL DEFAULT '',
-  tao_luc TEXT NOT NULL DEFAULT to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS'),
-  UNIQUE (user_id, ngay)
+  tao_luc TEXT NOT NULL DEFAULT to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS')
 );
 
 CREATE INDEX IF NOT EXISTS idx_cham_cong_user ON cham_cong(user_id, thoi_gian);

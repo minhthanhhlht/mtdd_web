@@ -94,6 +94,11 @@ const OT_MULTIPLIER_OPTIONS = [
 ];
 
 const formatVnd = (amount: number) => `${Math.round(amount).toLocaleString('vi-VN')} đ`;
+const formatVndInput = (val: number | string) => {
+  const digits = String(val).replace(/\D/g, '');
+  return digits ? Number(digits).toLocaleString('vi-VN') : '';
+};
+const parseVndInput = (val: string) => Number(val.replace(/\D/g, '') || 0);
 
 const OT_TONES = {
   logged: {
@@ -127,13 +132,13 @@ export default function OtKrCalendar({
   const [loading, setLoading] = useState(false);
 
   const [salaryInput, setSalaryInput] = useState(() =>
-    user?.settings?.otLuongThucTra ? String(user.settings.otLuongThucTra) : '',
+    user?.settings?.otLuongThucTra ? formatVndInput(user.settings.otLuongThucTra) : '',
   );
   const [savingSalary, setSavingSalary] = useState(false);
 
   useEffect(() => {
     if (user?.settings?.otLuongThucTra !== undefined) {
-      setSalaryInput(user.settings.otLuongThucTra > 0 ? String(user.settings.otLuongThucTra) : '');
+      setSalaryInput(user.settings.otLuongThucTra > 0 ? formatVndInput(user.settings.otLuongThucTra) : '');
     }
   }, [user?.settings?.otLuongThucTra]);
 
@@ -183,7 +188,15 @@ export default function OtKrCalendar({
   const cellCount = Math.ceil((offset + daysInMonth) / 7) * 7;
   const todayKey = new Date().toLocaleDateString('sv-SE');
 
-  const byDay = useMemo(() => new Map(items.map((item) => [item.ngay, item])), [items]);
+  const byDay = useMemo(() => {
+    const map = new Map<string, OtKrLogItem[]>();
+    for (const item of items) {
+      const list = map.get(item.ngay);
+      if (list) list.push(item);
+      else map.set(item.ngay, [item]);
+    }
+    return map;
+  }, [items]);
   const rangeItems = useMemo(
     () => items.filter((item) => (!rangeFrom || item.ngay >= rangeFrom) && (!rangeTo || item.ngay <= rangeTo)),
     [items, rangeFrom, rangeTo],
@@ -198,34 +211,38 @@ export default function OtKrCalendar({
     0,
   );
 
-  const monthlySalary = Math.max(0, Number(salaryInput || 0) || 0);
+  const monthlySalary = Math.max(0, parseVndInput(salaryInput));
   const hourlyRate = standardHours > 0 && monthlySalary > 0 ? monthlySalary / standardHours : 0;
 
   const otSummary = useMemo(() => {
     const otSorted = [...rangeItems]
       .filter((item) => item.loai === 'ot' && Number(item.gio_ot || 0) > 0)
-      .sort((a, b) => a.ngay.localeCompare(b.ngay));
+      .sort((a, b) => a.ngay.localeCompare(b.ngay) || a.id - b.id);
 
     let accHours = 0;
     let totalPay = 0;
     let taxFreePay = 0;
     let taxablePay = 0;
-    let overDailyLimitDays = 0;
+    const hoursByDay = new Map<string, number>();
 
     for (const item of otSorted) {
       const h = Number(item.gio_ot || 0);
       const mult = Number(item.he_so || 1.5);
-      if (h > 4) overDailyLimitDays += 1;
+      hoursByDay.set(item.ngay, (hoursByDay.get(item.ngay) ?? 0) + h);
 
       const remainingFree = Math.max(0, 40 - accHours);
       const freeH = Math.min(h, remainingFree);
       const taxH = Math.max(0, h - freeH);
       accHours += h;
 
-      const dayTotal = hourlyRate * mult * h;
-      totalPay += dayTotal;
+      totalPay += hourlyRate * mult * h;
       taxFreePay += hourlyRate * mult * freeH;
       taxablePay += hourlyRate * mult * taxH;
+    }
+
+    let overDailyLimitDays = 0;
+    for (const dayHours of hoursByDay.values()) {
+      if (dayHours > 4) overDailyLimitDays += 1;
     }
 
     return {
@@ -239,31 +256,44 @@ export default function OtKrCalendar({
 
   const pager = usePagination(rangeItems, 10);
 
-  const openForDay = (dayKey: string) => {
-    const existing = byDay.get(dayKey) ?? null;
-    setEditingItem(existing);
+  const startNewEntry = (dayKey: string) => {
+    setEditingItem(null);
     setFormDay(dayKey);
-    setFormType(existing?.loai ?? 'ot');
-    setFormHours(existing ? String(existing.gio_ot || 0) : '2');
+    setFormType('ot');
+    setFormHours('2');
+    setFormMultiplier(isWeekday(dayKey) ? '1.5' : '2');
+    setFormLogged(false);
+    setFormNote('');
+  };
+
+  const startEditEntry = (item: OtKrLogItem) => {
+    setEditingItem(item);
+    setFormDay(item.ngay);
+    setFormType(item.loai);
+    setFormHours(String(item.gio_ot || 0));
     setFormMultiplier(
-      existing?.loai === 'ot' && existing.he_so
-        ? String(Number(existing.he_so))
-        : isWeekday(dayKey)
-          ? '1.5'
-          : '2',
+      item.loai === 'ot' && item.he_so ? String(Number(item.he_so)) : isWeekday(item.ngay) ? '1.5' : '2',
     );
-    setFormLogged(existing?.da_log ?? false);
-    setFormNote(existing?.ghi_chu ?? '');
+    setFormLogged(item.da_log);
+    setFormNote(item.ghi_chu ?? '');
+  };
+
+  const openForDay = (dayKey: string, specificItem?: OtKrLogItem) => {
+    if (specificItem) {
+      startEditEntry(specificItem);
+    } else {
+      startNewEntry(dayKey);
+    }
     setModalOpen(true);
   };
 
   const handleSaveSalary = async () => {
-    const val = Math.max(0, Math.round(Number(salaryInput || 0) || 0));
+    const val = Math.max(0, Math.round(parseVndInput(salaryInput)));
     setSavingSalary(true);
     try {
       await updateUserSettings({ otLuongThucTra: val });
       await reload();
-      toast.success('Đã lưu mức lương thực trả');
+      toast.success('Đã lưu mức lương cơ bản');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Không lưu được mức lương');
     } finally {
@@ -280,6 +310,7 @@ export default function OtKrCalendar({
     setSaving(true);
     try {
       await saveOtKrLog({
+        id: editingItem?.id,
         ngay: formDay,
         loai: formType,
         da_log: formLogged,
@@ -287,7 +318,7 @@ export default function OtKrCalendar({
         he_so: formType === 'ot' ? Number(formMultiplier || 1.5) : 0,
         ghi_chu: formNote.trim(),
       });
-      toast.success('Đã lưu ghi chú OT / nghỉ Hàn Quốc');
+      toast.success(editingItem ? 'Đã cập nhật ghi chú' : 'Đã thêm ghi chú OT / nghỉ');
       setModalOpen(false);
       await load();
     } catch (err) {
@@ -300,6 +331,7 @@ export default function OtKrCalendar({
   const handleQuickToggle = async (item: OtKrLogItem) => {
     try {
       await saveOtKrLog({
+        id: item.id,
         ngay: item.ngay,
         loai: item.loai,
         da_log: !item.da_log,
@@ -432,10 +464,10 @@ export default function OtKrCalendar({
                   );
                 }
                 const key = `${month}-${pad2(day)}`;
-                const entry = byDay.get(key);
+                const dayEntries = byDay.get(key) ?? [];
                 const isToday = key === todayKey;
 
-                if (!entry) {
+                if (dayEntries.length === 0) {
                   return (
                     <button
                       key={key}
@@ -452,7 +484,10 @@ export default function OtKrCalendar({
                   );
                 }
 
-                const tone = entry.da_log ? OT_TONES.logged : OT_TONES.pending;
+                const allLogged = dayEntries.every((e) => e.da_log);
+                const loggedInDay = dayEntries.filter((e) => e.da_log).length;
+                const firstEntry = dayEntries[0];
+                const tone = allLogged ? OT_TONES.logged : OT_TONES.pending;
                 return (
                   <button
                     key={key}
@@ -467,16 +502,29 @@ export default function OtKrCalendar({
                     <div className={cn('flex w-full items-center justify-between gap-1 px-2 py-1 text-[11px] font-semibold tabular-nums', tone.head)}>
                       <span>{pad2(day)}/{pad2(mon)}</span>
                       <span className="hidden sm:inline truncate">
-                        {entry.da_log ? 'Đã log' : entry.loai === 'nghi_kr' ? 'Nghỉ HQ' : entry.loai === 'nghi_phep' ? 'Nghỉ phép' : 'Chưa log'}
+                        {dayEntries.length > 1
+                          ? `${loggedInDay}/${dayEntries.length} log`
+                          : allLogged
+                            ? 'Đã log'
+                            : firstEntry.loai === 'nghi_kr'
+                              ? 'Nghỉ HQ'
+                              : firstEntry.loai === 'nghi_phep'
+                                ? 'Nghỉ phép'
+                                : 'Chưa log'}
                       </span>
                     </div>
                     <div className={cn('flex w-full flex-1 flex-col gap-0.5 px-2 py-1.5 text-[11px]', tone.body)}>
-                      <div className={cn('font-bold', entry.da_log ? 'text-[var(--success-fg)]' : 'text-[var(--danger-fg)]')}>
-                        {entry.loai === 'ot' ? `OT ${entry.gio_ot}g ×${Number(entry.he_so || 1.5)}` : OT_KR_LABELS[entry.loai]}
-                      </div>
-                      {entry.ghi_chu && (
+                      {dayEntries.map((entry) => (
+                        <div
+                          key={entry.id}
+                          className={cn('font-bold leading-tight', entry.da_log ? 'text-[var(--success-fg)]' : 'text-[var(--danger-fg)]')}
+                        >
+                          {entry.loai === 'ot' ? `OT ${entry.gio_ot}g ×${Number(entry.he_so || 1.5)}` : OT_KR_LABELS[entry.loai]}
+                        </div>
+                      ))}
+                      {dayEntries.length === 1 && firstEntry.ghi_chu && (
                         <div className="hidden md:line-clamp-2 text-[11px] text-fg-muted break-words">
-                          {entry.ghi_chu}
+                          {firstEntry.ghi_chu}
                         </div>
                       )}
                     </div>
@@ -497,19 +545,23 @@ export default function OtKrCalendar({
                 <span>Tính lương OT & Thuế TNCN (Cập nhật 2026)</span>
               </CardTitle>
               <CardDescription>
-                Lương giờ thực trả = Lương thực trả / {standardHours}g công chuẩn · Miễn thuế TNCN 100% trong trần 40g/tháng (NĐ 253/2026/NĐ-CP).
+                Lương giờ = Lương cơ bản / {standardHours}g công chuẩn · Miễn thuế TNCN 100% trong trần 40g/tháng (NĐ 253/2026/NĐ-CP).
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Input
-                type="number"
-                min="0"
-                step="1000"
-                value={salaryInput}
-                onChange={(e) => setSalaryInput(e.target.value)}
-                placeholder="Lương thực trả (VNĐ)"
-                className="h-8 w-48 text-xs tabular-nums"
-              />
+              <div className="relative">
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  value={salaryInput}
+                  onChange={(e) => setSalaryInput(formatVndInput(e.target.value))}
+                  placeholder="Lương cơ bản (VD: 26.412.000)"
+                  className="h-8 w-56 pr-11 text-xs tabular-nums"
+                />
+                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-fg-muted">
+                  VNĐ
+                </span>
+              </div>
               <Button type="button" size="sm" variant="secondary" disabled={savingSalary} onClick={handleSaveSalary}>
                 Lưu lương
               </Button>
@@ -519,7 +571,7 @@ export default function OtKrCalendar({
         <CardContent className="space-y-3">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="rounded-lg border border-border bg-surface-2/50 p-3">
-              <div className="text-xs text-fg-muted">Lương giờ thực trả</div>
+              <div className="text-xs text-fg-muted">Lương giờ cơ bản</div>
               <div className="mt-1 text-base font-bold text-fg tabular-nums">{formatVnd(hourlyRate)}/g</div>
             </div>
             <div className="rounded-lg border border-border bg-surface-2/50 p-3">
@@ -614,7 +666,7 @@ export default function OtKrCalendar({
                           <CheckCircle2 className="size-3.5" />
                           <span>{item.da_log ? 'Bỏ log' : 'Đã log'}</span>
                         </Button>
-                        <Button type="button" size="sm" variant="ghost" onClick={() => openForDay(item.ngay)}>
+                        <Button type="button" size="sm" variant="ghost" onClick={() => openForDay(item.ngay, item)}>
                           Sửa
                         </Button>
                         <Button type="button" size="icon" variant="ghost" onClick={() => handleDelete(item.id)} aria-label="Xóa">
@@ -659,12 +711,59 @@ export default function OtKrCalendar({
                 Đóng
               </Button>
               <Button type="submit" form="ot-kr-form" size="sm" disabled={saving}>
-                Lưu ghi chú
+                {editingItem ? 'Cập nhật ghi chú' : 'Thêm ghi chú'}
               </Button>
             </div>
           </div>
         }
       >
+        {(byDay.get(formDay) ?? []).length > 0 && (
+          <div className="mb-4 space-y-2 rounded-lg border border-border bg-surface-2/40 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-fg">
+                Đã có {(byDay.get(formDay) ?? []).length} ghi chú trong ngày {dayDisplay(formDay)}
+              </span>
+              {editingItem && (
+                <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => startNewEntry(formDay)}>
+                  <Plus className="size-3.5" />
+                  Thêm dòng mới
+                </Button>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              {(byDay.get(formDay) ?? []).map((entry) => (
+                <div
+                  key={entry.id}
+                  className={cn(
+                    'flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-xs',
+                    editingItem?.id === entry.id ? 'border-primary bg-[var(--primary-soft)]/40' : 'border-border bg-surface',
+                  )}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5 font-medium">
+                      <span>
+                        {entry.loai === 'ot' ? `OT ${entry.gio_ot}g ×${Number(entry.he_so || 1.5)}` : OT_KR_LABELS[entry.loai]}
+                      </span>
+                      <Badge tone={entry.da_log ? 'success' : 'danger'}>
+                        {entry.da_log ? 'Đã log' : 'Chưa log'}
+                      </Badge>
+                    </div>
+                    {entry.ghi_chu && <div className="truncate text-[11px] text-fg-muted">{entry.ghi_chu}</div>}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => startEditEntry(entry)}>
+                      Sửa
+                    </Button>
+                    <Button type="button" size="icon" variant="ghost" className="size-7" onClick={() => handleDelete(entry.id)} aria-label="Xóa">
+                      <Trash2 className="size-3.5 text-danger" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <form id="ot-kr-form" onSubmit={handleSave} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Ngày">

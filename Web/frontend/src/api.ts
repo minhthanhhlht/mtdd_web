@@ -540,6 +540,7 @@ export const deleteLeaveDay = (id: number) => request<null>('DELETE', `/api/atte
 export const listOtKrLogs = ({ from, to }: { from?: string; to?: string } = {}) =>
   request<{ items: OtKrLogItem[] }>('GET', `/api/attendance/ot-kr${from && to ? `?from=${from}&to=${to}` : ''}`);
 export const saveOtKrLog = (body: {
+  id?: number;
   ngay: string;
   loai: 'ot' | 'nghi_kr' | 'nghi_phep';
   da_log: boolean;

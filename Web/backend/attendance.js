@@ -372,20 +372,24 @@ attendanceRouter.post('/ot-kr', handle(async (req, res) => {
   if (!Number.isFinite(rawMult) || rawMult < 0 || rawMult > 10) throw bad('he_so không hợp lệ');
   const heSo = Math.round(rawMult * 100) / 100;
   const ghiChu = typeof body.ghi_chu === 'string' ? body.ghi_chu.trim().slice(0, 500) : '';
+  const editId = body.id !== undefined && body.id !== null ? parseId(body.id) : null;
 
-  const row = await queryOne(
-    `INSERT INTO ot_kr_logs (user_id, ngay, loai, da_log, gio_ot, he_so, ghi_chu)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
-     ON CONFLICT (user_id, ngay) DO UPDATE
-       SET loai = EXCLUDED.loai,
-           da_log = EXCLUDED.da_log,
-           gio_ot = EXCLUDED.gio_ot,
-           he_so = EXCLUDED.he_so,
-           ghi_chu = EXCLUDED.ghi_chu
-     RETURNING id, ngay, loai, da_log, gio_ot::float AS gio_ot, he_so::float AS he_so, ghi_chu, tao_luc`,
-    [req.user.id, day, body.loai, daLog, gioOt, heSo, ghiChu],
-  );
-  res.status(201).json(row);
+  const row = editId
+    ? await queryOne(
+        `UPDATE ot_kr_logs
+         SET ngay = $1, loai = $2, da_log = $3, gio_ot = $4, he_so = $5, ghi_chu = $6
+         WHERE id = $7 AND user_id = $8
+         RETURNING id, ngay, loai, da_log, gio_ot::float AS gio_ot, he_so::float AS he_so, ghi_chu, tao_luc`,
+        [day, body.loai, daLog, gioOt, heSo, ghiChu, editId, req.user.id],
+      )
+    : await queryOne(
+        `INSERT INTO ot_kr_logs (user_id, ngay, loai, da_log, gio_ot, he_so, ghi_chu)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         RETURNING id, ngay, loai, da_log, gio_ot::float AS gio_ot, he_so::float AS he_so, ghi_chu, tao_luc`,
+        [req.user.id, day, body.loai, daLog, gioOt, heSo, ghiChu],
+      );
+  if (!row) throw Object.assign(new Error('Không tìm thấy ghi chú OT/nghỉ'), { notFound: true });
+  res.status(editId ? 200 : 201).json(row);
 }));
 
 attendanceRouter.delete('/ot-kr/:id', handle(async (req, res) => {

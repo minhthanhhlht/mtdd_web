@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Calculator, CheckCircle2, ChevronLeft, ChevronRight, Clock, Eye, EyeOff, KeyRound, Plus, Trash2 } from 'lucide-react';
+import { Calculator, CheckCircle2, ChevronLeft, ChevronRight, Clock, Eye, EyeOff, KeyRound, Plus, Trash2 } from 'lucide-react';
 import {
   Alert,
   Badge,
@@ -685,13 +685,15 @@ export default function OtKrCalendar({
           </div>
 
           {(otSummary.overMonthlyLimitHours > 0 || otSummary.overDailyLimitDays > 0) && (
-            <Alert tone="warning">
-              <AlertTriangle className="size-4 shrink-0" />
-              <span className="text-xs">
-                Lưu ý giới hạn luật lao động:{' '}
-                {otSummary.overMonthlyLimitHours > 0 && `Vượt trần 40 giờ/tháng (${otSummary.overMonthlyLimitHours}g sẽ chịu thuế TNCN). `}
-                {otSummary.overDailyLimitDays > 0 && `Có ${otSummary.overDailyLimitDays} ngày OT vượt quá 4 giờ/ngày.`}
-              </span>
+            <Alert tone="warning" title="Lưu ý giới hạn luật lao động">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
+                {otSummary.overMonthlyLimitHours > 0 && (
+                  <span>Vượt trần 40 giờ/tháng ({otSummary.overMonthlyLimitHours}g sẽ chịu thuế TNCN).</span>
+                )}
+                {otSummary.overDailyLimitDays > 0 && (
+                  <span>Có {otSummary.overDailyLimitDays} ngày OT vượt quá 4 giờ/ngày.</span>
+                )}
+              </div>
             </Alert>
           )}
         </CardContent>

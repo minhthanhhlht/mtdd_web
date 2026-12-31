@@ -38,6 +38,16 @@ function shiftMonth(month: string, delta: number): string {
   return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}`;
 }
 
+function defaultCycleBounds(month: string) {
+  const [y, m] = month.split('-').map(Number);
+  const prev = new Date(Date.UTC(y, m - 2, 21));
+  const end = new Date(Date.UTC(y, m - 1, 20));
+  return {
+    from: `${prev.getUTCFullYear()}-${pad2(prev.getUTCMonth() + 1)}-${pad2(prev.getUTCDate())}`,
+    to: `${end.getUTCFullYear()}-${pad2(end.getUTCMonth() + 1)}-${pad2(end.getUTCDate())}`,
+  };
+}
+
 function monthBounds(month: string) {
   const [y, m] = month.split('-').map(Number);
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -45,6 +55,24 @@ function monthBounds(month: string) {
     from: `${month}-01`,
     to: `${month}-${pad2(lastDay)}`,
   };
+}
+
+function countWeekdays(from: string, to: string): number {
+  if (!from || !to || from > to) return 0;
+  let count = 0;
+  const cur = new Date(`${from}T00:00:00Z`);
+  const end = new Date(`${to}T00:00:00Z`);
+  while (cur <= end) {
+    const dow = cur.getUTCDay();
+    if (dow !== 0 && dow !== 6) count += 1;
+    cur.setUTCDate(cur.getUTCDate() + 1);
+  }
+  return count;
+}
+
+function isWeekday(day: string): boolean {
+  const dow = new Date(`${day}T00:00:00Z`).getUTCDay();
+  return dow !== 0 && dow !== 6;
 }
 
 const OT_KR_LABELS: Record<OtKrLogItem['loai'], string> = {
@@ -83,6 +111,16 @@ export default function OtKrCalendar({
   const [items, setItems] = useState<OtKrLogItem[]>([]);
   const [loading, setLoading] = useState(false);
 
+  const initialCycle = useMemo(() => defaultCycleBounds(month), [month]);
+  const [rangeFrom, setRangeFrom] = useState(initialCycle.from);
+  const [rangeTo, setRangeTo] = useState(initialCycle.to);
+
+  useEffect(() => {
+    const cycle = defaultCycleBounds(month);
+    setRangeFrom(cycle.from);
+    setRangeTo(cycle.to);
+  }, [month]);
+
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<OtKrLogItem | null>(null);
@@ -96,15 +134,17 @@ export default function OtKrCalendar({
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const { from, to } = monthBounds(month);
-      const res = await listOtKrLogs({ from, to });
+      const mBounds = monthBounds(month);
+      const fetchFrom = rangeFrom && rangeFrom < mBounds.from ? rangeFrom : mBounds.from;
+      const fetchTo = rangeTo && rangeTo > mBounds.to ? rangeTo : mBounds.to;
+      const res = await listOtKrLogs({ from: fetchFrom, to: fetchTo });
       setItems(res.items ?? []);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Không tải được lịch OT / nghỉ Hàn Quốc');
     } finally {
       setLoading(false);
     }
-  }, [month, toast]);
+  }, [month, rangeFrom, rangeTo, toast]);
 
   useEffect(() => {
     load();
@@ -117,11 +157,26 @@ export default function OtKrCalendar({
   const todayKey = new Date().toLocaleDateString('sv-SE');
 
   const byDay = useMemo(() => new Map(items.map((item) => [item.ngay, item])), [items]);
-  const loggedCount = items.filter((item) => item.da_log).length;
-  const pendingCount = items.length - loggedCount;
-  const totalOtHours = items.reduce((sum, item) => sum + (item.loai === 'ot' ? Number(item.gio_ot || 0) : 0), 0);
+  const rangeItems = useMemo(
+    () => items.filter((item) => (!rangeFrom || item.ngay >= rangeFrom) && (!rangeTo || item.ngay <= rangeTo)),
+    [items, rangeFrom, rangeTo],
+  );
+  const standardDays = useMemo(() => countWeekdays(rangeFrom, rangeTo), [rangeFrom, rangeTo]);
+  const standardHours = standardDays * 8;
+  const offWeekdayCount = useMemo(
+    () => rangeItems.filter((item) => item.loai !== 'ot' && isWeekday(item.ngay)).length,
+    [rangeItems],
+  );
+  const netWorkHours = Math.max(0, standardHours - offWeekdayCount * 8);
+  const loggedCount = rangeItems.filter((item) => item.da_log).length;
+  const pendingCount = rangeItems.length - loggedCount;
+  const totalOtHours = rangeItems.reduce((sum, item) => sum + (item.loai === 'ot' ? Number(item.gio_ot || 0) : 0), 0);
+  const loggedOtHours = rangeItems.reduce(
+    (sum, item) => sum + (item.loai === 'ot' && item.da_log ? Number(item.gio_ot || 0) : 0),
+    0,
+  );
 
-  const pager = usePagination(items, 10);
+  const pager = usePagination(rangeItems, 10);
 
   const openForDay = (dayKey: string) => {
     const existing = byDay.get(dayKey) ?? null;
@@ -218,6 +273,54 @@ export default function OtKrCalendar({
             </div>
           </div>
 
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface-2/50 p-3 text-xs sm:text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium text-fg">Kỳ công:</span>
+              <Input
+                type="date"
+                value={rangeFrom}
+                onChange={(e) => setRangeFrom(e.target.value)}
+                className="h-8 w-auto text-xs"
+                aria-label="Từ ngày"
+              />
+              <span className="text-fg-muted">→</span>
+              <Input
+                type="date"
+                value={rangeTo}
+                onChange={(e) => setRangeTo(e.target.value)}
+                className="h-8 w-auto text-xs"
+                aria-label="Đến ngày"
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  const cycle = defaultCycleBounds(month);
+                  setRangeFrom(cycle.from);
+                  setRangeTo(cycle.to);
+                }}
+              >
+                Mặc định 21→20
+              </Button>
+            </div>
+            <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums text-fg-muted">
+              <span>
+                Công chuẩn (T2–T6): <strong className="text-fg">{standardDays} ngày ({standardHours}g)</strong>
+              </span>
+              {offWeekdayCount > 0 && (
+                <span>
+                  Trừ nghỉ: <strong className="text-[var(--danger-fg)]">-{offWeekdayCount} ngày ({offWeekdayCount * 8}g)</strong> · Còn{' '}
+                  <strong className="text-fg">{netWorkHours}g</strong>
+                </span>
+              )}
+              <span>
+                OT kỳ này: <strong className="text-primary">{totalOtHours}g</strong> (đã log{' '}
+                <strong className="text-[var(--success-fg)]">{loggedOtHours}g</strong>)
+              </span>
+            </div>
+          </div>
+
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
             {Object.entries(OT_TONES).map(([key, tone]) => (
               <span key={key} className="inline-flex items-center gap-1.5">
@@ -310,7 +413,9 @@ export default function OtKrCalendar({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Clock className="size-4 text-primary" />
-            <span>Danh sách ghi chú tháng {pad2(mon)}/{year}</span>
+            <span>
+              Danh sách ghi chú kỳ {rangeFrom ? dayDisplay(rangeFrom) : '—'} – {rangeTo ? dayDisplay(rangeTo) : '—'}
+            </span>
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
@@ -326,8 +431,8 @@ export default function OtKrCalendar({
               </TableRow>
             </TableHead>
             <TableBody>
-              {items.length === 0 ? (
-                <TableEmpty colSpan={6} message={loading ? 'Đang tải...' : 'Chưa có ghi chú OT / nghỉ Hàn Quốc nào trong tháng này'} />
+              {rangeItems.length === 0 ? (
+                <TableEmpty colSpan={6} message={loading ? 'Đang tải...' : 'Chưa có ghi chú OT / nghỉ nào trong kỳ công này'} />
               ) : (
                 pager.pagedItems.map((item) => (
                   <TableRow key={item.id}>

@@ -198,9 +198,30 @@ const publicUser = (user) => ({
   anh_dai_dien: user.anh_dai_dien ?? '',
 });
 
+function sanitizeSettings(raw) {
+  if (!raw || typeof raw !== 'object') return { hasSalaryPin: false };
+  const { otSalaryPinHash, ...rest } = raw;
+  return { ...rest, hasSalaryPin: Boolean(otSalaryPinHash) };
+}
+
+function hashPin(pin) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(pin), salt, 32).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+function verifyPinHash(pin, stored) {
+  if (typeof stored !== 'string' || !stored.includes(':')) return false;
+  const [salt, hash] = stored.split(':');
+  if (!salt || !hash) return false;
+  const candidate = crypto.scryptSync(String(pin), salt, 32);
+  const expected = Buffer.from(hash, 'hex');
+  return candidate.length === expected.length && crypto.timingSafeEqual(candidate, expected);
+}
+
 async function getUserSettings(userId) {
   const row = await queryOne('SELECT settings FROM user_settings WHERE user_id = $1', [userId]);
-  return row?.settings && typeof row.settings === 'object' ? row.settings : {};
+  return sanitizeSettings(row?.settings);
 }
 
 authRouter.get(
@@ -351,7 +372,57 @@ authRouter.put(
        RETURNING settings`,
       [req.user.id, JSON.stringify(patch)],
     );
-    res.json({ settings: row?.settings ?? {} });
+    res.json({ settings: sanitizeSettings(row?.settings) });
+  }),
+);
+
+authRouter.post(
+  '/salary-pin',
+  requireLogin,
+  enforcePasswordChange,
+  handle(async (req, res) => {
+    const body = bodyOf(req);
+    const pin = String(body.pin ?? '').trim();
+    if (!/^\d{4,8}$/.test(pin)) {
+      throw fail(400, 'Mã PIN phải gồm 4 đến 8 chữ số');
+    }
+    const row = await queryOne('SELECT settings FROM user_settings WHERE user_id = $1', [req.user.id]);
+    const currentHash = row?.settings?.otSalaryPinHash;
+    if (currentHash) {
+      const currentPin = String(body.currentPin ?? '').trim();
+      if (!verifyPinHash(currentPin, currentHash)) {
+        throw fail(401, 'Mã PIN hiện tại không đúng');
+      }
+    }
+    const nextPatch = { otSalaryPinHash: hashPin(pin) };
+    const updated = await queryOne(
+      `INSERT INTO user_settings (user_id, settings, updated_at)
+       VALUES ($1, $2::jsonb, to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS'))
+       ON CONFLICT (user_id) DO UPDATE SET
+         settings = COALESCE(user_settings.settings, '{}'::jsonb) || EXCLUDED.settings,
+         updated_at = EXCLUDED.updated_at
+       RETURNING settings`,
+      [req.user.id, JSON.stringify(nextPatch)],
+    );
+    res.json({ settings: sanitizeSettings(updated?.settings) });
+  }),
+);
+
+authRouter.post(
+  '/salary-pin/verify',
+  requireLogin,
+  enforcePasswordChange,
+  handle(async (req, res) => {
+    const body = bodyOf(req);
+    const pin = String(body.pin ?? '').trim();
+    if (!pin) throw fail(400, 'Vui lòng nhập mã PIN');
+    const row = await queryOne('SELECT settings FROM user_settings WHERE user_id = $1', [req.user.id]);
+    const currentHash = row?.settings?.otSalaryPinHash;
+    if (!currentHash) throw fail(400, 'Chưa thiết lập mã PIN');
+    if (!verifyPinHash(pin, currentHash)) {
+      throw fail(401, 'Mã PIN không đúng');
+    }
+    res.json({ ok: true });
   }),
 );
 

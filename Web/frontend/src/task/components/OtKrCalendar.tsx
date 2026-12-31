@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Calculator, CheckCircle2, ChevronLeft, ChevronRight, Clock, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Calculator, CheckCircle2, ChevronLeft, ChevronRight, Clock, Eye, EyeOff, KeyRound, Plus, Trash2 } from 'lucide-react';
 import {
   Alert,
   Badge,
@@ -27,7 +27,7 @@ import {
   usePagination,
   useToast,
 } from '../../components/ui';
-import { deleteOtKrLog, listOtKrLogs, saveOtKrLog, updateUserSettings, type OtKrLogItem } from '../../api';
+import { deleteOtKrLog, listOtKrLogs, saveOtKrLog, setSalaryPin, updateUserSettings, verifySalaryPin, type OtKrLogItem } from '../../api';
 import { useAuth } from '../../components/AuthContext';
 
 const WEEKDAYS = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy', 'Chủ nhật'];
@@ -135,6 +135,13 @@ export default function OtKrCalendar({
     user?.settings?.otLuongThucTra ? formatVndInput(user.settings.otLuongThucTra) : '',
   );
   const [savingSalary, setSavingSalary] = useState(false);
+  const [salaryRevealed, setSalaryRevealed] = useState(false);
+  const [pinModalMode, setPinModalMode] = useState<'verify' | 'setup' | 'change' | null>(null);
+  const [pinValue, setPinValue] = useState('');
+  const [pinConfirm, setPinConfirm] = useState('');
+  const [currentPinValue, setCurrentPinValue] = useState('');
+  const [pinSaving, setPinSaving] = useState(false);
+  const hasSalaryPin = Boolean(user?.settings?.hasSalaryPin);
 
   useEffect(() => {
     if (user?.settings?.otLuongThucTra !== undefined) {
@@ -298,6 +305,56 @@ export default function OtKrCalendar({
       toast.error(err instanceof Error ? err.message : 'Không lưu được mức lương');
     } finally {
       setSavingSalary(false);
+    }
+  };
+
+  const openPinModal = (mode: 'verify' | 'setup' | 'change') => {
+    setPinValue('');
+    setPinConfirm('');
+    setCurrentPinValue('');
+    setPinModalMode(mode);
+  };
+
+  const handleToggleSalaryVisibility = () => {
+    if (salaryRevealed) {
+      setSalaryRevealed(false);
+      return;
+    }
+    openPinModal(hasSalaryPin ? 'verify' : 'setup');
+  };
+
+  const handlePinSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const pin = pinValue.trim();
+    if (!/^\d{4,8}$/.test(pin)) {
+      toast.error('Mã PIN phải gồm 4 đến 8 chữ số');
+      return;
+    }
+    setPinSaving(true);
+    try {
+      if (pinModalMode === 'verify') {
+        await verifySalaryPin(pin);
+        setSalaryRevealed(true);
+        setPinModalMode(null);
+      } else {
+        if (pin !== pinConfirm.trim()) {
+          toast.error('Mã PIN xác nhận không khớp');
+          setPinSaving(false);
+          return;
+        }
+        await setSalaryPin({
+          pin,
+          currentPin: pinModalMode === 'change' ? currentPinValue.trim() : undefined,
+        });
+        await reload();
+        setSalaryRevealed(true);
+        setPinModalMode(null);
+        toast.success(pinModalMode === 'change' ? 'Đã đổi mã PIN xem lương' : 'Đã thiết lập mã PIN xem lương');
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Xác thực PIN thất bại');
+    } finally {
+      setPinSaving(false);
     }
   };
 
@@ -549,22 +606,48 @@ export default function OtKrCalendar({
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Input
-                  type="text"
-                  inputMode="numeric"
-                  value={salaryInput}
-                  onChange={(e) => setSalaryInput(formatVndInput(e.target.value))}
-                  placeholder="Lương cơ bản (VD: 26.412.000)"
-                  className="h-8 w-56 pr-11 text-xs tabular-nums"
-                />
-                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-fg-muted">
-                  VNĐ
-                </span>
-              </div>
-              <Button type="button" size="sm" variant="secondary" disabled={savingSalary} onClick={handleSaveSalary}>
-                Lưu lương
-              </Button>
+              {salaryRevealed ? (
+                <>
+                  <div className="relative">
+                    <Input
+                      type="text"
+                      inputMode="numeric"
+                      value={salaryInput}
+                      onChange={(e) => setSalaryInput(formatVndInput(e.target.value))}
+                      placeholder="Lương cơ bản (VD: 26.412.000)"
+                      className="h-8 w-56 pr-11 text-xs tabular-nums"
+                    />
+                    <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-fg-muted">
+                      VNĐ
+                    </span>
+                  </div>
+                  <Button type="button" size="sm" variant="secondary" disabled={savingSalary} onClick={handleSaveSalary}>
+                    Lưu lương
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={handleToggleSalaryVisibility}>
+                    <EyeOff className="size-3.5" />
+                    Ẩn
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => openPinModal('change')}>
+                    <KeyRound className="size-3.5" />
+                    Đổi PIN
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Input
+                    type="text"
+                    readOnly
+                    value="•••••••• VNĐ"
+                    className="h-8 w-40 text-xs text-fg-muted tabular-nums cursor-default"
+                    aria-label="Lương cơ bản đang ẩn"
+                  />
+                  <Button type="button" size="sm" variant="secondary" onClick={handleToggleSalaryVisibility}>
+                    <Eye className="size-3.5" />
+                    Hiện (PIN)
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </CardHeader>
@@ -572,15 +655,21 @@ export default function OtKrCalendar({
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="rounded-lg border border-border bg-surface-2/50 p-3">
               <div className="text-xs text-fg-muted">Lương giờ cơ bản</div>
-              <div className="mt-1 text-base font-bold text-fg tabular-nums">{formatVnd(hourlyRate)}/g</div>
+              <div className="mt-1 text-base font-bold text-fg tabular-nums">
+                {salaryRevealed ? `${formatVnd(hourlyRate)}/g` : '•••••• đ/g'}
+              </div>
             </div>
             <div className="rounded-lg border border-border bg-surface-2/50 p-3">
               <div className="text-xs text-fg-muted">Tổng tiền OT kỳ này</div>
-              <div className="mt-1 text-base font-bold text-primary tabular-nums">{formatVnd(otSummary.totalPay)}</div>
+              <div className="mt-1 text-base font-bold text-primary tabular-nums">
+                {salaryRevealed ? formatVnd(otSummary.totalPay) : '•••••• đ'}
+              </div>
             </div>
             <div className="rounded-lg border border-success/30 bg-[var(--success-soft)]/50 p-3">
               <div className="text-xs text-[var(--success-fg)]">Miễn thuế TNCN (≤ 40g)</div>
-              <div className="mt-1 text-base font-bold text-[var(--success-fg)] tabular-nums">{formatVnd(otSummary.taxFreePay)}</div>
+              <div className="mt-1 text-base font-bold text-[var(--success-fg)] tabular-nums">
+                {salaryRevealed ? formatVnd(otSummary.taxFreePay) : '•••••• đ'}
+              </div>
             </div>
             <div
               className={cn(
@@ -594,7 +683,7 @@ export default function OtKrCalendar({
                 Chịu thuế TNCN (&gt; 40g)
               </div>
               <div className={cn('mt-1 text-base font-bold tabular-nums', otSummary.taxablePay > 0 ? 'text-[var(--danger-fg)]' : 'text-fg')}>
-                {formatVnd(otSummary.taxablePay)}
+                {salaryRevealed ? formatVnd(otSummary.taxablePay) : '•••••• đ'}
               </div>
             </div>
           </div>
@@ -651,7 +740,9 @@ export default function OtKrCalendar({
                     <TableTd className="tabular-nums">{item.loai === 'ot' ? `${Number(item.he_so || 1.5)}x` : '—'}</TableTd>
                     <TableTd className="tabular-nums font-medium">
                       {item.loai === 'ot' && hourlyRate > 0
-                        ? formatVnd(hourlyRate * Number(item.he_so || 1.5) * Number(item.gio_ot || 0))
+                        ? salaryRevealed
+                          ? formatVnd(hourlyRate * Number(item.he_so || 1.5) * Number(item.gio_ot || 0))
+                          : '•••••• đ'
                         : '—'}
                     </TableTd>
                     <TableTd>
@@ -804,7 +895,7 @@ export default function OtKrCalendar({
                   />
                 </Field>
               </div>
-              {hourlyRate > 0 && (
+              {salaryRevealed && hourlyRate > 0 && (
                 <div className="rounded-lg border border-border bg-surface-2/50 px-3 py-2 text-xs text-fg-muted tabular-nums">
                   Ước tính tiền OT ngày này:{' '}
                   <strong className="text-primary">
@@ -832,6 +923,71 @@ export default function OtKrCalendar({
               placeholder="VD: OT deploy bản mới, hoặc Nghỉ lễ Chuseok / Tết..."
             />
           </Field>
+        </form>
+      </Dialog>
+
+      <Dialog
+        open={pinModalMode !== null}
+        onClose={() => setPinModalMode(null)}
+        title={
+          pinModalMode === 'verify'
+            ? 'Nhập mã PIN để xem lương'
+            : pinModalMode === 'change'
+              ? 'Đổi mã PIN xem lương'
+              : 'Thiết lập mã PIN xem lương'
+        }
+        description="Mã PIN gồm 4 đến 8 chữ số dùng để bảo vệ thông tin lương cơ bản và tiền OT."
+        footer={
+          <div className="flex w-full items-center justify-end gap-2">
+            <Button type="button" variant="secondary" size="sm" onClick={() => setPinModalMode(null)}>
+              Hủy
+            </Button>
+            <Button type="submit" form="salary-pin-form" size="sm" disabled={pinSaving}>
+              {pinModalMode === 'verify' ? 'Mở khóa' : 'Lưu mã PIN'}
+            </Button>
+          </div>
+        }
+      >
+        <form id="salary-pin-form" onSubmit={handlePinSubmit} className="space-y-3">
+          {pinModalMode === 'change' && (
+            <Field label="Mã PIN hiện tại">
+              <Input
+                type="password"
+                inputMode="numeric"
+                maxLength={8}
+                value={currentPinValue}
+                onChange={(e) => setCurrentPinValue(e.target.value.replace(/\D/g, ''))}
+                placeholder="Nhập PIN hiện tại"
+                autoFocus
+                required
+              />
+            </Field>
+          )}
+          <Field label={pinModalMode === 'verify' ? 'Mã PIN' : 'Mã PIN mới (4–8 số)'}>
+            <Input
+              type="password"
+              inputMode="numeric"
+              maxLength={8}
+              value={pinValue}
+              onChange={(e) => setPinValue(e.target.value.replace(/\D/g, ''))}
+              placeholder="Nhập 4–8 chữ số"
+              autoFocus={pinModalMode !== 'change'}
+              required
+            />
+          </Field>
+          {pinModalMode !== 'verify' && (
+            <Field label="Xác nhận mã PIN mới">
+              <Input
+                type="password"
+                inputMode="numeric"
+                maxLength={8}
+                value={pinConfirm}
+                onChange={(e) => setPinConfirm(e.target.value.replace(/\D/g, ''))}
+                placeholder="Nhập lại mã PIN mới"
+                required
+              />
+            </Field>
+          )}
         </form>
       </Dialog>
     </div>

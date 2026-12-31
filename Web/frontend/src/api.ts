@@ -4,6 +4,7 @@ export interface UserSettings {
   pageSize?: number;
   sidebarCollapsed?: boolean;
   otLuongThucTra?: number;
+  hasSalaryPin?: boolean;
 }
 
 export interface AuthUser {
@@ -506,6 +507,10 @@ export interface BackupConfig {
 
 export const updateUserSettings = (patch: Partial<UserSettings>) =>
   request<{ settings: UserSettings }>('PUT', '/api/auth/settings', patch);
+export const setSalaryPin = (body: { pin: string; currentPin?: string }) =>
+  request<{ settings: UserSettings }>('POST', '/api/auth/salary-pin', body);
+export const verifySalaryPin = (pin: string) =>
+  request<{ ok: boolean }>('POST', '/api/auth/salary-pin/verify', { pin });
 
 export const listBackups = () => request<{ items: BackupItem[] }>('GET', '/api/backups');
 export const createBackup = () => request<BackupItem>('POST', '/api/backups');

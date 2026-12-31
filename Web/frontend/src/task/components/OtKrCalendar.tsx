@@ -610,7 +610,7 @@ export default function OtKrCalendar({
                       inputMode="numeric"
                       value={salaryInput}
                       onChange={(e) => setSalaryInput(formatVndInput(e.target.value))}
-                      placeholder="Lương cơ bản (VD: 26.412.000)"
+                      placeholder="Nhập lương cơ bản"
                       className="h-8 w-56 pr-11 text-xs tabular-nums"
                     />
                     <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-fg-muted">

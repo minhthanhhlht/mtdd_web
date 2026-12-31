@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, ChevronLeft, ChevronRight, Clock, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Calculator, CheckCircle2, ChevronLeft, ChevronRight, Clock, Plus, Trash2 } from 'lucide-react';
 import {
+  Alert,
   Badge,
   Button,
   Card,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
   Dialog,
@@ -25,7 +27,8 @@ import {
   usePagination,
   useToast,
 } from '../../components/ui';
-import { deleteOtKrLog, listOtKrLogs, saveOtKrLog, type OtKrLogItem } from '../../api';
+import { deleteOtKrLog, listOtKrLogs, saveOtKrLog, updateUserSettings, type OtKrLogItem } from '../../api';
+import { useAuth } from '../../components/AuthContext';
 
 const WEEKDAYS = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy', 'Chủ nhật'];
 
@@ -81,6 +84,17 @@ const OT_KR_LABELS: Record<OtKrLogItem['loai'], string> = {
   nghi_phep: 'Nghỉ phép',
 };
 
+const OT_MULTIPLIER_OPTIONS = [
+  { value: '1.5', label: '1.5x (150% — Ngày thường, ban ngày)' },
+  { value: '2', label: '2.0x (200% — T7/CN ban ngày hoặc Đêm thường chưa OT ngày)' },
+  { value: '2.1', label: '2.1x (210% — Ngày thường, ban đêm đã OT ngày)' },
+  { value: '2.7', label: '2.7x (270% — T7/CN, ban đêm 22h–06h)' },
+  { value: '3', label: '3.0x (300% — Ngày lễ / Tết, ban ngày)' },
+  { value: '3.9', label: '3.9x (390% — Ngày lễ / Tết, ban đêm 22h–06h)' },
+];
+
+const formatVnd = (amount: number) => `${Math.round(amount).toLocaleString('vi-VN')} đ`;
+
 const OT_TONES = {
   logged: {
     label: 'Đã log',
@@ -107,9 +121,21 @@ export default function OtKrCalendar({
   month: string;
   onMonthChange: (nextMonth: string) => void;
 }) {
+  const { user, reload } = useAuth();
   const toast = useToast();
   const [items, setItems] = useState<OtKrLogItem[]>([]);
   const [loading, setLoading] = useState(false);
+
+  const [salaryInput, setSalaryInput] = useState(() =>
+    user?.settings?.otLuongThucTra ? String(user.settings.otLuongThucTra) : '',
+  );
+  const [savingSalary, setSavingSalary] = useState(false);
+
+  useEffect(() => {
+    if (user?.settings?.otLuongThucTra !== undefined) {
+      setSalaryInput(user.settings.otLuongThucTra > 0 ? String(user.settings.otLuongThucTra) : '');
+    }
+  }, [user?.settings?.otLuongThucTra]);
 
   const initialCycle = useMemo(() => defaultCycleBounds(month), [month]);
   const [rangeFrom, setRangeFrom] = useState(initialCycle.from);
@@ -127,6 +153,7 @@ export default function OtKrCalendar({
   const [formDay, setFormDay] = useState(() => new Date().toLocaleDateString('sv-SE'));
   const [formType, setFormType] = useState<OtKrLogItem['loai']>('ot');
   const [formHours, setFormHours] = useState('2');
+  const [formMultiplier, setFormMultiplier] = useState('1.5');
   const [formLogged, setFormLogged] = useState(false);
   const [formNote, setFormNote] = useState('');
   const [saving, setSaving] = useState(false);
@@ -176,6 +203,45 @@ export default function OtKrCalendar({
     0,
   );
 
+  const monthlySalary = Math.max(0, Number(salaryInput || 0) || 0);
+  const hourlyRate = standardHours > 0 && monthlySalary > 0 ? monthlySalary / standardHours : 0;
+
+  const otSummary = useMemo(() => {
+    const otSorted = [...rangeItems]
+      .filter((item) => item.loai === 'ot' && Number(item.gio_ot || 0) > 0)
+      .sort((a, b) => a.ngay.localeCompare(b.ngay));
+
+    let accHours = 0;
+    let totalPay = 0;
+    let taxFreePay = 0;
+    let taxablePay = 0;
+    let overDailyLimitDays = 0;
+
+    for (const item of otSorted) {
+      const h = Number(item.gio_ot || 0);
+      const mult = Number(item.he_so || 1.5);
+      if (h > 4) overDailyLimitDays += 1;
+
+      const remainingFree = Math.max(0, 40 - accHours);
+      const freeH = Math.min(h, remainingFree);
+      const taxH = Math.max(0, h - freeH);
+      accHours += h;
+
+      const dayTotal = hourlyRate * mult * h;
+      totalPay += dayTotal;
+      taxFreePay += hourlyRate * mult * freeH;
+      taxablePay += hourlyRate * mult * taxH;
+    }
+
+    return {
+      totalPay,
+      taxFreePay,
+      taxablePay,
+      overMonthlyLimitHours: Math.max(0, accHours - 40),
+      overDailyLimitDays,
+    };
+  }, [rangeItems, hourlyRate]);
+
   const pager = usePagination(rangeItems, 10);
 
   const openForDay = (dayKey: string) => {
@@ -184,9 +250,30 @@ export default function OtKrCalendar({
     setFormDay(dayKey);
     setFormType(existing?.loai ?? 'ot');
     setFormHours(existing ? String(existing.gio_ot || 0) : '2');
+    setFormMultiplier(
+      existing?.loai === 'ot' && existing.he_so
+        ? String(Number(existing.he_so))
+        : isWeekday(dayKey)
+          ? '1.5'
+          : '2',
+    );
     setFormLogged(existing?.da_log ?? false);
     setFormNote(existing?.ghi_chu ?? '');
     setModalOpen(true);
+  };
+
+  const handleSaveSalary = async () => {
+    const val = Math.max(0, Math.round(Number(salaryInput || 0) || 0));
+    setSavingSalary(true);
+    try {
+      await updateUserSettings({ otLuongThucTra: val });
+      await reload();
+      toast.success('Đã lưu mức lương thực trả');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không lưu được mức lương');
+    } finally {
+      setSavingSalary(false);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -202,6 +289,7 @@ export default function OtKrCalendar({
         loai: formType,
         da_log: formLogged,
         gio_ot: formType === 'ot' ? Number(formHours || 0) : 0,
+        he_so: formType === 'ot' ? Number(formMultiplier || 1.5) : 0,
         ghi_chu: formNote.trim(),
       });
       toast.success('Đã lưu ghi chú OT / nghỉ Hàn Quốc');
@@ -221,6 +309,7 @@ export default function OtKrCalendar({
         loai: item.loai,
         da_log: !item.da_log,
         gio_ot: item.gio_ot,
+        he_so: item.he_so,
         ghi_chu: item.ghi_chu,
       });
       toast.success(!item.da_log ? 'Đã đánh dấu là đã log' : 'Đã chuyển về chưa log');
@@ -394,7 +483,7 @@ export default function OtKrCalendar({
                     </div>
                     <div className={cn('flex w-full flex-1 flex-col gap-0.5 px-2 py-1.5 text-[11px]', tone.body)}>
                       <div className={cn('font-bold', entry.da_log ? 'text-[var(--success-fg)]' : 'text-[var(--danger-fg)]')}>
-                        {entry.loai === 'ot' ? `OT ${entry.gio_ot}g` : OT_KR_LABELS[entry.loai]}
+                        {entry.loai === 'ot' ? `OT ${entry.gio_ot}g ×${Number(entry.he_so || 1.5)}` : OT_KR_LABELS[entry.loai]}
                       </div>
                       {entry.ghi_chu && (
                         <div className="hidden md:line-clamp-2 text-[11px] text-fg-muted break-words">
@@ -407,6 +496,78 @@ export default function OtKrCalendar({
               })}
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Calculator className="size-4 text-primary" />
+                <span>Tính lương OT & Thuế TNCN (Cập nhật 2026)</span>
+              </CardTitle>
+              <CardDescription>
+                Lương giờ thực trả = Lương thực trả / {standardHours}g công chuẩn · Miễn thuế TNCN 100% trong trần 40g/tháng (NĐ 253/2026/NĐ-CP).
+              </CardDescription>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                type="number"
+                min="0"
+                step="1000"
+                value={salaryInput}
+                onChange={(e) => setSalaryInput(e.target.value)}
+                placeholder="Lương thực trả (VNĐ)"
+                className="h-8 w-48 text-xs tabular-nums"
+              />
+              <Button type="button" size="sm" variant="secondary" disabled={savingSalary} onClick={handleSaveSalary}>
+                Lưu lương
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="rounded-lg border border-border bg-surface-2/50 p-3">
+              <div className="text-xs text-fg-muted">Lương giờ thực trả</div>
+              <div className="mt-1 text-base font-bold text-fg tabular-nums">{formatVnd(hourlyRate)}/g</div>
+            </div>
+            <div className="rounded-lg border border-border bg-surface-2/50 p-3">
+              <div className="text-xs text-fg-muted">Tổng tiền OT kỳ này</div>
+              <div className="mt-1 text-base font-bold text-primary tabular-nums">{formatVnd(otSummary.totalPay)}</div>
+            </div>
+            <div className="rounded-lg border border-success/30 bg-[var(--success-soft)]/50 p-3">
+              <div className="text-xs text-[var(--success-fg)]">Miễn thuế TNCN (≤ 40g)</div>
+              <div className="mt-1 text-base font-bold text-[var(--success-fg)] tabular-nums">{formatVnd(otSummary.taxFreePay)}</div>
+            </div>
+            <div
+              className={cn(
+                'rounded-lg border p-3',
+                otSummary.taxablePay > 0
+                  ? 'border-danger/35 bg-[var(--danger-soft)]/50'
+                  : 'border-border bg-surface-2/50',
+              )}
+            >
+              <div className={cn('text-xs', otSummary.taxablePay > 0 ? 'text-[var(--danger-fg)]' : 'text-fg-muted')}>
+                Chịu thuế TNCN (&gt; 40g)
+              </div>
+              <div className={cn('mt-1 text-base font-bold tabular-nums', otSummary.taxablePay > 0 ? 'text-[var(--danger-fg)]' : 'text-fg')}>
+                {formatVnd(otSummary.taxablePay)}
+              </div>
+            </div>
+          </div>
+
+          {(otSummary.overMonthlyLimitHours > 0 || otSummary.overDailyLimitDays > 0) && (
+            <Alert tone="warning">
+              <AlertTriangle className="size-4 shrink-0" />
+              <span className="text-xs">
+                Lưu ý giới hạn luật lao động:{' '}
+                {otSummary.overMonthlyLimitHours > 0 && `Vượt trần 40 giờ/tháng (${otSummary.overMonthlyLimitHours}g sẽ chịu thuế TNCN). `}
+                {otSummary.overDailyLimitDays > 0 && `Có ${otSummary.overDailyLimitDays} ngày OT vượt quá 4 giờ/ngày.`}
+              </span>
+            </Alert>
+          )}
         </CardContent>
       </Card>
 
@@ -426,6 +587,8 @@ export default function OtKrCalendar({
                 <TableTh>Ngày</TableTh>
                 <TableTh>Loại</TableTh>
                 <TableTh>Giờ OT</TableTh>
+                <TableTh>Hệ số</TableTh>
+                <TableTh>Tiền OT</TableTh>
                 <TableTh>Trạng thái</TableTh>
                 <TableTh>Ghi chú</TableTh>
                 <TableTh className="text-right">Thao tác</TableTh>
@@ -433,7 +596,7 @@ export default function OtKrCalendar({
             </TableHead>
             <TableBody>
               {rangeItems.length === 0 ? (
-                <TableEmpty colSpan={6} message={loading ? 'Đang tải...' : 'Chưa có ghi chú OT / nghỉ nào trong kỳ công này'} />
+                <TableEmpty colSpan={8} message={loading ? 'Đang tải...' : 'Chưa có ghi chú OT / nghỉ nào trong kỳ công này'} />
               ) : (
                 pager.pagedItems.map((item) => (
                   <TableRow key={item.id}>
@@ -444,6 +607,12 @@ export default function OtKrCalendar({
                       </Badge>
                     </TableTd>
                     <TableTd className="tabular-nums">{item.loai === 'ot' ? `${item.gio_ot} giờ` : '—'}</TableTd>
+                    <TableTd className="tabular-nums">{item.loai === 'ot' ? `${Number(item.he_so || 1.5)}x` : '—'}</TableTd>
+                    <TableTd className="tabular-nums font-medium">
+                      {item.loai === 'ot' && hourlyRate > 0
+                        ? formatVnd(hourlyRate * Number(item.he_so || 1.5) * Number(item.gio_ot || 0))
+                        : '—'}
+                    </TableTd>
                     <TableTd>
                       <Badge tone={item.da_log ? 'success' : 'danger'}>
                         {item.da_log ? 'Đã log' : 'Chưa log'}
@@ -526,17 +695,37 @@ export default function OtKrCalendar({
           </div>
 
           {formType === 'ot' && (
-            <Field label="Số giờ OT">
-              <Input
-                type="number"
-                min="0"
-                max="24"
-                step="0.5"
-                value={formHours}
-                onChange={(e) => setFormHours(e.target.value)}
-                placeholder="VD: 2 hoặc 2.5"
-              />
-            </Field>
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Field label="Số giờ OT">
+                  <Input
+                    type="number"
+                    min="0"
+                    max="24"
+                    step="0.5"
+                    value={formHours}
+                    onChange={(e) => setFormHours(e.target.value)}
+                    placeholder="VD: 2 hoặc 2.5"
+                  />
+                </Field>
+                <Field label="Hệ số OT">
+                  <Select
+                    value={formMultiplier}
+                    onChange={setFormMultiplier}
+                    options={OT_MULTIPLIER_OPTIONS}
+                  />
+                </Field>
+              </div>
+              {hourlyRate > 0 && (
+                <div className="rounded-lg border border-border bg-surface-2/50 px-3 py-2 text-xs text-fg-muted tabular-nums">
+                  Ước tính tiền OT ngày này:{' '}
+                  <strong className="text-primary">
+                    {formatVnd(hourlyRate * Number(formMultiplier || 1.5) * Number(formHours || 0))}
+                  </strong>{' '}
+                  ({formatVnd(hourlyRate)}/g × {formMultiplier} × {formHours || 0}g)
+                </div>
+              )}
+            </div>
           )}
 
           <div className="flex items-center justify-between rounded-lg border border-border bg-surface-2/50 px-3 py-2.5">

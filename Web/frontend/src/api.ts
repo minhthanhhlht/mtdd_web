@@ -3,6 +3,7 @@ export interface UserSettings {
   storageViewMode?: 'table' | 'compact' | 'grid';
   pageSize?: number;
   sidebarCollapsed?: boolean;
+  otLuongThucTra?: number;
 }
 
 export interface AuthUser {
@@ -385,6 +386,7 @@ export interface OtKrLogItem {
   loai: 'ot' | 'nghi_kr' | 'nghi_phep';
   da_log: boolean;
   gio_ot: number;
+  he_so: number;
   ghi_chu: string;
   tao_luc?: string;
 }
@@ -542,6 +544,7 @@ export const saveOtKrLog = (body: {
   loai: 'ot' | 'nghi_kr' | 'nghi_phep';
   da_log: boolean;
   gio_ot?: number;
+  he_so?: number;
   ghi_chu?: string;
 }) => request<OtKrLogItem>('POST', '/api/attendance/ot-kr', body);
 export const deleteOtKrLog = (id: number) => request<null>('DELETE', `/api/attendance/ot-kr/${id}`);

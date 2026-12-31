@@ -353,7 +353,7 @@ attendanceRouter.get('/ot-kr', handle(async (req, res) => {
     where += ' AND ngay >= $2 AND ngay <= $3';
   }
   const items = await queryAll(
-    `SELECT id, ngay, loai, da_log, gio_ot::float AS gio_ot, ghi_chu, tao_luc FROM ot_kr_logs WHERE ${where} ORDER BY ngay DESC, id DESC LIMIT 200`,
+    `SELECT id, ngay, loai, da_log, gio_ot::float AS gio_ot, he_so::float AS he_so, ghi_chu, tao_luc FROM ot_kr_logs WHERE ${where} ORDER BY ngay DESC, id DESC LIMIT 200`,
     params,
   );
   res.json({ items });
@@ -368,18 +368,22 @@ attendanceRouter.post('/ot-kr', handle(async (req, res) => {
   const rawHours = body.loai === 'ot' ? Number(body.gio_ot ?? 0) : 0;
   if (!Number.isFinite(rawHours) || rawHours < 0 || rawHours > 24) throw bad('gio_ot phải từ 0 đến 24');
   const gioOt = Math.round(rawHours * 100) / 100;
+  const rawMult = body.loai === 'ot' ? Number(body.he_so ?? 1.5) : 0;
+  if (!Number.isFinite(rawMult) || rawMult < 0 || rawMult > 10) throw bad('he_so không hợp lệ');
+  const heSo = Math.round(rawMult * 100) / 100;
   const ghiChu = typeof body.ghi_chu === 'string' ? body.ghi_chu.trim().slice(0, 500) : '';
 
   const row = await queryOne(
-    `INSERT INTO ot_kr_logs (user_id, ngay, loai, da_log, gio_ot, ghi_chu)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO ot_kr_logs (user_id, ngay, loai, da_log, gio_ot, he_so, ghi_chu)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT (user_id, ngay) DO UPDATE
        SET loai = EXCLUDED.loai,
            da_log = EXCLUDED.da_log,
            gio_ot = EXCLUDED.gio_ot,
+           he_so = EXCLUDED.he_so,
            ghi_chu = EXCLUDED.ghi_chu
-     RETURNING id, ngay, loai, da_log, gio_ot::float AS gio_ot, ghi_chu, tao_luc`,
-    [req.user.id, day, body.loai, daLog, gioOt, ghiChu],
+     RETURNING id, ngay, loai, da_log, gio_ot::float AS gio_ot, he_so::float AS he_so, ghi_chu, tao_luc`,
+    [req.user.id, day, body.loai, daLog, gioOt, heSo, ghiChu],
   );
   res.status(201).json(row);
 }));

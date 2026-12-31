@@ -334,6 +334,13 @@ authRouter.put(
     if (body.sidebarCollapsed !== undefined) {
       patch.sidebarCollapsed = Boolean(body.sidebarCollapsed);
     }
+    if (body.otLuongThucTra !== undefined) {
+      const salary = Number(body.otLuongThucTra);
+      if (!Number.isFinite(salary) || salary < 0 || salary > 10000000000) {
+        throw fail(400, 'otLuongThucTra không hợp lệ');
+      }
+      patch.otLuongThucTra = Math.round(salary);
+    }
 
     const row = await queryOne(
       `INSERT INTO user_settings (user_id, settings, updated_at)

@@ -70,4 +70,5 @@ export async function initDb() {
   await pool.query('ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS het_han TEXT');
   await pool.query('ALTER TABLE ot_kr_logs DROP CONSTRAINT IF EXISTS ot_kr_logs_loai_check');
   await pool.query("ALTER TABLE ot_kr_logs ADD CONSTRAINT ot_kr_logs_loai_check CHECK (loai IN ('ot','nghi_kr','nghi_phep'))");
+  await pool.query('ALTER TABLE ot_kr_logs ADD COLUMN IF NOT EXISTS he_so NUMERIC(4,2) NOT NULL DEFAULT 1.5');
 }

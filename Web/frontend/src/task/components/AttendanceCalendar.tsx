@@ -76,7 +76,7 @@ function formatMinutes(total: number): string {
 const shortMinutes = (total: number) => (total >= 60 ? `${Math.floor(total / 60)}g${pad2(total % 60)}` : `${total}p`);
 
 function toneOf(entry: AttendanceSummaryDay): keyof typeof TONES {
-  if (entry.nghi === 'ca_ngay') return 'leave';
+  if (entry.nghi === 'ca_ngay') return entry.nghi_da_log ? 'done' : 'leave';
   if (entry.sai_khung) return 'short';
   if (entry.du_gio) return 'done';
   return entry.dang_o_cong_ty || entry.chua_den_han ? 'inside' : 'warn';
@@ -177,7 +177,9 @@ function DayCell({
         </div>
         <div className={cn('flex flex-1 items-start gap-2 px-2 py-2', tone.body)}>
           {entry.nghi === 'ca_ngay' && entry.so_lan_vao === 0 ? (
-            <div className="text-xs font-bold text-[var(--danger-fg)]">Nghỉ cả ngày</div>
+            <div className={cn('text-xs font-bold', entry.nghi_da_log ? 'text-[var(--success-fg)]' : 'text-[var(--danger-fg)]')}>
+              {entry.nghi_da_log ? 'Nghỉ cả ngày (Đã log)' : 'Nghỉ cả ngày'}
+            </div>
           ) : (
             <>
               <div className="flex w-9 shrink-0 flex-col items-center leading-tight">

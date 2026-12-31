@@ -198,6 +198,11 @@ async function summarize(userId, from, to) {
     'SELECT ngay, loai FROM ngay_nghi WHERE user_id = $1 AND ngay >= $2 AND ngay <= $3',
     [userId, from, to],
   );
+  const loggedLeaveRows = await queryAll(
+    "SELECT ngay FROM ot_kr_logs WHERE user_id = $1 AND ngay >= $2 AND ngay <= $3 AND loai = 'nghi_phep' AND da_log = TRUE",
+    [userId, from, to],
+  );
+  const loggedLeaveDays = new Set(loggedLeaveRows.map((r) => r.ngay));
   const leaves = new Map(leaveRows.map((r) => [r.ngay, r.loai]));
   const days = new Map();
 
@@ -267,6 +272,7 @@ async function summarize(userId, from, to) {
         du_phut: Math.max(0, total - required),
         du_gio: total >= required,
         nghi: leaveType,
+        nghi_da_log: loggedLeaveDays.has(entry.ngay),
         yeu_cau_phut: required,
         canh_bao,
         sai_khung,
@@ -317,6 +323,11 @@ attendanceRouter.post('/', handle(async (req, res) => {
 }));
 
 const LEAVE_TYPES = ['ca_ngay', 'sang', 'chieu'];
+const LEAVE_NOTE_LABELS = {
+  ca_ngay: 'Nghỉ cả ngày',
+  sang: 'Nghỉ buổi sáng',
+  chieu: 'Nghỉ buổi chiều',
+};
 
 attendanceRouter.get('/leave', handle(async (req, res) => {
   const items = await queryAll('SELECT id, ngay, loai FROM ngay_nghi WHERE user_id = $1 ORDER BY ngay DESC LIMIT 100', [req.user.id]);
@@ -332,18 +343,50 @@ attendanceRouter.post('/leave', handle(async (req, res) => {
     'INSERT INTO ngay_nghi (user_id, ngay, loai) VALUES ($1, $2, $3) ON CONFLICT (user_id, ngay) DO UPDATE SET loai = EXCLUDED.loai RETURNING id, ngay, loai',
     [req.user.id, day, body.loai],
   );
+  const existingLog = await queryOne(
+    "SELECT id, ghi_chu FROM ot_kr_logs WHERE user_id = $1 AND ngay = $2 AND loai = 'nghi_phep' LIMIT 1",
+    [req.user.id, day],
+  );
+  const defaultNote = LEAVE_NOTE_LABELS[body.loai];
+  if (!existingLog) {
+    await query(
+      "INSERT INTO ot_kr_logs (user_id, ngay, loai, da_log, gio_ot, he_so, ghi_chu) VALUES ($1, $2, 'nghi_phep', FALSE, 0, 0, $3)",
+      [req.user.id, day, defaultNote],
+    );
+  } else if (!existingLog.ghi_chu || Object.values(LEAVE_NOTE_LABELS).includes(existingLog.ghi_chu)) {
+    await query('UPDATE ot_kr_logs SET ghi_chu = $1 WHERE id = $2', [defaultNote, existingLog.id]);
+  }
   res.status(201).json(row);
 }));
 
 attendanceRouter.delete('/leave/:id', handle(async (req, res) => {
-  const result = await query('DELETE FROM ngay_nghi WHERE id = $1 AND user_id = $2', [parseId(req.params.id), req.user.id]);
-  if (result.rowCount === 0) throw Object.assign(new Error('Không tìm thấy ngày nghỉ'), { notFound: true });
+  const deleted = await queryOne(
+    'DELETE FROM ngay_nghi WHERE id = $1 AND user_id = $2 RETURNING ngay',
+    [parseId(req.params.id), req.user.id],
+  );
+  if (!deleted) throw Object.assign(new Error('Không tìm thấy ngày nghỉ'), { notFound: true });
+  await query("DELETE FROM ot_kr_logs WHERE user_id = $1 AND ngay = $2 AND loai = 'nghi_phep'", [
+    req.user.id,
+    deleted.ngay,
+  ]);
   res.status(204).end();
 }));
 
 const OT_KR_TYPES = ['ot', 'nghi_kr', 'nghi_phep'];
 
 attendanceRouter.get('/ot-kr', handle(async (req, res) => {
+  await query(
+    `INSERT INTO ot_kr_logs (user_id, ngay, loai, da_log, gio_ot, he_so, ghi_chu)
+     SELECT n.user_id, n.ngay, 'nghi_phep', FALSE, 0, 0,
+            CASE n.loai WHEN 'ca_ngay' THEN 'Nghỉ cả ngày' WHEN 'sang' THEN 'Nghỉ buổi sáng' ELSE 'Nghỉ buổi chiều' END
+     FROM ngay_nghi n
+     WHERE n.user_id = $1
+       AND NOT EXISTS (
+         SELECT 1 FROM ot_kr_logs o
+         WHERE o.user_id = n.user_id AND o.ngay = n.ngay AND o.loai = 'nghi_phep'
+       )`,
+    [req.user.id],
+  );
   const from = parseDay(req.query.from, 'from');
   const to = parseDay(req.query.to, 'to');
   const params = [req.user.id];

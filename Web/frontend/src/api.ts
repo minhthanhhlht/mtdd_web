@@ -364,6 +364,7 @@ export interface AttendanceSummaryDay {
   du_gio: boolean;
   dang_o_cong_ty: boolean;
   nghi: 'ca_ngay' | 'sang' | 'chieu' | null;
+  nghi_da_log?: boolean;
   yeu_cau_phut: number;
   so_lan_vao: number;
   vao_dau: string | null;

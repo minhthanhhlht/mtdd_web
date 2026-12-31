@@ -180,7 +180,11 @@ export default function AttendancePage() {
       <Tabs
         variant="underline"
         value={activeTab}
-        onChange={(v) => setActiveTab(v as 'cham-cong' | 'ot-kr')}
+        onChange={(v) => {
+          const next = v as 'cham-cong' | 'ot-kr';
+          setActiveTab(next);
+          if (next === 'cham-cong') load();
+        }}
         items={[
           { value: 'cham-cong', label: 'Chấm công vào / ra' },
           { value: 'ot-kr', label: 'Lịch nghỉ & OT' },

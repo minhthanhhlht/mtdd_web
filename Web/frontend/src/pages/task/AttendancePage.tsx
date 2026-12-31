@@ -183,7 +183,7 @@ export default function AttendancePage() {
         onChange={(v) => setActiveTab(v as 'cham-cong' | 'ot-kr')}
         items={[
           { value: 'cham-cong', label: 'Chấm công vào / ra' },
-          { value: 'ot-kr', label: 'Lịch OT & Nghỉ Hàn Quốc' },
+          { value: 'ot-kr', label: 'Lịch nghỉ & OT' },
         ]}
       />
 

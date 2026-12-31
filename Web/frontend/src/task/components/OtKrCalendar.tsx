@@ -420,7 +420,7 @@ export default function OtKrCalendar({
                 <ChevronLeft className="size-4" />
               </Button>
               <CardTitle>
-                Lịch OT & Nghỉ Hàn Quốc — Tháng {pad2(mon)}/{year}
+                Lịch nghỉ & OT — Tháng {pad2(mon)}/{year}
               </CardTitle>
               <Button type="button" size="icon" variant="secondary" onClick={() => onMonthChange(shiftMonth(month, 1))}>
                 <ChevronRight className="size-4" />

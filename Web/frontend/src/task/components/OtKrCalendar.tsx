@@ -47,6 +47,12 @@ function monthBounds(month: string) {
   };
 }
 
+const OT_KR_LABELS: Record<OtKrLogItem['loai'], string> = {
+  ot: 'OT',
+  nghi_kr: 'Nghỉ Hàn Quốc',
+  nghi_phep: 'Nghỉ phép',
+};
+
 const OT_TONES = {
   logged: {
     label: 'Đã log',
@@ -81,7 +87,7 @@ export default function OtKrCalendar({
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<OtKrLogItem | null>(null);
   const [formDay, setFormDay] = useState(() => new Date().toLocaleDateString('sv-SE'));
-  const [formType, setFormType] = useState<'ot' | 'nghi_kr'>('ot');
+  const [formType, setFormType] = useState<OtKrLogItem['loai']>('ot');
   const [formHours, setFormHours] = useState('2');
   const [formLogged, setFormLogged] = useState(false);
   const [formNote, setFormNote] = useState('');
@@ -279,12 +285,12 @@ export default function OtKrCalendar({
                     <div className={cn('flex w-full items-center justify-between gap-1 px-2 py-1 text-[11px] font-semibold tabular-nums', tone.head)}>
                       <span>{pad2(day)}/{pad2(mon)}</span>
                       <span className="hidden sm:inline truncate">
-                        {entry.da_log ? 'Đã log' : entry.loai === 'nghi_kr' ? 'Nghỉ HQ' : 'Chưa log'}
+                        {entry.da_log ? 'Đã log' : entry.loai === 'nghi_kr' ? 'Nghỉ HQ' : entry.loai === 'nghi_phep' ? 'Nghỉ phép' : 'Chưa log'}
                       </span>
                     </div>
                     <div className={cn('flex w-full flex-1 flex-col gap-0.5 px-2 py-1.5 text-[11px]', tone.body)}>
                       <div className={cn('font-bold', entry.da_log ? 'text-[var(--success-fg)]' : 'text-[var(--danger-fg)]')}>
-                        {entry.loai === 'nghi_kr' ? 'Nghỉ Hàn Quốc' : `OT ${entry.gio_ot}g`}
+                        {entry.loai === 'ot' ? `OT ${entry.gio_ot}g` : OT_KR_LABELS[entry.loai]}
                       </div>
                       {entry.ghi_chu && (
                         <div className="hidden md:line-clamp-2 text-[11px] text-fg-muted break-words">
@@ -327,8 +333,8 @@ export default function OtKrCalendar({
                   <TableRow key={item.id}>
                     <TableTd className="font-medium tabular-nums">{dayDisplay(item.ngay)}</TableTd>
                     <TableTd>
-                      <Badge tone={item.loai === 'nghi_kr' ? 'danger' : 'primary'}>
-                        {item.loai === 'nghi_kr' ? 'Nghỉ Hàn Quốc' : 'OT'}
+                      <Badge tone={item.loai === 'ot' ? 'primary' : item.loai === 'nghi_kr' ? 'danger' : 'amber'}>
+                        {OT_KR_LABELS[item.loai]}
                       </Badge>
                     </TableTd>
                     <TableTd className="tabular-nums">{item.loai === 'ot' ? `${item.gio_ot} giờ` : '—'}</TableTd>
@@ -403,10 +409,11 @@ export default function OtKrCalendar({
             <Field label="Loại">
               <Select
                 value={formType}
-                onChange={(v) => setFormType(v as 'ot' | 'nghi_kr')}
+                onChange={(v) => setFormType(v as OtKrLogItem['loai'])}
                 options={[
                   { value: 'ot', label: 'OT (Làm thêm giờ)' },
                   { value: 'nghi_kr', label: 'Ngày nghỉ bên Hàn Quốc' },
+                  { value: 'nghi_phep', label: 'Nghỉ phép' },
                 ]}
               />
             </Field>

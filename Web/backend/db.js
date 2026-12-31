@@ -68,4 +68,6 @@ export async function initDb() {
   const schemaSql = fs.readFileSync(path.join(BACKEND_DIR, 'schema.pg.sql'), 'utf8');
   await pool.query(schemaSql);
   await pool.query('ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS het_han TEXT');
+  await pool.query('ALTER TABLE ot_kr_logs DROP CONSTRAINT IF EXISTS ot_kr_logs_loai_check');
+  await pool.query("ALTER TABLE ot_kr_logs ADD CONSTRAINT ot_kr_logs_loai_check CHECK (loai IN ('ot','nghi_kr','nghi_phep'))");
 }

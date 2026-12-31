@@ -341,7 +341,7 @@ attendanceRouter.delete('/leave/:id', handle(async (req, res) => {
   res.status(204).end();
 }));
 
-const OT_KR_TYPES = ['ot', 'nghi_kr'];
+const OT_KR_TYPES = ['ot', 'nghi_kr', 'nghi_phep'];
 
 attendanceRouter.get('/ot-kr', handle(async (req, res) => {
   const from = parseDay(req.query.from, 'from');
@@ -363,9 +363,9 @@ attendanceRouter.post('/ot-kr', handle(async (req, res) => {
   const body = bodyOf(req);
   const day = parseDay(body.ngay, 'ngay');
   if (!day) throw bad('Vui lòng chọn ngày');
-  if (!OT_KR_TYPES.includes(body.loai)) throw bad('loai phải là ot hoặc nghi_kr');
+  if (!OT_KR_TYPES.includes(body.loai)) throw bad('loai phải là ot, nghi_kr hoặc nghi_phep');
   const daLog = Boolean(body.da_log);
-  const rawHours = body.loai === 'nghi_kr' ? 0 : Number(body.gio_ot ?? 0);
+  const rawHours = body.loai === 'ot' ? Number(body.gio_ot ?? 0) : 0;
   if (!Number.isFinite(rawHours) || rawHours < 0 || rawHours > 24) throw bad('gio_ot phải từ 0 đến 24');
   const gioOt = Math.round(rawHours * 100) / 100;
   const ghiChu = typeof body.ghi_chu === 'string' ? body.ghi_chu.trim().slice(0, 500) : '';

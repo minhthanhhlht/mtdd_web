@@ -382,7 +382,7 @@ export interface LeaveDayItem {
 export interface OtKrLogItem {
   id: number;
   ngay: string;
-  loai: 'ot' | 'nghi_kr';
+  loai: 'ot' | 'nghi_kr' | 'nghi_phep';
   da_log: boolean;
   gio_ot: number;
   ghi_chu: string;
@@ -539,7 +539,7 @@ export const listOtKrLogs = ({ from, to }: { from?: string; to?: string } = {}) 
   request<{ items: OtKrLogItem[] }>('GET', `/api/attendance/ot-kr${from && to ? `?from=${from}&to=${to}` : ''}`);
 export const saveOtKrLog = (body: {
   ngay: string;
-  loai: 'ot' | 'nghi_kr';
+  loai: 'ot' | 'nghi_kr' | 'nghi_phep';
   da_log: boolean;
   gio_ot?: number;
   ghi_chu?: string;

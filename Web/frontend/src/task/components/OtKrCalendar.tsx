@@ -190,11 +190,6 @@ export default function OtKrCalendar({
   );
   const standardDays = useMemo(() => countWeekdays(rangeFrom, rangeTo), [rangeFrom, rangeTo]);
   const standardHours = standardDays * 8;
-  const offWeekdayCount = useMemo(
-    () => rangeItems.filter((item) => item.loai !== 'ot' && isWeekday(item.ngay)).length,
-    [rangeItems],
-  );
-  const netWorkHours = Math.max(0, standardHours - offWeekdayCount * 8);
   const loggedCount = rangeItems.filter((item) => item.da_log).length;
   const pendingCount = rangeItems.length - loggedCount;
   const totalOtHours = rangeItems.reduce((sum, item) => sum + (item.loai === 'ot' ? Number(item.gio_ot || 0) : 0), 0);
@@ -398,12 +393,6 @@ export default function OtKrCalendar({
               <span>
                 Công chuẩn: <strong className="text-fg">{standardDays} ngày ({standardHours}g)</strong>
               </span>
-              {offWeekdayCount > 0 && (
-                <span>
-                  Trừ nghỉ: <strong className="text-[var(--danger-fg)]">-{offWeekdayCount}d ({offWeekdayCount * 8}g)</strong> · Còn{' '}
-                  <strong className="text-fg">{netWorkHours}g</strong>
-                </span>
-              )}
               <span>
                 OT: <strong className="text-primary">{totalOtHours}g</strong> (đã log{' '}
                 <strong className="text-[var(--success-fg)]">{loggedOtHours}g</strong>)

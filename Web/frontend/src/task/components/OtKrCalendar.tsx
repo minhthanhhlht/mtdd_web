@@ -273,49 +273,50 @@ export default function OtKrCalendar({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface-2/50 p-3 text-xs sm:text-sm">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium text-fg">Kỳ công:</span>
-              <Input
+          <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-2/50 px-3 py-2 text-xs">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
+              <span className="font-medium text-fg whitespace-nowrap">Kỳ công:</span>
+              <input
                 type="date"
                 value={rangeFrom}
                 onChange={(e) => setRangeFrom(e.target.value)}
-                className="h-8 w-auto text-xs"
+                className="h-7 rounded-md border border-border bg-surface px-2 text-xs text-fg tabular-nums outline-none focus:border-primary"
                 aria-label="Từ ngày"
               />
               <span className="text-fg-muted">→</span>
-              <Input
+              <input
                 type="date"
                 value={rangeTo}
                 onChange={(e) => setRangeTo(e.target.value)}
-                className="h-8 w-auto text-xs"
+                className="h-7 rounded-md border border-border bg-surface px-2 text-xs text-fg tabular-nums outline-none focus:border-primary"
                 aria-label="Đến ngày"
               />
               <Button
                 type="button"
                 size="sm"
                 variant="ghost"
+                className="h-7 px-2 text-xs whitespace-nowrap"
                 onClick={() => {
                   const cycle = defaultCycleBounds(month);
                   setRangeFrom(cycle.from);
                   setRangeTo(cycle.to);
                 }}
               >
-                Mặc định 21→20
+                21→20
               </Button>
             </div>
-            <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums text-fg-muted">
+            <div className="flex flex-wrap lg:flex-nowrap items-center gap-x-3 gap-y-1 tabular-nums text-fg-muted lg:whitespace-nowrap">
               <span>
-                Công chuẩn (T2–T6): <strong className="text-fg">{standardDays} ngày ({standardHours}g)</strong>
+                Công chuẩn: <strong className="text-fg">{standardDays} ngày ({standardHours}g)</strong>
               </span>
               {offWeekdayCount > 0 && (
                 <span>
-                  Trừ nghỉ: <strong className="text-[var(--danger-fg)]">-{offWeekdayCount} ngày ({offWeekdayCount * 8}g)</strong> · Còn{' '}
+                  Trừ nghỉ: <strong className="text-[var(--danger-fg)]">-{offWeekdayCount}d ({offWeekdayCount * 8}g)</strong> · Còn{' '}
                   <strong className="text-fg">{netWorkHours}g</strong>
                 </span>
               )}
               <span>
-                OT kỳ này: <strong className="text-primary">{totalOtHours}g</strong> (đã log{' '}
+                OT: <strong className="text-primary">{totalOtHours}g</strong> (đã log{' '}
                 <strong className="text-[var(--success-fg)]">{loggedOtHours}g</strong>)
               </span>
             </div>

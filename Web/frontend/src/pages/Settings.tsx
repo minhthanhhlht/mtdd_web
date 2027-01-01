@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { DatabaseBackup, KeyRound, Monitor, Moon, SlidersHorizontal, Sun, Users } from 'lucide-react';
 import { useAuth } from '../components/AuthContext';
 import DatabaseBackupPanel from '../components/DatabaseBackupPanel';
+import TelegramConnectCard from '../components/TelegramConnectCard';
 import {
   Button,
   Card,
@@ -109,8 +110,8 @@ export default function Settings() {
       ) : tab === 'backup' && isAdmin ? (
         <DatabaseBackupPanel />
       ) : (
-        <div className="max-w-xl">
-          <Card>
+        <div className="space-y-5 max-w-3xl">
+          <Card className="max-w-xl">
             <CardHeader>
               <CardTitle>Chế độ hiển thị</CardTitle>
               <CardDescription>
@@ -135,6 +136,7 @@ export default function Settings() {
               </div>
             </CardContent>
           </Card>
+          <TelegramConnectCard />
         </div>
       )}
     </div>

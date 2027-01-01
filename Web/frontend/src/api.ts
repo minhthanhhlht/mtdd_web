@@ -516,6 +516,47 @@ export const verifySalaryPin = (pin: string) =>
   request<{ ok: boolean; otLuongThucTra: number }>('POST', '/api/auth/salary-pin/verify', { pin });
 export const lockSalaryPin = () => request<{ ok: boolean }>('POST', '/api/auth/salary-pin/lock');
 
+export interface TelegramLinkInfo {
+  chatId: string;
+  username: string;
+  firstName: string;
+  linkedAt: string;
+  enabled: boolean;
+  notifyTime: string;
+  skipWeekends: boolean;
+  skipLeave: boolean;
+  lastSentDate: string | null;
+}
+
+export interface TelegramStatus {
+  botConfigured: boolean;
+  botUsername: string;
+  linked: boolean;
+  telegram: TelegramLinkInfo | null;
+}
+
+export interface TelegramAdminConfig {
+  configured: boolean;
+  botUsername: string;
+  maskedToken: string;
+  enabled: boolean;
+}
+
+export const getTelegramStatus = () => request<TelegramStatus>('GET', '/api/telegram/status');
+export const startTelegramLink = () =>
+  request<{ url: string; botUsername: string; expiresInSeconds: number }>('POST', '/api/telegram/link/start');
+export const updateTelegramSettings = (body: {
+  enabled?: boolean;
+  notifyTime?: string;
+  skipWeekends?: boolean;
+  skipLeave?: boolean;
+}) => request<{ telegram: TelegramLinkInfo }>('PUT', '/api/telegram/settings', body);
+export const unlinkTelegram = () => request<{ ok: boolean }>('POST', '/api/telegram/unlink');
+export const testTelegramNotification = () => request<{ ok: boolean }>('POST', '/api/telegram/test');
+export const getTelegramAdminConfig = () => request<TelegramAdminConfig>('GET', '/api/telegram/admin/config');
+export const saveTelegramAdminConfig = (body: { botToken?: string; enabled?: boolean }) =>
+  request<TelegramAdminConfig>('PUT', '/api/telegram/admin/config', body);
+
 export const listBackups = () => request<{ items: BackupItem[] }>('GET', '/api/backups');
 export const createBackup = () => request<BackupItem>('POST', '/api/backups');
 export const getBackupConfig = () => request<{ config: BackupConfig }>('GET', '/api/backups/config');

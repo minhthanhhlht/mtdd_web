@@ -21,6 +21,7 @@ import { ensureIpamDefaults, ipamRouter } from './ipam.js';
 import { seedDevIfEmpty } from './seed.js';
 import { actorStorage, ensureTaskDefaults } from './taskStore.js';
 import { tasksRouter } from './tasksRouter.js';
+import { startTelegramBot, startTelegramScheduler, telegramRouter } from './telegram.js';
 import { wifiRouter } from './wifi/wifiRouter.js';
 
 await initDb();
@@ -29,6 +30,8 @@ await ensureTaskDefaults();
 await ensureIpamDefaults();
 await seedDevIfEmpty();
 startBackupScheduler();
+startTelegramBot();
+startTelegramScheduler();
 
 const PORT = Number(process.env.PORT) || 608;
 const HOST = '0.0.0.0';
@@ -61,6 +64,7 @@ app.use('/api/users', enforceAdmin, usersRouter);
 app.use('/api/drive', driveRouter);
 app.use('/api/attendance', attendanceRouter);
 app.use('/api/api-keys', apiKeysRouter);
+app.use('/api/telegram', telegramRouter);
 app.use('/api/wifi', wifiRouter);
 app.use('/api/ipam', ipamRouter);
 app.use('/api', tasksRouter);

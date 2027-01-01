@@ -43,6 +43,7 @@ import { formatDateTime, fromInputDateTime, getNow } from '../../task/constants'
 import ApiKeysPanel from '../../task/components/ApiKeysPanel';
 import AttendanceCalendar, { LEAVE_LABELS } from '../../task/components/AttendanceCalendar';
 import OtKrCalendar from '../../task/components/OtKrCalendar';
+import TelegramConnectCard from '../../components/TelegramConnectCard';
 
 const timeOf = (value?: string | null) => (value ? String(value).slice(11, 19) : '—');
 const dayOf = (value: string) => `${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}`;
@@ -457,6 +458,8 @@ export default function AttendancePage() {
           />
         </CardContent>
       </Card>
+
+      <TelegramConnectCard />
 
       <ApiKeysPanel isAdmin={isAdmin} />
         </>

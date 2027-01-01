@@ -38,7 +38,7 @@ function parseDay(value, name) {
   return value;
 }
 
-async function nowText(modifier = '0 seconds') {
+export async function nowText(modifier = '0 seconds') {
   const row = await queryOne(
     "SELECT to_char(CURRENT_TIMESTAMP + $1::interval, 'YYYY-MM-DD HH24:MI:SS') AS t",
     [modifier],
@@ -190,7 +190,7 @@ function checkWindows(entry, stillIn, beforeCutoff, leave) {
   return { canh_bao, sai_khung };
 }
 
-async function summarize(userId, from, to) {
+export async function summarize(userId, from, to) {
   const rows = await queryAll(
     'SELECT id, loai, thoi_gian FROM cham_cong WHERE user_id = $1 AND LEFT(thoi_gian, 10) >= $2 AND LEFT(thoi_gian, 10) <= $3 ORDER BY thoi_gian, id',
     [userId, from, to],

@@ -297,8 +297,8 @@ export default function TelegramConnectCard() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 items-center">
-              <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 items-stretch">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3.5 py-2.5">
                 <span className="text-xs font-medium text-fg">Bật thông báo hàng ngày</span>
                 <Switch
                   checked={enabled}
@@ -309,20 +309,20 @@ export default function TelegramConnectCard() {
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-1.5">
-                <span className="text-xs font-medium text-fg">Giờ gửi</span>
-                <div className="flex items-center gap-1.5">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3.5 py-2">
+                <span className="text-xs font-medium text-fg whitespace-nowrap">Giờ gửi</span>
+                <div className="flex items-center gap-1.5 shrink-0">
                   <input
                     type="time"
                     value={notifyTime}
                     onChange={(e) => setNotifyTime(e.target.value)}
-                    className="h-7 rounded-md border border-border bg-surface px-2 text-xs text-fg tabular-nums"
+                    className="h-7 rounded-md border border-border bg-surface px-2 text-xs text-fg tabular-nums outline-none focus:border-primary"
                   />
                   <Button
                     type="button"
                     size="sm"
                     variant="secondary"
-                    className="h-7 px-2 text-xs"
+                    className="h-7 px-2.5 text-xs"
                     disabled={savingSettings}
                     onClick={() => handleSaveNotifySettings()}
                   >
@@ -331,7 +331,7 @@ export default function TelegramConnectCard() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3.5 py-2.5">
                 <span className="text-xs font-medium text-fg">Bỏ qua T7 &amp; CN</span>
                 <Switch
                   checked={skipWeekends}
@@ -342,7 +342,7 @@ export default function TelegramConnectCard() {
                 />
               </div>
 
-              <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3.5 py-2.5">
                 <span className="text-xs font-medium text-fg">Bỏ qua ngày nghỉ</span>
                 <Switch
                   checked={skipLeave}

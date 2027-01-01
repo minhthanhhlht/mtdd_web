@@ -282,7 +282,8 @@ export default function TelegramConnectCard() {
                 <CheckCircle2 className="size-4 shrink-0" />
                 <span>
                   Đang liên kết với <strong>{tgLabel}</strong>
-                  {tg?.lastSentDate && ` · Gửi gần nhất: ${tg.lastSentDate}`}
+                  {tg?.lastSentDate &&
+                    ` · Gửi gần nhất: ${tg.lastSentDate.slice(8, 10)}/${tg.lastSentDate.slice(5, 7)}/${tg.lastSentDate.slice(0, 4)}`}
                 </span>
               </div>
               <div className="flex items-center gap-2">

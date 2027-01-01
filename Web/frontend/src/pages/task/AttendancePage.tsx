@@ -9,6 +9,7 @@ import {
   CardTitle,
   Checkbox,
   ConfirmDialog,
+  DatePicker,
   Field,
   Input,
   PageHeader,
@@ -310,7 +311,7 @@ export default function AttendancePage() {
             <form onSubmit={handleSaveLeave} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Field label="Ngày nghỉ">
-                  <Input type="date" value={leaveDate} onChange={(e) => setLeaveDate(e.target.value)} />
+                  <DatePicker value={leaveDate} onChange={setLeaveDate} />
                 </Field>
                 <Field label="Loại nghỉ">
                   <Select

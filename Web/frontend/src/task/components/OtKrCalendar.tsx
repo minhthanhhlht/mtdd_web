@@ -9,6 +9,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  DatePicker,
   Dialog,
   Field,
   Input,
@@ -452,20 +453,16 @@ export default function OtKrCalendar({
           <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-2/50 px-3 py-2 text-xs">
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
               <span className="font-medium text-fg whitespace-nowrap">Kỳ công:</span>
-              <input
-                type="date"
+              <DatePicker
                 value={rangeFrom}
-                onChange={(e) => setRangeFrom(e.target.value)}
-                className="h-7 rounded-md border border-border bg-surface px-2 text-xs text-fg tabular-nums outline-none focus:border-primary"
-                aria-label="Từ ngày"
+                onChange={setRangeFrom}
+                className="h-7 w-[132px] px-2 text-xs"
               />
               <span className="text-fg-muted">→</span>
-              <input
-                type="date"
+              <DatePicker
                 value={rangeTo}
-                onChange={(e) => setRangeTo(e.target.value)}
-                className="h-7 rounded-md border border-border bg-surface px-2 text-xs text-fg tabular-nums outline-none focus:border-primary"
-                aria-label="Đến ngày"
+                onChange={setRangeTo}
+                className="h-7 w-[132px] px-2 text-xs"
               />
               <Button
                 type="button"
@@ -871,7 +868,7 @@ export default function OtKrCalendar({
         <form id="ot-kr-form" onSubmit={handleSave} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Ngày">
-              <Input type="date" value={formDay} onChange={(e) => setFormDay(e.target.value)} required />
+              <DatePicker value={formDay} onChange={setFormDay} />
             </Field>
             <Field label="Loại">
               <Select

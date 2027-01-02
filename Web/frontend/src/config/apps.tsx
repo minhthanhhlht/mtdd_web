@@ -56,7 +56,7 @@ export const APPS: AppModuleConfig[] = [
     name: 'MTDD Workspace',
     description: 'Cổng trung tâm & lưu trữ',
     basePath: '/',
-    defaultPath: '/storage',
+    defaultPath: '/overview',
     icon: LayoutDashboard,
     navItems: [
       { id: 'overview', label: 'Tổng quan', path: '/overview', icon: LayoutDashboard },
@@ -135,5 +135,5 @@ export function resolveRoute(pathname: string): ResolvedRoute {
   if (homeMatch) {
     return { appId: 'home', path: clean };
   }
-  return { appId: 'home', path: '/storage' };
+  return { appId: 'home', path: '/overview' };
 }

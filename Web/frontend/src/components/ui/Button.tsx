@@ -31,6 +31,25 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
   icon: "size-9 p-0 rounded-lg",
 };
 
+export function buttonVariants({
+  variant = "secondary",
+  size = "md",
+  className,
+}: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: string;
+} = {}) {
+  return cn(
+    "inline-flex items-center justify-center font-medium transition-colors select-none cursor-pointer",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    "disabled:opacity-50 disabled:pointer-events-none",
+    VARIANT_CLASSES[variant],
+    SIZE_CLASSES[size],
+    className
+  );
+}
+
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   function Button(
     {
@@ -51,14 +70,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
-        className={cn(
-          "inline-flex items-center justify-center font-medium transition-colors select-none cursor-pointer",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          "disabled:opacity-50 disabled:pointer-events-none",
-          VARIANT_CLASSES[variant],
-          SIZE_CLASSES[size],
-          className
-        )}
+        className={buttonVariants({ variant, size, className })}
         {...props}
       >
         {loading && (

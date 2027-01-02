@@ -18,6 +18,7 @@ import {
   CardTitle,
   CopyButton,
   Button,
+  buttonVariants,
 } from './ui';
 import '../styles/serverkit-preview.css';
 
@@ -105,7 +106,7 @@ export default function ServerKitShowcase() {
               <a
                 href="/design/DESIGN_SYSTEM_RULES_BLUE.md"
                 download="DESIGN_SYSTEM_RULES_BLUE.md"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-white shadow-sm transition hover:brightness-105"
+                className={buttonVariants({ variant: 'primary', size: 'sm' })}
               >
                 <Download className="size-3.5" />
                 <span>Tải Rule (.md)</span>

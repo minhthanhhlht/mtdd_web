@@ -21,6 +21,7 @@ import {
   AvatarGroup,
   Badge,
   Button,
+  buttonVariants,
   CalendarView,
   Card,
   CardContent,
@@ -650,7 +651,7 @@ export default function ComponentUI() {
                 <a
                   href="/fonts/Be_Vietnam_Pro.zip"
                   download="Be_Vietnam_Pro.zip"
-                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105"
+                  className={buttonVariants({ variant: 'primary', size: 'md' })}
                 >
                   <Download className="size-4" />
                   <span>Tải trọn bộ (.zip)</span>
@@ -732,7 +733,7 @@ export default function ComponentUI() {
                         <a
                           href={font.url}
                           download={font.fileName}
-                          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-fg hover:bg-surface-2"
+                          className={buttonVariants({ variant: 'secondary', size: 'sm' })}
                         >
                           <Download className="size-3.5" />
                           <span>Tải .ttf</span>

@@ -22,7 +22,7 @@ export {
 export { Separator, type SeparatorProps } from "./Separator";
 
 // Form Controls
-export { Button, type ButtonProps, type ButtonVariant, type ButtonSize } from "./Button";
+export { Button, buttonVariants, type ButtonProps, type ButtonVariant, type ButtonSize } from "./Button";
 export {
   Input,
   Textarea,

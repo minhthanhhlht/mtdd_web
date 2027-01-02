@@ -214,7 +214,7 @@ export default function WifiHassPage({ onNavigate }: { onNavigate: (path: string
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
           <CardTitle>Add-ons ({filteredAddons.length})</CardTitle>
-          <div className="w-60">
+          <div className="w-full sm:w-60">
             <SearchInput value={search} onChange={setSearch} placeholder="Tìm Add-on..." />
           </div>
         </CardHeader>

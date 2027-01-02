@@ -233,7 +233,7 @@ export default function TelegramConnectCard() {
               )}
             </div>
             <div className="flex flex-wrap items-end gap-2">
-              <Field label="Bot Token" className="min-w-[240px] flex-1">
+              <Field label="Bot Token" className="w-full sm:min-w-[240px] sm:flex-1">
                 <Input
                   type="password"
                   value={botTokenInput}
@@ -313,17 +313,16 @@ export default function TelegramConnectCard() {
               <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3.5 py-2">
                 <span className="text-xs font-medium text-fg whitespace-nowrap">Giờ gửi</span>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <input
+                  <Input
                     type="time"
                     value={notifyTime}
                     onChange={(e) => setNotifyTime(e.target.value)}
-                    className="h-7 rounded-md border border-border bg-surface px-2 text-xs text-fg tabular-nums outline-none focus:border-primary"
+                    className="h-8 w-28 px-2 text-xs tabular-nums"
                   />
                   <Button
                     type="button"
                     size="sm"
                     variant="secondary"
-                    className="h-7 px-2.5 text-xs"
                     disabled={savingSettings}
                     onClick={() => handleSaveNotifySettings()}
                   >

@@ -350,7 +350,7 @@ export default function App() {
   return (
     <AppShell
       collapsed={collapsed}
-      wide={route.appId === 'task'}
+      wide={route.path === '/storage' || route.appId === 'wifi' || route.appId === 'task'}
       onExpandSidebar={() => {
         setCollapsed(false);
         updateUserSettings({ sidebarCollapsed: false }).catch(() => {});

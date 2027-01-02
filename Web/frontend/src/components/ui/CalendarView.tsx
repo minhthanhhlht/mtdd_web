@@ -89,7 +89,7 @@ export function CalendarView({
           <button
             type="button"
             onClick={() => onMonthChange(today.getFullYear(), today.getMonth())}
-            className="h-8 rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-fg hover:bg-surface-2 cursor-pointer"
+            className="h-8 rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             Hôm nay
           </button>
@@ -97,7 +97,7 @@ export function CalendarView({
             type="button"
             onClick={() => shift(-1)}
             aria-label="Tháng trước"
-            className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-surface text-xs text-fg hover:bg-surface-2 cursor-pointer"
+            className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-surface text-xs text-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             ←
           </button>
@@ -105,7 +105,7 @@ export function CalendarView({
             type="button"
             onClick={() => shift(1)}
             aria-label="Tháng sau"
-            className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-surface text-xs text-fg hover:bg-surface-2 cursor-pointer"
+            className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-surface text-xs text-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             →
           </button>

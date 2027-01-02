@@ -28,7 +28,7 @@ export function syncThemeFromServer(mode?: ThemeMode) {
   window.dispatchEvent(new CustomEvent<ThemeMode>(THEME_EVENT, { detail: mode }));
 }
 
-export function useTheme() {
+export function useTheme(options?: { onThemeChange?: (mode: ThemeMode) => void }) {
   const [mode, setModeState] = React.useState<ThemeMode>(() => {
     if (typeof window === "undefined") return "light";
     const saved = window.localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
@@ -36,6 +36,8 @@ export function useTheme() {
       ? saved
       : "light";
   });
+  const onThemeChangeRef = React.useRef(options?.onThemeChange);
+  onThemeChangeRef.current = options?.onThemeChange;
 
   React.useEffect(() => {
     const onThemeEvent = (e: Event) => {
@@ -67,7 +69,9 @@ export function useTheme() {
     }
     applyTheme(next);
     window.dispatchEvent(new CustomEvent<ThemeMode>(THEME_EVENT, { detail: next }));
-    if ((window as unknown as { __mtddAuthed?: boolean }).__mtddAuthed) {
+    if (onThemeChangeRef.current) {
+      onThemeChangeRef.current(next);
+    } else if ((window as unknown as { __mtddAuthed?: boolean }).__mtddAuthed) {
       fetch("/api/auth/settings", {
         method: "PUT",
         credentials: "same-origin",
@@ -87,8 +91,14 @@ export function useTheme() {
   return { mode, setMode, toggle };
 }
 
-export function ThemeToggle({ className }: { className?: string }) {
-  const { mode, toggle } = useTheme();
+export function ThemeToggle({
+  className,
+  onThemeChange,
+}: {
+  className?: string;
+  onThemeChange?: (mode: ThemeMode) => void;
+}) {
+  const { mode, toggle } = useTheme({ onThemeChange });
   const isDark =
     mode === "dark" ||
     (mode === "system" &&
@@ -102,7 +112,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label={isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
       title={isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
       className={cn(
-        "inline-flex size-9 items-center justify-center rounded-lg border border-border bg-surface text-fg-muted hover:bg-surface-2 hover:text-fg transition-colors cursor-pointer",
+        "inline-flex size-9 items-center justify-center rounded-lg border border-border bg-surface text-fg-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer",
         className
       )}
     >

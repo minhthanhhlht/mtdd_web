@@ -1,4 +1,5 @@
 import { cn } from "./cn";
+import { Select } from "./Select";
 
 export interface PaginationProps {
   page: number;
@@ -70,22 +71,16 @@ export function Pagination({
         )}
 
         {showSizeSelect && pageSize && onPageSizeChange && (
-          <label className="inline-flex items-center gap-1.5 text-fg-muted">
+          <div className="inline-flex items-center gap-1.5 text-fg-muted">
             <span>Hiển thị</span>
-            <select
-              aria-label="Số mục mỗi trang"
-              value={pageSize}
-              onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="h-7 rounded-md border border-border bg-surface px-1.5 text-xs font-medium text-fg focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer"
-            >
-              {options.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
+            <Select
+              value={String(pageSize)}
+              onChange={(v) => onPageSizeChange(Number(v))}
+              options={options.map((opt) => ({ value: String(opt), label: String(opt) }))}
+              className="h-7 w-[72px] px-2 text-xs"
+            />
             <span>/ trang</span>
-          </label>
+          </div>
         )}
       </div>
 

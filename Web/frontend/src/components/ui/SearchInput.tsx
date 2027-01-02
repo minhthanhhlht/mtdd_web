@@ -46,7 +46,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
             type="button"
             onClick={() => onChange("")}
             aria-label="Xóa từ khóa"
-            className="absolute right-2 inline-flex size-5 items-center justify-center rounded text-xs text-fg-subtle hover:bg-surface-2 hover:text-fg cursor-pointer"
+            className="absolute right-1.5 inline-flex size-7 items-center justify-center rounded-md text-xs text-fg-subtle hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             ✕
           </button>

@@ -81,7 +81,7 @@ export function Alert({
           type="button"
           onClick={onDismiss}
           aria-label="Đóng"
-          className="text-xs opacity-70 hover:opacity-100 cursor-pointer"
+          className="rounded text-xs opacity-70 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
         >
           ✕
         </button>

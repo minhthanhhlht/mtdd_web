@@ -133,7 +133,7 @@ export function FileUpload({
                 type="button"
                 onClick={() => removeAt(idx)}
                 aria-label={`Xóa ${file.name}`}
-                className="inline-flex size-6 shrink-0 items-center justify-center rounded text-fg-subtle hover:bg-surface-2 hover:text-danger-fg cursor-pointer"
+                className="inline-flex size-6 shrink-0 items-center justify-center rounded text-fg-subtle hover:bg-surface-2 hover:text-danger-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
               >
                 ✕
               </button>

@@ -41,7 +41,7 @@ export function Breadcrumb({
                 <a
                   href={item.href}
                   onClick={item.onClick}
-                  className="hover:text-fg transition-colors truncate"
+                  className="rounded hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors truncate"
                 >
                   {item.label}
                 </a>
@@ -49,7 +49,7 @@ export function Breadcrumb({
                 <button
                   type="button"
                   onClick={item.onClick}
-                  className="hover:text-fg transition-colors truncate cursor-pointer"
+                  className="rounded hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors truncate cursor-pointer"
                 >
                   {item.label}
                 </button>

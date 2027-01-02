@@ -11,7 +11,6 @@ import {
   Wifi,
 } from 'lucide-react';
 import { EXPORT_URL, updateUserSettings } from './api';
-import AppSwitcher from './components/AppSwitcher';
 import { useAuth } from './components/AuthContext';
 import Logo from './components/Logo';
 import UserChip from './components/UserChip';
@@ -25,11 +24,12 @@ import {
   CardHeader,
   CardTitle,
   Drawer,
+  NavTree,
   PageHeader,
   ThemeToggle,
   type NavItem,
 } from './components/ui';
-import { APPS, resolveRoute, type AppId } from './config/apps';
+import { APPS, resolveRoute, type AppNavConfig } from './config/apps';
 import ComponentUI from './pages/ComponentUI';
 import IpManagerPage from './pages/IpManagerPage';
 import SettingsPage from './pages/Settings';
@@ -80,9 +80,8 @@ export default function App() {
     }
   };
 
-  const handleSelectApp = (appId: AppId) => {
-    const target = APPS.find((a) => a.id === appId);
-    if (target) navigateToPath(target.defaultPath);
+  const handleSelectApp = (appPath: string) => {
+    navigateToPath(appPath);
   };
 
   useEffect(() => {
@@ -107,7 +106,7 @@ export default function App() {
     return route.path === itemPath;
   };
 
-  const navItems: NavItem[] = visibleNavConfigs.map((item) => {
+  const toNavItem = (item: AppNavConfig): NavItem => {
     const IconComp = item.icon;
     return {
       id: item.id,
@@ -117,15 +116,46 @@ export default function App() {
       badge: item.badgeKey === 'eod' && report.total > 0 ? report.total : undefined,
       onClick: () => navigateToPath(item.path),
     };
-  });
+  };
+
+  const homeItems = APPS[0].navItems
+    .filter((item) => item.id !== 'task-entry' && item.id !== 'wifi-entry' && (!item.adminOnly || isAdmin))
+    .map(toNavItem);
+
+  const taskChildren = APPS[1].navItems
+    .filter((item) => !item.adminOnly || isAdmin)
+    .map(toNavItem);
+
+  const wifiChildren = APPS[2].navItems
+    .filter((item) => !item.adminOnly || isAdmin)
+    .map(toNavItem);
+
+  const navItems: NavItem[] = [
+    ...homeItems,
+    {
+      id: 'branch-task',
+      label: APPS[1].name,
+      icon: <FolderKanban className="size-4" />,
+      badge: report.total > 0 ? report.total : undefined,
+      children: taskChildren,
+    },
+    {
+      id: 'branch-wifi',
+      label: APPS[2].name,
+      icon: <Wifi className="size-4" />,
+      children: wifiChildren,
+    },
+  ];
+
+  const currentFlatItems: NavItem[] = visibleNavConfigs.map(toNavItem);
 
   const mobileTabItems: NavItem[] = [
-    ...navItems.slice(0, 4),
+    ...currentFlatItems.slice(0, 4),
     {
       id: 'mobile-more',
       label: 'Thêm',
       icon: <Menu className="size-4" />,
-      active: mobileMenuOpen || !navItems.slice(0, 4).some((item) => item.active),
+      active: mobileMenuOpen || !currentFlatItems.slice(0, 4).some((item) => item.active),
       onClick: () => setMobileMenuOpen(true),
     },
   ];
@@ -321,6 +351,10 @@ export default function App() {
     <AppShell
       collapsed={collapsed}
       wide={route.appId === 'task'}
+      onExpandSidebar={() => {
+        setCollapsed(false);
+        updateUserSettings({ sidebarCollapsed: false }).catch(() => {});
+      }}
       brand={
         <button
           type="button"
@@ -330,9 +364,6 @@ export default function App() {
         >
           <Logo height={30} collapsed={collapsed} />
         </button>
-      }
-      sidebarHeader={
-        <AppSwitcher activeAppId={route.appId} collapsed={collapsed} onSelectApp={handleSelectApp} />
       }
       navItems={navItems}
       mobileTabItems={mobileTabItems}
@@ -415,63 +446,16 @@ export default function App() {
       <Drawer
         open={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}
-        title={currentApp.name}
+        title="MTDD Workspace"
         description="Chọn nhanh phân hệ hoặc trang làm việc"
       >
-        <div className="flex flex-col gap-5 pb-4">
-          <div className="space-y-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">
-              Phân hệ
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {APPS.map((appItem) => {
-                const AppIcon = appItem.icon;
-                const active = appItem.id === route.appId;
-                return (
-                  <button
-                    key={appItem.id}
-                    type="button"
-                    onClick={() => handleSelectApp(appItem.id)}
-                    className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 text-center text-xs font-medium transition-colors cursor-pointer ${
-                      active
-                        ? 'border-primary/40 bg-primary/[0.08] text-primary'
-                        : 'border-border bg-surface-2/60 text-fg-muted hover:text-fg'
-                    }`}
-                  >
-                    <AppIcon className="size-4 shrink-0" />
-                    <span className="line-clamp-1">{appItem.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">
-              Trang trong {currentApp.name}
-            </div>
-            <div className="flex flex-col gap-1">
-              {navItems.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={item.onClick}
-                  className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
-                    item.active
-                      ? 'bg-primary/[0.08] text-primary'
-                      : 'text-fg hover:bg-surface-2'
-                  }`}
-                >
-                  <span className="flex items-center gap-3 min-w-0">
-                    <span className="size-4 shrink-0 flex items-center justify-center">{item.icon}</span>
-                    <span className="truncate">{item.label}</span>
-                  </span>
-                  {item.badge !== undefined && (
-                    <Badge tone="danger">{item.badge}</Badge>
-                  )}
-                </button>
-              ))}
-            </div>
+        <div className="flex flex-col gap-4 pb-4">
+          <NavTree items={navItems} />
+          <div className="flex items-center gap-2 border-t border-border pt-3">
+            <Button type="button" variant="secondary" size="sm" onClick={() => handleSelectApp('/settings/accounts')}>
+              <Settings className="size-4" />
+              Cài đặt
+            </Button>
           </div>
 
           <div className="border-t border-border pt-3 flex flex-col gap-1">

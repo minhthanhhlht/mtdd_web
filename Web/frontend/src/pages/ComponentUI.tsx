@@ -44,6 +44,7 @@ import {
   Input,
   KanbanBoard,
   Kbd,
+  NavTree,
   PageHeader,
   Pagination,
   Progress,
@@ -585,6 +586,40 @@ export default function ComponentUI() {
               </CardContent>
             </Card>
           </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>NavTree (Sidebar dạng cây)</CardTitle>
+              <CardDescription>Component cây điều hướng đa cấp dùng trong AppShell và Drawer.</CardDescription>
+            </CardHeader>
+            <CardContent className="max-w-xs">
+              <NavTree
+                items={[
+                  { id: 'nt-1', label: 'Tổng quan', icon: <Activity className="size-4" />, active: true },
+                  {
+                    id: 'nt-2',
+                    label: 'Quản lý Task',
+                    icon: <FolderOpen className="size-4" />,
+                    defaultExpanded: true,
+                    badge: 3,
+                    children: [
+                      { id: 'nt-2a', label: 'Đang xử lý' },
+                      { id: 'nt-2b', label: 'Chấm công' },
+                    ],
+                  },
+                  {
+                    id: 'nt-3',
+                    label: 'Hạ tầng & WiFi',
+                    icon: <HardDrive className="size-4" />,
+                    children: [
+                      { id: 'nt-3a', label: 'Proxmox VE' },
+                      { id: 'nt-3b', label: 'IPAM' },
+                    ],
+                  },
+                ]}
+              />
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader>

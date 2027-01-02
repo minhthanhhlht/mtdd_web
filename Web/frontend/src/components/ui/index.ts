@@ -7,7 +7,7 @@ export { CopyButton, type CopyButtonProps } from "./CopyButton";
 export { Kbd } from "./Kbd";
 
 // Layout & Navigation
-export { AppShell, PageHeader, type AppShellProps, type NavItem } from "./AppShell";
+export { AppShell, NavTree, PageHeader, type AppShellProps, type NavItem } from "./AppShell";
 export { Breadcrumb, type BreadcrumbProps, type BreadcrumbItem } from "./Breadcrumb";
 export { Pagination, type PaginationProps } from "./Pagination";
 export { usePagination } from "./usePagination";
